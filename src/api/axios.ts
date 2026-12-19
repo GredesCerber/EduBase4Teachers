@@ -186,7 +186,7 @@ export async function markAttachmentAsMain(fileId: number | string) {
 
 export async function getInformNews() {
   const res = await api.get('/news/inform')
-  return res.data as { items: Array<{ title: string; url: string; image?: string | null; summary?: string | null; publishedAt?: string | null }>; cached?: boolean }
+  return res.data as { items: Array<{ title: string; url: string; image?: string | null; summary?: string | null; publishedAt?: string | null }>; cached?: boolean; unavailable?: boolean }
 }
 
 export async function deleteMainFile(materialId: number | string) {

@@ -4,6 +4,7 @@ import FileInput from '@/components/FileInput'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { addForumPostApi, createForumThreadApi, getForumThreadApi, listForumThreads, reactToPost, toggleThreadLike, type ForumPost, type ForumThread, apiErrorMessage } from '@/api/axios'
 import { useAuth } from '@/auth/AuthContext'
+import { formatDateTime } from '@/utils/date'
 
 export default function Forum() {
   return (
@@ -99,7 +100,7 @@ function ForumList() {
             <div key={t.id} className="border rounded-md p-3 hover:bg-slate-50 flex items-start justify-between gap-3">
               <Link className="flex-1" to={`/experience/forum/${t.id}`}>
                 <div className="font-medium">{t.title}</div>
-                <div className="text-xs text-slate-600">Автор: {t.author_name} · Сообщений: {t.posts_count} · Обновлено: {t.last_post_at || t.created_at}</div>
+                <div className="text-xs text-slate-600">Автор: {t.author_name} · Сообщений: {t.posts_count} · Обновлено: {formatDateTime(t.last_post_at || t.created_at)}</div>
               </Link>
               <button onClick={async (e) => {
                 e.preventDefault()
@@ -231,7 +232,7 @@ export function ForumThreadPage() {
             <ul className="space-y-4">
               {posts.map((p) => (
                 <li key={p.id} className="border rounded-md p-3 bg-white">
-                  <div className="text-sm text-slate-600 mb-2">{p.author_name} · {p.created_at}</div>
+                  <div className="text-sm text-slate-600 mb-2">{p.author_name} · {formatDateTime(p.created_at)}</div>
                   {p.content && <div className="whitespace-pre-wrap text-slate-800">{p.content}</div>}
                   {Array.isArray(p.files) && p.files.length > 0 && (
                     <ul className="mt-2 space-y-1 text-sm">

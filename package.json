@@ -23,7 +23,8 @@
     "postinstall": "node scripts/setup.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "tunnel": "concurrently -k --names dev,ngrok -c cyan,magenta \"npm run dev:all\" \"ngrok http http://localhost:5173 --log=stdout\""
+    "tunnel": "concurrently -k --names dev,ngrok -c cyan,magenta \"npm run dev:all\" \"ngrok http http://localhost:5173 --log=stdout\"",
+    "seed:demo": "node scripts/seed-demo.mjs"
   },
   "dependencies": {
     "axios": "^1.7.7",
@@ -74,5 +75,6 @@
     "sqlite3": true,
     "esbuild": true,
     "@tailwindcss/oxide": true
-  }
+  },
+  "license": "MIT"
 }
