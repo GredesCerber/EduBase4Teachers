@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
 
 permissions:
   contents: read
@@ -50,6 +49,9 @@ jobs:
 
       - name: API tests
         run: npm run test:server
+
+      - name: Frontend tests
+        run: npm run test:web --if-present
 
       - name: Server boot smoke test
         env:
