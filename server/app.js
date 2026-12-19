@@ -11,19 +11,21 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 import axios from 'axios'
 import { load as cheerioLoad } from 'cheerio'
-import { db, initDb, findUserByEmail, createUser, findUserById, createMaterial, listMaterialsByUser, listMaterialsFiltered, findMaterialById, deleteMaterialById, updateUserProfile, updateUserPassword, createMaterialFile, listFilesByMaterialIds, updateMaterial, findMaterialFileById, deleteMaterialFileById, addFavorite, removeFavorite, listFavoriteMaterialIds, incrementViews, incrementDownloads, getBasicStats, createForumThread, listForumThreads, getForumThread, createForumPost, addForumPostFile, listForumPosts, listForumFilesByPostIds, listForumReactionsByPostIds, toggleForumReaction, countThreadLikes, userLikedThread, toggleThreadLike } from './db.js'
+import { db, initDb, findUserByEmail, createUser, findUserById, createMaterial, listMaterialsByUser, listMaterialsFiltered, findMaterialById, deleteMaterialById, updateUserProfile, updateUserPassword, createMaterialFile, listFilesByMaterialIds, updateMaterial, findMaterialFileById, deleteMaterialFileById, addFavorite, removeFavorite, listFavoriteMaterialIds, incrementViews, incrementDownloads, getBasicStats, createForumThread, listForumThreads, getForumThread, createForumPost, addForumPostFile, listForumPosts, listForumFilesByPostIds, listForumReactionsByPostIds, toggleForumReaction, countThreadLikes, userLikedThread, toggleThreadLike, getForumPost } from './db.js'
+import { resolveJwtSecret, resolveCorsOrigins, corsOriginCheck } from './config.js'
 
 // Tests set their own environment; do not let a developer's .env leak into them
 if (process.env.NODE_ENV !== 'test') dotenv.config()
 export const app = express()
-const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret'
+const JWT_SECRET = resolveJwtSecret()
+const MIN_PASSWORD_LENGTH = 6
 
 // Security and proxy sanity
 app.disable('x-powered-by')
 // If you use tunnels or reverse proxies in dev, this helps Express compute protocol/host correctly
 app.set('trust proxy', true)
 
-app.use(cors({ origin: true, credentials: true }))
+app.use(cors({ origin: corsOriginCheck(resolveCorsOrigins()), credentials: true }))
 app.use(express.json())
 if (process.env.NODE_ENV !== 'production' && process.env.NODE_ENV !== 'test') {
   app.use(morgan('dev'))
@@ -71,6 +73,18 @@ function signToken(user) {
   return jwt.sign({ sub: user.id, email: user.email, name: user.name, is_admin: !!user.is_admin }, JWT_SECRET, { expiresIn: '7d' })
 }
 
+// Positive integer id from a route param, or null
+function parseId(value) {
+  const n = Number(value)
+  return Number.isInteger(n) && n > 0 ? n : null
+}
+
+// Admin rights come from the database, not from the (possibly stale) JWT claim
+async function isAdminUser(userId) {
+  const user = await findUserById(userId)
+  return !!user?.is_admin
+}
+
 function authMiddleware(req, res, next) {
   const auth = req.headers.authorization || ''
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : null
@@ -100,9 +114,10 @@ app.post('/api/auth/register', async (req, res) => {
   try {
     const { email, name, password } = req.body
     if (!email || !name || !password) return res.status(400).json({ message: 'Missing fields' })
+    if (String(password).length < MIN_PASSWORD_LENGTH) return res.status(400).json({ message: `Пароль слишком короткий (минимум ${MIN_PASSWORD_LENGTH} символов)` })
     const existing = await findUserByEmail(email)
     if (existing) return res.status(409).json({ message: 'Email already in use' })
-    const password_hash = await bcrypt.hash(password, 10)
+    const password_hash = await bcrypt.hash(String(password), 10)
     const user = await createUser({ email, name, password_hash })
     const token = signToken(user)
     return res.status(201).json({ token, user: { id: user.id, email: user.email, name: user.name, is_admin: !!user.is_admin } })
@@ -185,7 +200,7 @@ app.post('/api/auth/change-password', authMiddleware, async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body
     if (!currentPassword || !newPassword) return res.status(400).json({ message: 'Missing fields' })
-    if (String(newPassword).length < 6) return res.status(400).json({ message: 'Password too short' })
+    if (String(newPassword).length < MIN_PASSWORD_LENGTH) return res.status(400).json({ message: 'Password too short' })
     const userFull = await findUserByEmail(req.user.email)
     if (!userFull) return res.status(404).json({ message: 'Not found' })
     const ok = await bcrypt.compare(String(currentPassword), userFull.password_hash)
@@ -251,8 +266,8 @@ app.post('/api/forum/threads', authMiddleware, async (req, res) => {
 // Get a thread with posts (optional auth to include my reactions)
 app.get('/api/forum/threads/:id', optionalAuth, async (req, res) => {
   try {
-    const id = Number(req.params.id)
-    if (!Number.isFinite(id)) return res.status(400).json({ message: 'Invalid id' })
+    const id = parseId(req.params.id)
+    if (id === null) return res.status(400).json({ message: 'Invalid id' })
     const thread = await getForumThread(id)
     if (!thread) return res.status(404).json({ message: 'Not found' })
   const posts = await listForumPosts(id, { limit: 200, offset: 0 })
@@ -297,8 +312,9 @@ app.get('/api/forum/threads/:id', optionalAuth, async (req, res) => {
 // Toggle like for a thread
 app.post('/api/forum/threads/:id/like', authMiddleware, async (req, res) => {
   try {
-    const id = Number(req.params.id)
-    if (!Number.isFinite(id)) return res.status(400).json({ message: 'Invalid id' })
+    const id = parseId(req.params.id)
+    if (id === null) return res.status(400).json({ message: 'Invalid id' })
+    if (!(await getForumThread(id))) return res.status(404).json({ message: 'Not found' })
     await toggleThreadLike({ thread_id: id, user_id: req.user.sub })
     const likes = await countThreadLikes(id)
     const my_like = await userLikedThread(id, req.user.sub)
@@ -314,11 +330,16 @@ app.post('/api/forum/threads/:id/posts', authMiddleware, (req, res) => {
   forumUpload.array('files', 10)(req, res, async (err) => {
     try {
       if (err) return res.status(400).json({ message: err.message || 'Upload error' })
-      const id = Number(req.params.id)
-      if (!Number.isFinite(id)) return res.status(400).json({ message: 'Invalid id' })
+      const id = parseId(req.params.id)
+      if (id === null) return res.status(400).json({ message: 'Invalid id' })
       const content = String(req.body.content || '').trim()
       if (!content && (!req.files || !Array.isArray(req.files) || req.files.length === 0)) {
         return res.status(400).json({ message: 'Пустое сообщение' })
+      }
+      if (!(await getForumThread(id))) {
+        // Do not leave orphaned uploads behind
+        for (const f of Array.isArray(req.files) ? req.files : []) fs.promises.unlink(f.path).catch(() => {})
+        return res.status(404).json({ message: 'Not found' })
       }
       const post = await createForumPost({ thread_id: id, user_id: req.user.sub, content })
       const base = `${req.protocol}://${req.get('host')}`
@@ -340,11 +361,12 @@ app.post('/api/forum/threads/:id/posts', authMiddleware, (req, res) => {
 // Toggle reaction for a post (auth)
 app.post('/api/forum/posts/:id/react', authMiddleware, async (req, res) => {
   try {
-    const id = Number(req.params.id)
-    if (!Number.isFinite(id)) return res.status(400).json({ message: 'Invalid id' })
+    const id = parseId(req.params.id)
+    if (id === null) return res.status(400).json({ message: 'Invalid id' })
     const { type, emoji } = req.body
     const allowed = ['like', 'dislike', 'emoji']
     if (!allowed.includes(String(type))) return res.status(400).json({ message: 'Invalid reaction' })
+    if (!(await getForumPost(id))) return res.status(404).json({ message: 'Not found' })
     await toggleForumReaction({ post_id: id, user_id: req.user.sub, type: String(type), emoji: emoji ? String(emoji) : null })
     // Return updated counts for this post
     const rs = await listForumReactionsByPostIds([id])
@@ -589,8 +611,11 @@ app.get('/api/news/image', async (req, res) => {
       'Accept-Encoding': 'gzip, deflate, br',
     }
     const r = await axios.get(url.toString(), { headers, timeout: 10000, responseType: 'arraybuffer', validateStatus: (s) => s >= 200 && s < 400 })
-    const ct = r.headers['content-type'] || 'image/jpeg'
+    const ct = String(r.headers['content-type'] || '')
+    // Only pass through real images; anything else (HTML, JSON, redirects) is treated like an upstream failure
+    if (!ct.toLowerCase().startsWith('image/')) return res.status(204).end()
     res.setHeader('Content-Type', ct)
+    res.setHeader('X-Content-Type-Options', 'nosniff')
     res.setHeader('Cache-Control', 'public, max-age=1800, immutable')
     return res.send(Buffer.from(r.data))
   } catch (e) {
@@ -613,7 +638,18 @@ function expandPath(p) {
 
 const uploadsDir = process.env.UPLOADS_DIR ? expandPath(process.env.UPLOADS_DIR) : path.join(__dirname, 'uploads')
 if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true })
-app.use('/uploads', express.static(uploadsDir, { maxAge: '7d', immutable: true }))
+// Only images and PDFs may render inline; everything else is forced to download. nosniff stops MIME guessing.
+const INLINE_UPLOAD_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.gif', '.webp', '.pdf'])
+app.use('/uploads', express.static(uploadsDir, {
+  maxAge: '7d',
+  immutable: true,
+  setHeaders: (res, filePath) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    if (!INLINE_UPLOAD_EXTENSIONS.has(path.extname(filePath).toLowerCase())) {
+      res.setHeader('Content-Disposition', 'attachment')
+    }
+  },
+}))
 
 // Multer config
 function decodeAndSanitizeOriginal(name) {
@@ -813,8 +849,8 @@ app.get('/api/materials/favorites', authMiddleware, async (req, res) => {
 
 app.post('/api/materials/:id/favorite', authMiddleware, async (req, res) => {
   try {
-    const id = Number(req.params.id)
-    if (!Number.isFinite(id)) return res.status(400).json({ message: 'Invalid id' })
+    const id = parseId(req.params.id)
+    if (id === null) return res.status(400).json({ message: 'Invalid id' })
     const mat = await findMaterialById(id)
     if (!mat) return res.status(404).json({ message: 'Not found' })
     await addFavorite(req.user.sub, id)
@@ -827,8 +863,8 @@ app.post('/api/materials/:id/favorite', authMiddleware, async (req, res) => {
 
 app.delete('/api/materials/:id/favorite', authMiddleware, async (req, res) => {
   try {
-    const id = Number(req.params.id)
-    if (!Number.isFinite(id)) return res.status(400).json({ message: 'Invalid id' })
+    const id = parseId(req.params.id)
+    if (id === null) return res.status(400).json({ message: 'Invalid id' })
     await removeFavorite(req.user.sub, id)
     return res.json({ ok: true })
   } catch (e) {
@@ -840,8 +876,8 @@ app.delete('/api/materials/:id/favorite', authMiddleware, async (req, res) => {
 // Views counter
 app.post('/api/materials/:id/view', async (req, res) => {
   try {
-    const id = Number(req.params.id)
-    if (!Number.isFinite(id)) return res.status(400).json({ message: 'Invalid id' })
+    const id = parseId(req.params.id)
+    if (id === null) return res.status(400).json({ message: 'Invalid id' })
     const mat = await findMaterialById(id)
     if (!mat) return res.status(404).json({ message: 'Not found' })
     await incrementViews(id)
@@ -855,11 +891,11 @@ app.post('/api/materials/:id/view', async (req, res) => {
 // Delete a material completely (DB row + uploaded file). Only owner or admin can delete.
 app.delete('/api/materials/:id', authMiddleware, async (req, res) => {
   try {
-    const id = Number(req.params.id)
-    if (!Number.isFinite(id)) return res.status(400).json({ message: 'Invalid id' })
+    const id = parseId(req.params.id)
+    if (id === null) return res.status(400).json({ message: 'Invalid id' })
     const mat = await findMaterialById(id)
     if (!mat) return res.status(404).json({ message: 'Not found' })
-  if (mat.user_id !== req.user.sub && !req.user.is_admin) return res.status(403).json({ message: 'Forbidden' })
+  if (mat.user_id !== req.user.sub && !(await isAdminUser(req.user.sub))) return res.status(403).json({ message: 'Forbidden' })
 
     // Remove file if exists
     if (mat.file_url) {
@@ -909,11 +945,11 @@ app.put('/api/materials/:id', authMiddleware, (req, res) => {
   upload.single('file')(req, res, async (err) => {
     try {
       if (err) return res.status(400).json({ message: err.message || 'Upload error' })
-      const id = Number(req.params.id)
-      if (!Number.isFinite(id)) return res.status(400).json({ message: 'Invalid id' })
+      const id = parseId(req.params.id)
+      if (id === null) return res.status(400).json({ message: 'Invalid id' })
       const mat = await findMaterialById(id)
       if (!mat) return res.status(404).json({ message: 'Not found' })
-  if (mat.user_id !== req.user.sub && !req.user.is_admin) return res.status(403).json({ message: 'Forbidden' })
+  if (mat.user_id !== req.user.sub && !(await isAdminUser(req.user.sub))) return res.status(403).json({ message: 'Forbidden' })
 
       const { title, subject, grade, type, description, link } = req.body
       const fields = {}
@@ -960,11 +996,11 @@ app.post('/api/materials/:id/files', authMiddleware, (req, res) => {
   upload.array('files', 10)(req, res, async (err) => {
     try {
       if (err) return res.status(400).json({ message: err.message || 'Upload error' })
-      const id = Number(req.params.id)
-      if (!Number.isFinite(id)) return res.status(400).json({ message: 'Invalid id' })
+      const id = parseId(req.params.id)
+      if (id === null) return res.status(400).json({ message: 'Invalid id' })
       const mat = await findMaterialById(id)
       if (!mat) return res.status(404).json({ message: 'Not found' })
-  if (mat.user_id !== req.user.sub && !req.user.is_admin) return res.status(403).json({ message: 'Forbidden' })
+  if (mat.user_id !== req.user.sub && !(await isAdminUser(req.user.sub))) return res.status(403).json({ message: 'Forbidden' })
       const base = `${req.protocol}://${req.get('host')}`
       const result = []
       for (const f of req.files || []) {
@@ -991,11 +1027,11 @@ app.post('/api/materials/:id/mains', authMiddleware, (req, res) => {
   upload.array('files', 10)(req, res, async (err) => {
     try {
       if (err) return res.status(400).json({ message: err.message || 'Upload error' })
-      const id = Number(req.params.id)
-      if (!Number.isFinite(id)) return res.status(400).json({ message: 'Invalid id' })
+      const id = parseId(req.params.id)
+      if (id === null) return res.status(400).json({ message: 'Invalid id' })
       const mat = await findMaterialById(id)
       if (!mat) return res.status(404).json({ message: 'Not found' })
-  if (mat.user_id !== req.user.sub && !req.user.is_admin) return res.status(403).json({ message: 'Forbidden' })
+  if (mat.user_id !== req.user.sub && !(await isAdminUser(req.user.sub))) return res.status(403).json({ message: 'Forbidden' })
       const base = `${req.protocol}://${req.get('host')}`
       const result = []
       for (const f of req.files || []) {
@@ -1021,13 +1057,13 @@ app.post('/api/materials/:id/mains', authMiddleware, (req, res) => {
 // Mark existing attachment as MAIN (owner or admin); does not demote others
 app.post('/api/files/:id/mark-main', authMiddleware, async (req, res) => {
   try {
-    const id = Number(req.params.id)
-    if (!Number.isFinite(id)) return res.status(400).json({ message: 'Invalid id' })
+    const id = parseId(req.params.id)
+    if (id === null) return res.status(400).json({ message: 'Invalid id' })
     const row = await findMaterialFileById(id)
     if (!row) return res.status(404).json({ message: 'Not found' })
     const mat = await findMaterialById(row.material_id)
     if (!mat) return res.status(404).json({ message: 'Not found' })
-  if (mat.user_id !== req.user.sub && !req.user.is_admin) return res.status(403).json({ message: 'Forbidden' })
+  if (mat.user_id !== req.user.sub && !(await isAdminUser(req.user.sub))) return res.status(403).json({ message: 'Forbidden' })
     await updateMaterial(row.material_id, {}) // no-op to ensure id is valid
     // Set flag
     await new Promise((resolve, reject) => {
@@ -1047,8 +1083,8 @@ app.post('/api/files/:id/mark-main', authMiddleware, async (req, res) => {
 // List files for a material
 app.get('/api/materials/:id/files', async (req, res) => {
   try {
-    const id = Number(req.params.id)
-    if (!Number.isFinite(id)) return res.status(400).json({ message: 'Invalid id' })
+    const id = parseId(req.params.id)
+    if (id === null) return res.status(400).json({ message: 'Invalid id' })
     const files = await listFilesByMaterialIds([id])
     return res.json({ files })
   } catch (e) {
@@ -1060,8 +1096,8 @@ app.get('/api/materials/:id/files', async (req, res) => {
 // Download individual attachment by file id
 app.get('/api/files/:id/download', async (req, res) => {
   try {
-    const id = Number(req.params.id)
-    if (!Number.isFinite(id)) return res.status(400).json({ message: 'Invalid id' })
+    const id = parseId(req.params.id)
+    if (id === null) return res.status(400).json({ message: 'Invalid id' })
     const row = await findMaterialFileById(id)
     if (!row) return res.status(404).json({ message: 'Not found' })
     const idx = String(row.file_url).lastIndexOf('/uploads/')
@@ -1081,13 +1117,13 @@ app.get('/api/files/:id/download', async (req, res) => {
 // Delete individual attachment file (owner or admin)
 app.delete('/api/files/:id', authMiddleware, async (req, res) => {
   try {
-    const id = Number(req.params.id)
-    if (!Number.isFinite(id)) return res.status(400).json({ message: 'Invalid id' })
+    const id = parseId(req.params.id)
+    if (id === null) return res.status(400).json({ message: 'Invalid id' })
     const row = await findMaterialFileById(id)
     if (!row) return res.status(404).json({ message: 'Not found' })
     const mat = await findMaterialById(row.material_id)
     if (!mat) return res.status(404).json({ message: 'Not found' })
-  if (mat.user_id !== req.user.sub && !req.user.is_admin) return res.status(403).json({ message: 'Forbidden' })
+  if (mat.user_id !== req.user.sub && !(await isAdminUser(req.user.sub))) return res.status(403).json({ message: 'Forbidden' })
 
     // Enforce at least one file must remain for the material
     const allFiles = await listFilesByMaterialIds([row.material_id])
@@ -1120,11 +1156,11 @@ app.delete('/api/files/:id', authMiddleware, async (req, res) => {
 // Delete legacy main file of a material (owner or admin); requires at least one other file to remain
 app.delete('/api/materials/:id/main', authMiddleware, async (req, res) => {
   try {
-    const id = Number(req.params.id)
-    if (!Number.isFinite(id)) return res.status(400).json({ message: 'Invalid id' })
+    const id = parseId(req.params.id)
+    if (id === null) return res.status(400).json({ message: 'Invalid id' })
     const mat = await findMaterialById(id)
     if (!mat) return res.status(404).json({ message: 'Not found' })
-  if (mat.user_id !== req.user.sub && !req.user.is_admin) return res.status(403).json({ message: 'Forbidden' })
+  if (mat.user_id !== req.user.sub && !(await isAdminUser(req.user.sub))) return res.status(403).json({ message: 'Forbidden' })
     if (!mat.file_url) return res.status(400).json({ message: 'Нет основного файла' })
 
     const others = await listFilesByMaterialIds([id])
@@ -1159,12 +1195,12 @@ app.delete('/api/materials/:id/main', authMiddleware, async (req, res) => {
 // Promote an attachment to be the main file of a material (owner or admin)
 app.post('/api/materials/:id/files/:fileId/make-main', authMiddleware, async (req, res) => {
   try {
-    const id = Number(req.params.id)
-    const fileId = Number(req.params.fileId)
-    if (!Number.isFinite(id) || !Number.isFinite(fileId)) return res.status(400).json({ message: 'Invalid id' })
+    const id = parseId(req.params.id)
+    const fileId = parseId(req.params.fileId)
+    if (id === null || fileId === null) return res.status(400).json({ message: 'Invalid id' })
     const mat = await findMaterialById(id)
     if (!mat) return res.status(404).json({ message: 'Not found' })
-  if (mat.user_id !== req.user.sub && !req.user.is_admin) return res.status(403).json({ message: 'Forbidden' })
+  if (mat.user_id !== req.user.sub && !(await isAdminUser(req.user.sub))) return res.status(403).json({ message: 'Forbidden' })
     const row = await findMaterialFileById(fileId)
     if (!row || row.material_id !== id) return res.status(404).json({ message: 'File not found' })
 
@@ -1205,8 +1241,8 @@ app.post('/api/materials/:id/files/:fileId/make-main', authMiddleware, async (re
 // Download a material with the original filename
 app.get('/api/materials/:id/download', async (req, res) => {
   try {
-    const id = Number(req.params.id)
-    if (!Number.isFinite(id)) return res.status(400).json({ message: 'Invalid id' })
+    const id = parseId(req.params.id)
+    if (id === null) return res.status(400).json({ message: 'Invalid id' })
     const mat = await findMaterialById(id)
     if (!mat) return res.status(404).json({ message: 'Not found' })
     if (!mat.file_url || !mat.file_name) return res.status(400).json({ message: 'No file for this material' })

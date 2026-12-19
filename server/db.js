@@ -310,6 +310,12 @@ export function getForumThread(id) {
   })
 }
 
+export function getForumPost(id) {
+  return new Promise((resolve, reject) => {
+    db.get('SELECT * FROM forum_posts WHERE id = ?', [id], (err, row) => (err ? reject(err) : resolve(row)))
+  })
+}
+
 export function listForumThreads({ q = '', limit = 20, offset = 0, sort = 'new' } = {}) {
   const clamp = (n, min, max, d) => {
     const v = Number.isFinite(Number(n)) ? Number(n) : d

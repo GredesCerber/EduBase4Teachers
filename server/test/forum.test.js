@@ -6,15 +6,29 @@ import { app, registerUser, cleanupUploads } from './helpers.js'
 after(cleanupUploads)
 
 async function newThread(user, title = 'How to teach fractions?') {
-  const res = await request(app).post('/api/forum/threads').set('Authorization', user.auth).send({ title })
+  const res = await request(app)
+    .post('/api/forum/threads')
+    .set('Authorization', user.auth)
+    .send({ title })
   assert.equal(res.status, 201)
   return res.body.thread
 }
 
 test('create thread needs auth and a title of at least 3 characters', async () => {
   const u = await registerUser()
-  assert.equal((await request(app).post('/api/forum/threads').send({ title: 'Hello there' })).status, 401)
-  assert.equal((await request(app).post('/api/forum/threads').set('Authorization', u.auth).send({ title: 'ab' })).status, 400)
+  assert.equal(
+    (await request(app).post('/api/forum/threads').send({ title: 'Hello there' })).status,
+    401
+  )
+  assert.equal(
+    (
+      await request(app)
+        .post('/api/forum/threads')
+        .set('Authorization', u.auth)
+        .send({ title: 'ab' })
+    ).status,
+    400
+  )
   const th = await newThread(u, '  Spaced title  ')
   assert.equal(th.title, 'Spaced title')
   assert.equal(th.posts_count, 0)
@@ -25,12 +39,18 @@ test('list threads with search, my_like for a logged-in user', async () => {
   const th = await newThread(u, 'Unique-needle thread')
   const list = await request(app).get('/api/forum/threads').query({ q: 'unique-needle' })
   assert.equal(list.status, 200)
-  assert.deepEqual(list.body.threads.map((t) => t.id), [th.id])
+  assert.deepEqual(
+    list.body.threads.map((t) => t.id),
+    [th.id]
+  )
   assert.equal(list.body.threads[0].author_name, u.user.name)
   assert.equal(list.body.threads[0].my_like, undefined)
 
   await request(app).post(`/api/forum/threads/${th.id}/like`).set('Authorization', u.auth)
-  const mine = await request(app).get('/api/forum/threads').query({ q: 'unique-needle' }).set('Authorization', u.auth)
+  const mine = await request(app)
+    .get('/api/forum/threads')
+    .query({ q: 'unique-needle' })
+    .set('Authorization', u.auth)
   assert.equal(mine.body.threads[0].my_like, true)
   assert.equal(mine.body.threads[0].likes_count, 1)
 })
@@ -41,7 +61,10 @@ test('get thread: 404 for unknown, 400 for a non-numeric id, posts included', as
   assert.equal((await request(app).get('/api/forum/threads/abc')).status, 400)
 
   const th = await newThread(u)
-  const post = await request(app).post(`/api/forum/threads/${th.id}/posts`).set('Authorization', u.auth).send({ content: 'First post' })
+  const post = await request(app)
+    .post(`/api/forum/threads/${th.id}/posts`)
+    .set('Authorization', u.auth)
+    .send({ content: 'First post' })
   assert.equal(post.status, 201)
   assert.ok(post.body.postId)
 
@@ -58,10 +81,23 @@ test('get thread: 404 for unknown, 400 for a non-numeric id, posts included', as
 test('posting needs auth and non-empty content; files are attached', async () => {
   const u = await registerUser()
   const th = await newThread(u)
-  assert.equal((await request(app).post(`/api/forum/threads/${th.id}/posts`).send({ content: 'x' })).status, 401)
-  assert.equal((await request(app).post(`/api/forum/threads/${th.id}/posts`).set('Authorization', u.auth).send({ content: '   ' })).status, 400)
+  assert.equal(
+    (await request(app).post(`/api/forum/threads/${th.id}/posts`).send({ content: 'x' })).status,
+    401
+  )
+  assert.equal(
+    (
+      await request(app)
+        .post(`/api/forum/threads/${th.id}/posts`)
+        .set('Authorization', u.auth)
+        .send({ content: '   ' })
+    ).status,
+    400
+  )
 
-  const withFile = await request(app).post(`/api/forum/threads/${th.id}/posts`).set('Authorization', u.auth)
+  const withFile = await request(app)
+    .post(`/api/forum/threads/${th.id}/posts`)
+    .set('Authorization', u.auth)
     .field('content', 'See attachment')
     .attach('files', Buffer.from('hello'), { filename: 'notes.txt', contentType: 'text/plain' })
   assert.equal(withFile.status, 201)
@@ -70,9 +106,14 @@ test('posting needs auth and non-empty content; files are attached', async () =>
   assert.equal(got.body.posts[0].files[0].file_name, 'notes.txt')
   assert.equal(got.body.thread.posts_count, 1)
 
-  const badFile = await request(app).post(`/api/forum/threads/${th.id}/posts`).set('Authorization', u.auth)
+  const badFile = await request(app)
+    .post(`/api/forum/threads/${th.id}/posts`)
+    .set('Authorization', u.auth)
     .field('content', 'bad')
-    .attach('files', Buffer.from('MZ'), { filename: 'run.exe', contentType: 'application/x-msdownload' })
+    .attach('files', Buffer.from('MZ'), {
+      filename: 'run.exe',
+      contentType: 'application/x-msdownload',
+    })
   assert.equal(badFile.status, 400)
 })
 
@@ -82,21 +123,36 @@ test('thread like toggles', async () => {
   const th = await newThread(a)
   assert.equal((await request(app).post(`/api/forum/threads/${th.id}/like`)).status, 401)
 
-  const l1 = await request(app).post(`/api/forum/threads/${th.id}/like`).set('Authorization', a.auth)
+  const l1 = await request(app)
+    .post(`/api/forum/threads/${th.id}/like`)
+    .set('Authorization', a.auth)
   assert.deepEqual(l1.body, { likes_count: 1, my_like: true })
-  const l2 = await request(app).post(`/api/forum/threads/${th.id}/like`).set('Authorization', b.auth)
+  const l2 = await request(app)
+    .post(`/api/forum/threads/${th.id}/like`)
+    .set('Authorization', b.auth)
   assert.deepEqual(l2.body, { likes_count: 2, my_like: true })
-  const l3 = await request(app).post(`/api/forum/threads/${th.id}/like`).set('Authorization', a.auth)
+  const l3 = await request(app)
+    .post(`/api/forum/threads/${th.id}/like`)
+    .set('Authorization', a.auth)
   assert.deepEqual(l3.body, { likes_count: 1, my_like: false })
 })
 
 test('post reactions: like/dislike are exclusive, emoji counts, toggling removes', async () => {
   const a = await registerUser()
   const th = await newThread(a)
-  const postId = (await request(app).post(`/api/forum/threads/${th.id}/posts`).set('Authorization', a.auth).send({ content: 'React to me' })).body.postId
-  const react = (body) => request(app).post(`/api/forum/posts/${postId}/react`).set('Authorization', a.auth).send(body)
+  const postId = (
+    await request(app)
+      .post(`/api/forum/threads/${th.id}/posts`)
+      .set('Authorization', a.auth)
+      .send({ content: 'React to me' })
+  ).body.postId
+  const react = (body) =>
+    request(app).post(`/api/forum/posts/${postId}/react`).set('Authorization', a.auth).send(body)
 
-  assert.equal((await request(app).post(`/api/forum/posts/${postId}/react`).send({ type: 'like' })).status, 401)
+  assert.equal(
+    (await request(app).post(`/api/forum/posts/${postId}/react`).send({ type: 'like' })).status,
+    401
+  )
   assert.equal((await react({ type: 'laugh' })).status, 400)
 
   const like = await react({ type: 'like' })

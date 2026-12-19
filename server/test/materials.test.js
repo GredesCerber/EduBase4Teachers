@@ -3,7 +3,14 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import request from 'supertest'
-import { app, uploadsDir, registerUser, getAdmin, createMaterial, cleanupUploads } from './helpers.js'
+import {
+  app,
+  uploadsDir,
+  registerUser,
+  getAdmin,
+  createMaterial,
+  cleanupUploads,
+} from './helpers.js'
 
 after(cleanupUploads)
 
@@ -12,15 +19,26 @@ test('creating a material needs auth, fields and a file', async () => {
   assert.equal(noAuth.status, 401)
 
   const u = await registerUser()
-  const noFile = await request(app).post('/api/materials').set('Authorization', u.auth)
-    .field('title', 'T').field('subject', 'S').field('grade', '5').field('type', 'Конспект')
+  const noFile = await request(app)
+    .post('/api/materials')
+    .set('Authorization', u.auth)
+    .field('title', 'T')
+    .field('subject', 'S')
+    .field('grade', '5')
+    .field('type', 'Конспект')
   assert.equal(noFile.status, 400)
 
-  const noFields = await request(app).post('/api/materials').set('Authorization', u.auth)
+  const noFields = await request(app)
+    .post('/api/materials')
+    .set('Authorization', u.auth)
     .attach('file', Buffer.from('%PDF'), { filename: 'a.pdf', contentType: 'application/pdf' })
   assert.equal(noFields.status, 400)
 
-  const badType = await createMaterial(u, {}, { name: 'run.exe', type: 'application/x-msdownload', content: 'MZ' })
+  const badType = await createMaterial(
+    u,
+    {},
+    { name: 'run.exe', type: 'application/x-msdownload', content: 'MZ' }
+  )
   assert.equal(badType.status, 400)
 })
 
@@ -43,7 +61,12 @@ test('create with upload stores the file and returns the material', async () => 
 
 test('list, filter, search and mine', async () => {
   const u = await registerUser()
-  await createMaterial(u, { title: 'Quadratic equations', subject: 'Алгебра', grade: '8', description: 'Discriminant basics' })
+  await createMaterial(u, {
+    title: 'Quadratic equations',
+    subject: 'Алгебра',
+    grade: '8',
+    description: 'Discriminant basics',
+  })
   await createMaterial(u, { title: 'Photosynthesis', subject: 'Биология', grade: '6' })
 
   const all = await request(app).get('/api/materials')
@@ -76,17 +99,29 @@ test('update: owner can, another user cannot; bad and unknown ids', async () => 
   const other = await registerUser()
   const created = (await createMaterial(owner, { title: 'Old title' })).body.material
 
-  const denied = await request(app).put(`/api/materials/${created.id}`).set('Authorization', other.auth).field('title', 'Hacked')
+  const denied = await request(app)
+    .put(`/api/materials/${created.id}`)
+    .set('Authorization', other.auth)
+    .field('title', 'Hacked')
   assert.equal(denied.status, 403)
 
-  const ok = await request(app).put(`/api/materials/${created.id}`).set('Authorization', owner.auth).field('title', 'New title')
+  const ok = await request(app)
+    .put(`/api/materials/${created.id}`)
+    .set('Authorization', owner.auth)
+    .field('title', 'New title')
   assert.equal(ok.status, 200)
   assert.equal(ok.body.material.title, 'New title')
   assert.equal(ok.body.material.subject, created.subject)
 
-  const missing = await request(app).put('/api/materials/999999').set('Authorization', owner.auth).field('title', 'x')
+  const missing = await request(app)
+    .put('/api/materials/999999')
+    .set('Authorization', owner.auth)
+    .field('title', 'x')
   assert.equal(missing.status, 404)
-  const badId = await request(app).put('/api/materials/abc').set('Authorization', owner.auth).field('title', 'x')
+  const badId = await request(app)
+    .put('/api/materials/abc')
+    .set('Authorization', owner.auth)
+    .field('title', 'x')
   assert.equal(badId.status, 400)
 })
 
@@ -95,7 +130,10 @@ test('admin from ADMIN_EMAILS can edit and delete any material', async () => {
   const admin = await getAdmin()
   const m = (await createMaterial(owner)).body.material
 
-  const edit = await request(app).put(`/api/materials/${m.id}`).set('Authorization', admin.auth).field('title', 'Edited by admin')
+  const edit = await request(app)
+    .put(`/api/materials/${m.id}`)
+    .set('Authorization', admin.auth)
+    .field('title', 'Edited by admin')
   assert.equal(edit.status, 200)
   assert.equal(edit.body.material.title, 'Edited by admin')
   const del = await request(app).delete(`/api/materials/${m.id}`).set('Authorization', admin.auth)
@@ -110,13 +148,19 @@ test('delete: owner can, another user cannot; file leaves the disk', async () =>
   assert.ok(fs.existsSync(stored))
 
   assert.equal((await request(app).delete(`/api/materials/${m.id}`)).status, 401)
-  assert.equal((await request(app).delete(`/api/materials/${m.id}`).set('Authorization', other.auth)).status, 403)
+  assert.equal(
+    (await request(app).delete(`/api/materials/${m.id}`).set('Authorization', other.auth)).status,
+    403
+  )
   assert.ok(fs.existsSync(stored))
 
   const del = await request(app).delete(`/api/materials/${m.id}`).set('Authorization', owner.auth)
   assert.equal(del.status, 200)
   assert.ok(!fs.existsSync(stored))
-  assert.equal((await request(app).delete(`/api/materials/${m.id}`).set('Authorization', owner.auth)).status, 404)
+  assert.equal(
+    (await request(app).delete(`/api/materials/${m.id}`).set('Authorization', owner.auth)).status,
+    404
+  )
 })
 
 test('favorites: add, list, remove', async () => {
@@ -125,23 +169,46 @@ test('favorites: add, list, remove', async () => {
   const m = (await createMaterial(author, { title: 'Favourite me' })).body.material
 
   assert.equal((await request(app).post(`/api/materials/${m.id}/favorite`)).status, 401)
-  assert.equal((await request(app).post('/api/materials/999999/favorite').set('Authorization', fan.auth)).status, 404)
+  assert.equal(
+    (await request(app).post('/api/materials/999999/favorite').set('Authorization', fan.auth))
+      .status,
+    404
+  )
 
-  const add = await request(app).post(`/api/materials/${m.id}/favorite`).set('Authorization', fan.auth)
+  const add = await request(app)
+    .post(`/api/materials/${m.id}/favorite`)
+    .set('Authorization', fan.auth)
   assert.equal(add.status, 200)
   // adding twice is harmless
-  assert.equal((await request(app).post(`/api/materials/${m.id}/favorite`).set('Authorization', fan.auth)).status, 200)
+  assert.equal(
+    (await request(app).post(`/api/materials/${m.id}/favorite`).set('Authorization', fan.auth))
+      .status,
+    200
+  )
 
   const list = await request(app).get('/api/materials/favorites').set('Authorization', fan.auth)
   assert.equal(list.status, 200)
-  assert.deepEqual(list.body.materials.map((x) => x.id), [m.id])
+  assert.deepEqual(
+    list.body.materials.map((x) => x.id),
+    [m.id]
+  )
 
-  const viaFilter = await request(app).get('/api/materials').query({ favorite: '1' }).set('Authorization', fan.auth)
-  assert.deepEqual(viaFilter.body.materials.map((x) => x.id), [m.id])
+  const viaFilter = await request(app)
+    .get('/api/materials')
+    .query({ favorite: '1' })
+    .set('Authorization', fan.auth)
+  assert.deepEqual(
+    viaFilter.body.materials.map((x) => x.id),
+    [m.id]
+  )
 
-  const rm = await request(app).delete(`/api/materials/${m.id}/favorite`).set('Authorization', fan.auth)
+  const rm = await request(app)
+    .delete(`/api/materials/${m.id}/favorite`)
+    .set('Authorization', fan.auth)
   assert.equal(rm.status, 200)
-  const afterRemove = await request(app).get('/api/materials/favorites').set('Authorization', fan.auth)
+  const afterRemove = await request(app)
+    .get('/api/materials/favorites')
+    .set('Authorization', fan.auth)
   assert.equal(afterRemove.body.materials.length, 0)
 })
 
@@ -159,7 +226,13 @@ test('view counter and stats', async () => {
 
 test('download: main file keeps its name and counts downloads', async () => {
   const u = await registerUser()
-  const m = (await createMaterial(u, { title: 'Downloadable' }, { name: 'урок.pdf', type: 'application/pdf', content: '%PDF-1.4 body' })).body.material
+  const m = (
+    await createMaterial(
+      u,
+      { title: 'Downloadable' },
+      { name: 'урок.pdf', type: 'application/pdf', content: '%PDF-1.4 body' }
+    )
+  ).body.material
 
   const dl = await request(app).get(`/api/materials/${m.id}/download`)
   assert.equal(dl.status, 200)
@@ -178,11 +251,15 @@ test('attachments: upload, list, download and delete', async () => {
   const other = await registerUser()
   const m = (await createMaterial(owner)).body.material
 
-  const denied = await request(app).post(`/api/materials/${m.id}/files`).set('Authorization', other.auth)
+  const denied = await request(app)
+    .post(`/api/materials/${m.id}/files`)
+    .set('Authorization', other.auth)
     .attach('files', Buffer.from('x'), { filename: 'x.png', contentType: 'image/png' })
   assert.equal(denied.status, 403)
 
-  const up = await request(app).post(`/api/materials/${m.id}/files`).set('Authorization', owner.auth)
+  const up = await request(app)
+    .post(`/api/materials/${m.id}/files`)
+    .set('Authorization', owner.auth)
     .attach('files', Buffer.from('PNGDATA'), { filename: 'pic.png', contentType: 'image/png' })
   assert.equal(up.status, 201)
   assert.equal(up.body.files.length, 1)
@@ -195,7 +272,10 @@ test('attachments: upload, list, download and delete', async () => {
   assert.equal(dl.status, 200)
   assert.match(dl.headers['content-disposition'], /pic\.png/)
 
-  assert.equal((await request(app).delete(`/api/files/${fileId}`).set('Authorization', other.auth)).status, 403)
+  assert.equal(
+    (await request(app).delete(`/api/files/${fileId}`).set('Authorization', other.auth)).status,
+    403
+  )
   const del = await request(app).delete(`/api/files/${fileId}`).set('Authorization', owner.auth)
   assert.equal(del.status, 200)
   assert.equal((await request(app).get(`/api/files/${fileId}/download`)).status, 404)

@@ -12,7 +12,9 @@ test('GET /api/health answers ok', async () => {
 })
 
 test('register creates a user and returns a token', async () => {
-  const res = await request(app).post('/api/auth/register').send({ email: 'Teacher@Example.com', name: 'Teacher', password: 'secret123' })
+  const res = await request(app)
+    .post('/api/auth/register')
+    .send({ email: 'Teacher@Example.com', name: 'Teacher', password: 'secret123' })
   assert.equal(res.status, 201)
   assert.ok(res.body.token)
   assert.equal(res.body.user.email, 'teacher@example.com')
@@ -24,20 +26,28 @@ test('register rejects missing fields and duplicate emails', async () => {
   const missing = await request(app).post('/api/auth/register').send({ email: 'x@example.com' })
   assert.equal(missing.status, 400)
   await registerUser({ email: 'dup@example.com' })
-  const dup = await request(app).post('/api/auth/register').send({ email: 'DUP@example.com', name: 'Dup', password: 'secret123' })
+  const dup = await request(app)
+    .post('/api/auth/register')
+    .send({ email: 'DUP@example.com', name: 'Dup', password: 'secret123' })
   assert.equal(dup.status, 409)
 })
 
 test('login succeeds with the right password and fails with a wrong one', async () => {
   const u = await registerUser({ email: 'login@example.com', password: 'secret123' })
-  const ok = await request(app).post('/api/auth/login').send({ email: 'LOGIN@example.com', password: 'secret123' })
+  const ok = await request(app)
+    .post('/api/auth/login')
+    .send({ email: 'LOGIN@example.com', password: 'secret123' })
   assert.equal(ok.status, 200)
   assert.equal(ok.body.user.id, u.user.id)
   assert.ok(ok.body.token)
 
-  const bad = await request(app).post('/api/auth/login').send({ email: 'login@example.com', password: 'nope' })
+  const bad = await request(app)
+    .post('/api/auth/login')
+    .send({ email: 'login@example.com', password: 'nope' })
   assert.equal(bad.status, 401)
-  const unknown = await request(app).post('/api/auth/login').send({ email: 'nobody@example.com', password: 'secret123' })
+  const unknown = await request(app)
+    .post('/api/auth/login')
+    .send({ email: 'nobody@example.com', password: 'secret123' })
   assert.equal(unknown.status, 401)
   const missing = await request(app).post('/api/auth/login').send({ email: 'login@example.com' })
   assert.equal(missing.status, 400)
@@ -50,7 +60,10 @@ test('GET /api/auth/me needs a valid token', async () => {
   assert.equal(me.body.user.email, u.user.email)
 
   assert.equal((await request(app).get('/api/auth/me')).status, 401)
-  assert.equal((await request(app).get('/api/auth/me').set('Authorization', 'Bearer garbage')).status, 401)
+  assert.equal(
+    (await request(app).get('/api/auth/me').set('Authorization', 'Bearer garbage')).status,
+    401
+  )
 })
 
 test('auth responses are not cacheable', async () => {
@@ -66,17 +79,31 @@ test('an email listed in ADMIN_EMAILS becomes admin on register', async () => {
 
 test('profile update and change-password', async () => {
   const u = await registerUser({ password: 'secret123' })
-  const upd = await request(app).put('/api/auth/profile').set('Authorization', u.auth).send({ name: 'New Name', email: u.user.email })
+  const upd = await request(app)
+    .put('/api/auth/profile')
+    .set('Authorization', u.auth)
+    .send({ name: 'New Name', email: u.user.email })
   assert.equal(upd.status, 200)
   assert.equal(upd.body.user.name, 'New Name')
 
-  const wrong = await request(app).post('/api/auth/change-password').set('Authorization', u.auth).send({ currentPassword: 'wrong', newPassword: 'another1' })
+  const wrong = await request(app)
+    .post('/api/auth/change-password')
+    .set('Authorization', u.auth)
+    .send({ currentPassword: 'wrong', newPassword: 'another1' })
   assert.equal(wrong.status, 401)
-  const short = await request(app).post('/api/auth/change-password').set('Authorization', u.auth).send({ currentPassword: 'secret123', newPassword: '123' })
+  const short = await request(app)
+    .post('/api/auth/change-password')
+    .set('Authorization', u.auth)
+    .send({ currentPassword: 'secret123', newPassword: '123' })
   assert.equal(short.status, 400)
-  const ok = await request(app).post('/api/auth/change-password').set('Authorization', u.auth).send({ currentPassword: 'secret123', newPassword: 'another1' })
+  const ok = await request(app)
+    .post('/api/auth/change-password')
+    .set('Authorization', u.auth)
+    .send({ currentPassword: 'secret123', newPassword: 'another1' })
   assert.equal(ok.status, 200)
-  const login = await request(app).post('/api/auth/login').send({ email: u.user.email, password: 'another1' })
+  const login = await request(app)
+    .post('/api/auth/login')
+    .send({ email: u.user.email, password: 'another1' })
   assert.equal(login.status, 200)
 })
 
@@ -89,5 +116,12 @@ test('unknown API routes return JSON 404', async () => {
 test('news image proxy validates its input without touching the network', async () => {
   assert.equal((await request(app).get('/api/news/image')).status, 400)
   assert.equal((await request(app).get('/api/news/image?u=not-a-url')).status, 400)
-  assert.equal((await request(app).get('/api/news/image?u=' + encodeURIComponent('https://evil.example.com/a.jpg'))).status, 403)
+  assert.equal(
+    (
+      await request(app).get(
+        '/api/news/image?u=' + encodeURIComponent('https://evil.example.com/a.jpg')
+      )
+    ).status,
+    403
+  )
 })
