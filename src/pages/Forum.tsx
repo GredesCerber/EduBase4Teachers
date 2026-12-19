@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import Section from '@/components/Section'
 import FileInput from '@/components/FileInput'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { addForumPostApi, createForumThreadApi, getForumThreadApi, listForumThreads, reactToPost, toggleThreadLike, type ForumPost, type ForumThread } from '@/api/axios'
+import { addForumPostApi, createForumThreadApi, getForumThreadApi, listForumThreads, reactToPost, toggleThreadLike, type ForumPost, type ForumThread, apiErrorMessage } from '@/api/axios'
 import { useAuth } from '@/auth/AuthContext'
 
 export default function Forum() {
@@ -20,14 +20,18 @@ function ForumList() {
   const [title, setTitle] = useState('')
   const [sort, setSort] = useState<'new' | 'top' | 'active'>('new')
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const { user } = useAuth()
   const navigate = useNavigate()
 
   async function load() {
     setLoading(true)
+    setError(null)
     try {
-  const res = await listForumThreads({ q: q.trim(), limit: 50, offset: 0, sort })
+      const res = await listForumThreads({ q: q.trim(), limit: 50, offset: 0, sort })
       setThreads(res.threads || [])
+    } catch (e) {
+      setError(apiErrorMessage(e, 'Не удалось загрузить обсуждения'))
     } finally {
       setLoading(false)
     }
@@ -39,8 +43,10 @@ function ForumList() {
     ;(async () => {
       setLoading(true)
       try {
-  const res = await listForumThreads({ q: '', limit: 50, offset: 0, sort: 'new' })
+        const res = await listForumThreads({ q: '', limit: 50, offset: 0, sort: 'new' })
         if (!ignore) setThreads(res.threads || [])
+      } catch (e) {
+        if (!ignore) setError(apiErrorMessage(e, 'Не удалось загрузить обсуждения'))
       } finally {
         if (!ignore) setLoading(false)
       }
@@ -51,9 +57,14 @@ function ForumList() {
   async function createThread(e: React.FormEvent) {
     e.preventDefault()
     if (!title.trim()) return
-    const res = await createForumThreadApi(title.trim())
-    setTitle('')
-    navigate(`/experience/forum/${res.thread.id}`)
+    setError(null)
+    try {
+      const res = await createForumThreadApi(title.trim())
+      setTitle('')
+      navigate(`/experience/forum/${res.thread.id}`)
+    } catch (e) {
+      setError(apiErrorMessage(e, 'Не удалось создать ветку'))
+    }
   }
 
   useEffect(() => {
@@ -83,6 +94,7 @@ function ForumList() {
       </Section>
       <Section>
         <div className="flex flex-col gap-2">
+          {error && <div role="alert" className="text-sm text-red-600">{error}</div>}
           {threads.map((t) => (
             <div key={t.id} className="border rounded-md p-3 hover:bg-slate-50 flex items-start justify-between gap-3">
               <Link className="flex-1" to={`/experience/forum/${t.id}`}>
@@ -101,7 +113,7 @@ function ForumList() {
               }} className={`px-2 py-1 rounded text-sm ${t.my_like ? 'bg-blue-600 text-white' : 'bg-slate-100 hover:bg-slate-200'}`}>👍 {t.likes_count ?? 0}</button>
             </div>
           ))}
-          {threads.length === 0 && <div className="text-slate-600">Пока нет веток</div>}
+          {threads.length === 0 && !error && <div className="text-slate-600">Пока нет веток</div>}
         </div>
       </Section>
       {user && (
@@ -136,6 +148,8 @@ export function ForumThreadPage() {
       const res = await getForumThreadApi(id)
       setThread(res.thread)
       setPosts(res.posts || [])
+    } catch (e) {
+      setError(apiErrorMessage(e, 'Не удалось загрузить ветку'))
     } finally {
       setLoading(false)
     }
@@ -152,6 +166,8 @@ export function ForumThreadPage() {
           setThread(res.thread)
           setPosts(res.posts || [])
         }
+      } catch (e) {
+        if (!ignore) setError(apiErrorMessage(e, 'Не удалось загрузить ветку'))
       } finally {
         if (!ignore) setLoading(false)
       }
@@ -171,15 +187,18 @@ export function ForumThreadPage() {
       await load()
       // Scroll to bottom in a simple way
       setTimeout(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }), 50)
-    } catch (e: any) {
-      const msg = e?.response?.data?.message || e?.message || 'Не удалось отправить сообщение'
-      setError(String(msg))
+    } catch (e) {
+      setError(apiErrorMessage(e, 'Не удалось отправить сообщение'))
     }
   }
 
   async function react(postId: number, type: 'like' | 'dislike' | 'emoji', emoji?: string) {
-    const res = await reactToPost(postId, { type, emoji })
-    setPosts((prev) => prev.map((p) => p.id === postId ? { ...p, reactions: res.reactions } : p))
+    try {
+      const res = await reactToPost(postId, { type, emoji })
+      setPosts((prev) => prev.map((p) => p.id === postId ? { ...p, reactions: res.reactions } : p))
+    } catch (e) {
+      setError(apiErrorMessage(e, 'Не удалось поставить реакцию'))
+    }
   }
 
   const canPost = !!user
@@ -187,6 +206,7 @@ export function ForumThreadPage() {
   return (
     <div className="space-y-4 max-w-4xl">
       {!thread && loading && <div className="text-slate-600">Загрузка…</div>}
+      {!thread && !loading && error && <div role="alert" className="text-red-600">{error}</div>}
       {thread && (
         <>
           <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -198,12 +218,15 @@ export function ForumThreadPage() {
                   setLiking(true)
                   const res = await toggleThreadLike(id)
                   setThread(t => t ? { ...t, likes_count: res.likes_count, my_like: res.my_like } : t)
+                } catch (e) {
+                  setError(apiErrorMessage(e, 'Не удалось поставить лайк'))
                 } finally {
                   setLiking(false)
                 }
               }} className={`px-2 py-1 rounded ${thread.my_like ? 'bg-blue-600 text-white' : 'bg-slate-100 hover:bg-slate-200'}`}>👍 {thread.likes_count ?? 0}</button>
             </div>
           </div>
+          {error && <div role="alert" className="text-sm text-red-600">{error}</div>}
           <Section>
             <ul className="space-y-4">
               {posts.map((p) => (

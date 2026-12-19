@@ -1,3 +1,4 @@
+import { apiErrorMessage } from '@/api/axios'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthContext'
@@ -39,8 +40,8 @@ export default function Register() {
       const fullName = [lastName.trim(), firstName.trim(), patronymic.trim()].filter(Boolean).join(' ')
       await register(fullName, email, password)
       nav('/account/my')
-    } catch (e: any) {
-      setError(e?.response?.data?.message || 'Ошибка регистрации')
+    } catch (e) {
+      setError(apiErrorMessage(e, 'Ошибка регистрации'))
     } finally {
       setLoading(false)
     }

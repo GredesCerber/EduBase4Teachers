@@ -84,16 +84,19 @@
 				"run",
 				"dev"
 			],
+			"options": {
+				"cwd": "${workspaceFolder}/server"
+			},
 			"isBackground": true,
 			"group": "build"
 		},
 		{
-			"label": "ngrok: vite:5174",
+			"label": "ngrok: vite (alt)",
 			"type": "shell",
 			"command": "ngrok",
 			"args": [
 				"http",
-				"http://localhost:5174",
+				"http://localhost:5173",
 				"--log=stdout"
 			],
 			"isBackground": true,
