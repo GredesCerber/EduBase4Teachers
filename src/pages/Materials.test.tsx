@@ -1,0 +1,84 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import * as apiModule from '@/api/axios'
+import Materials from '@/pages/Materials'
+import { AuthProvider } from '@/auth/AuthContext'
+import { I18nProvider } from '@/i18n/I18nContext'
+
+vi.mock('@/api/axios', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/api/axios')>()
+  return { ...actual, getMaterials: vi.fn(), getFavoriteMaterials: vi.fn().mockResolvedValue({ materials: [] }) }
+})
+
+const getMaterials = vi.mocked(apiModule.getMaterials)
+
+function renderPage() {
+  return render(
+    <AuthProvider>
+      <I18nProvider>
+        <Materials />
+      </I18nProvider>
+    </AuthProvider>
+  )
+}
+
+const row = (id: number, title: string) => ({
+  id,
+  title,
+  subject: 'Математика',
+  grade: '5',
+  type: 'Конспект',
+  author_name: 'Тест Автор',
+  author_id: 1,
+  views: 3,
+  downloads: 1,
+  created_at: '2026-01-01',
+})
+
+describe('Materials page', () => {
+  beforeEach(() => {
+    getMaterials.mockReset()
+  })
+
+  it('renders the list returned by the API', async () => {
+    getMaterials.mockResolvedValue({ materials: [row(1, 'Дроби в 5 классе'), row(2, 'Уравнения')] })
+    renderPage()
+    expect(await screen.findByText('Дроби в 5 классе')).toBeInTheDocument()
+    expect(screen.getByText('Уравнения')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('shows the empty state when there are no materials', async () => {
+    getMaterials.mockResolvedValue({ materials: [] })
+    renderPage()
+    expect(await screen.findByText('Пока нет загруженных материалов')).toBeInTheDocument()
+  })
+
+  it('shows an error message when the API call fails', async () => {
+    getMaterials.mockRejectedValue(new Error('Network Error'))
+    renderPage()
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Не удалось загрузить материалы')
+    expect(screen.queryByText('Пока нет загруженных материалов')).not.toBeInTheDocument()
+  })
+
+  it('ignores a stale response that arrives after newer filters', async () => {
+    let resolveFirst!: (v: { materials: ReturnType<typeof row>[] }) => void
+    getMaterials.mockImplementationOnce(() => new Promise((r) => { resolveFirst = r }))
+    getMaterials.mockResolvedValue({ materials: [row(2, 'Свежий результат')] })
+
+    renderPage()
+    await waitFor(() => expect(getMaterials).toHaveBeenCalledTimes(1))
+    expect(getMaterials).toHaveBeenCalledTimes(1)
+
+    // changing the sort order triggers a second request that resolves first
+    await userEvent.selectOptions(screen.getByLabelText(/Сортировка/), 'popular')
+    await screen.findByText('Свежий результат')
+
+    resolveFirst({ materials: [row(1, 'Устаревший результат')] })
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByText('Устаревший результат')).not.toBeInTheDocument()
+    expect(screen.getByText('Свежий результат')).toBeInTheDocument()
+  })
+})

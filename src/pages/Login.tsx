@@ -1,3 +1,4 @@
+import { apiErrorMessage } from '@/api/axios'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthContext'
@@ -18,8 +19,8 @@ export default function Login() {
     try {
       await login(email, password)
       nav('/account/my')
-    } catch (e: any) {
-      setError(e?.response?.data?.message || 'Ошибка входа')
+    } catch (e) {
+      setError(apiErrorMessage(e, 'Ошибка входа'))
     } finally {
       setLoading(false)
     }

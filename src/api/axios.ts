@@ -1,4 +1,4 @@
-import axios from 'axios'
+import axios, { isAxiosError } from 'axios'
 
 export const api = axios.create({
   // Default to Vite proxy so a single origin works locally and via tunnels
@@ -17,19 +17,33 @@ api.interceptors.request.use((config) => {
   return config
 })
 
-export async function ping() {
-  const res = await api.get('/health')
-  return res.data
+/** Extract a user-facing message from an axios error (server `message` field) or fall back. */
+export function apiErrorMessage(e: unknown, fallback: string): string {
+  if (isAxiosError(e)) {
+    const msg = (e.response?.data as { message?: unknown } | undefined)?.message
+    if (typeof msg === 'string' && msg) return msg
+  }
+  return fallback
 }
 
-export async function uploadMaterialFile(file: File) {
-  const form = new FormData()
-  form.append('file', file)
-  const res = await api.post('/materials/upload', form, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  })
-  return res.data as { url: string; fileName: string; size: number; mimeType: string }
-}
+// Fired when the server rejects a token we sent (expired or invalid), so AuthContext can log out.
+export const AUTH_UNAUTHORIZED_EVENT = 'auth:unauthorized'
+
+api.interceptors.response.use(
+  (res) => res,
+  (error) => {
+    const status = error?.response?.status
+    const url = String(error?.config?.url || '')
+    const sentToken = Boolean(error?.config?.headers?.Authorization)
+    // Login/register legitimately answer 401 on wrong credentials; do not treat them as a dead session.
+    const isAuthForm = url.endsWith('/auth/login') || url.endsWith('/auth/register')
+    if (status === 401 && sentToken && !isAuthForm && typeof localStorage !== 'undefined') {
+      localStorage.removeItem('token')
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event(AUTH_UNAUTHORIZED_EVENT))
+    }
+    return Promise.reject(error)
+  }
+)
 
 export async function createMaterial(data: {
   title: string
@@ -147,11 +161,6 @@ export async function getMaterialFiles(id: number | string) {
 export async function deleteAttachment(id: number | string) {
   const res = await api.delete(`/files/${id}`)
   return res.data as { ok: boolean }
-}
-
-export async function makeAttachmentMain(materialId: number | string, fileId: number | string) {
-  const res = await api.post(`/materials/${materialId}/files/${fileId}/make-main`)
-  return res.data as { material: any; files: any[] }
 }
 
 export async function uploadMainFiles(id: number | string, files: File[], onProgress?: (percent: number) => void) {

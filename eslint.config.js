@@ -1,69 +1,57 @@
-import js from '@eslint/js';
-import tsParser from '@typescript-eslint/parser';
-import tsPlugin from '@typescript-eslint/eslint-plugin';
-import reactPlugin from 'eslint-plugin-react';
-import reactHooks from 'eslint-plugin-react-hooks';
+import js from '@eslint/js'
+import globals from 'globals'
+import tseslint from 'typescript-eslint'
+import reactPlugin from 'eslint-plugin-react'
+import reactHooks from 'eslint-plugin-react-hooks'
 
-export default [
+export default tseslint.config(
+  { ignores: ['dist/**', 'node_modules/**', 'server/uploads/**', 'server/node_modules/**', 'coverage/**'] },
+
+  // Frontend: TypeScript + React
   {
-    ignores: ['dist/**', 'server/**', 'node_modules/**']
-  },
-  js.configs.recommended,
-  {
-    files: ['**/*.{ts,tsx}'],
+    files: ['src/**/*.{ts,tsx}', 'vite.config.ts', 'vitest.config.ts'],
+    extends: [js.configs.recommended, ...tseslint.configs.recommended],
     languageOptions: {
-      parser: tsParser,
-      parserOptions: { project: false },
-      sourceType: 'module',
-      globals: {
-        window: 'readonly',
-        document: 'readonly',
-        navigator: 'readonly',
-        localStorage: 'readonly',
-        FormData: 'readonly',
-        File: 'readonly',
-        Blob: 'readonly',
-        alert: 'readonly',
-        confirm: 'readonly',
-        console: 'readonly',
-      },
+      globals: { ...globals.browser },
     },
-    linterOptions: { reportUnusedDisableDirectives: true },
     settings: { react: { version: 'detect' } },
-    plugins: {
-      '@typescript-eslint': tsPlugin,
-      react: reactPlugin,
-      'react-hooks': reactHooks,
-    },
+    plugins: { react: reactPlugin, 'react-hooks': reactHooks },
     rules: {
-      // React
-      'react/react-in-jsx-scope': 'off',
-      // TypeScript-specific: rely on TS for undefined checks
-      'no-undef': 'off',
-      'no-unused-vars': 'off',
-      '@typescript-eslint/no-unused-vars': [
-        'warn',
-        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }
-      ],
-      // React Hooks
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'warn',
+      '@typescript-eslint/no-explicit-any': 'warn',
+      '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
     },
   },
+
+  // Tests
   {
-    files: ['**/*.{js,jsx,mjs,cjs}'],
-    languageOptions: { ecmaVersion: 'latest', sourceType: 'module', globals: { window: 'readonly', document: 'readonly', navigator: 'readonly', localStorage: 'readonly', FormData: 'readonly', File: 'readonly', Blob: 'readonly', alert: 'readonly', confirm: 'readonly', console: 'readonly' } },
-    plugins: {
-      react: reactPlugin,
-      'react-hooks': reactHooks,
-    },
-    settings: {
-      react: { version: 'detect' },
-    },
-    rules: {
-      'react/react-in-jsx-scope': 'off',
-      'react-hooks/rules-of-hooks': 'error',
-      'react-hooks/exhaustive-deps': 'warn',
+    files: ['src/**/*.test.{ts,tsx}', 'src/test/**'],
+    languageOptions: { globals: { ...globals.node } },
+  },
+
+  // Node code: server, scripts and root config files
+  {
+    files: ['server/**/*.{js,mjs,cjs}', 'scripts/**/*.{js,mjs,cjs}', '*.{js,cjs,mjs}'],
+    extends: [js.configs.recommended],
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+      globals: { ...globals.node },
     },
   },
-];
+  // The server is owned by another change set: keep lint informational there, not blocking.
+  {
+    files: ['server/**/*.{js,mjs,cjs}'],
+    // server/index.js has a stray `@typescript-eslint/...` disable comment; the plugin must be known for it to resolve
+    plugins: { '@typescript-eslint': tseslint.plugin },
+    rules: {
+      'no-control-regex': 'off',
+      'no-irregular-whitespace': 'off',
+      'no-unused-vars': 'warn',
+      'no-empty': 'warn',
+      'no-useless-escape': 'warn',
+      'no-prototype-builtins': 'warn',
+    },
+  }
+)
