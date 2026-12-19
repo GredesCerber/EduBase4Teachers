@@ -44,14 +44,25 @@
     "tailwindcss": "^4.1.1",
     "typescript": "^5.6.3",
     "vite": "^5.4.10"
-  }
-  ,
+  },
   "browserslist": {
-    "production": [">0.5%", "last 2 versions", "not dead"],
+    "production": [
+      ">0.5%",
+      "last 2 versions",
+      "not dead"
+    ],
     "development": [
       "last 1 chrome version",
       "last 1 firefox version",
       "last 1 safari version"
     ]
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "allowScripts": {
+    "sqlite3": true,
+    "esbuild": true,
+    "@tailwindcss/oxide": true
   }
 }
