@@ -34,12 +34,7 @@ Each step is its own branch and PR into `main`.
 - Screenshots need realistic but fake content (no real people's data).
 
 ## In progress
-All five plan steps are implemented as stacked PRs into `main` (merge in this order; Claude resolves conflicts after each merge):
-1. [PR #1](https://github.com/GredesCerber/EduBase4Teachers/pull/1) `chore/clean-install` - step 1 + these docs.
-2. [PR #3](https://github.com/GredesCerber/EduBase4Teachers/pull/3) `fix/server-security` - steps 2-3 (API tests, CI matrix, server fixes).
-3. [PR #2](https://github.com/GredesCerber/EduBase4Teachers/pull/2) `fix/frontend` - step 4.
-4. PR `docs/readme` - step 5 (README EN/RU, screenshots, seed script, LICENSE) plus the merge of #2 and #3, news-unavailable state and forum date format.
-After merging: set repo description and topics (`gh repo edit`), check CI on `main`.
+- (nothing) - the portfolio plan is complete. On 2026-12-19 [PR #1](https://github.com/GredesCerber/EduBase4Teachers/pull/1), [PR #3](https://github.com/GredesCerber/EduBase4Teachers/pull/3) and [PR #4](https://github.com/GredesCerber/EduBase4Teachers/pull/4) were merged into `main` in that order (regular merges); [PR #2](https://github.com/GredesCerber/EduBase4Teachers/pull/2) was closed because its commits came in through #4. CI on `main` after the last merge: green on ubuntu/Node 22 and windows/Node 26. Repo description and topics are set.
 
 ## Done recently
 - 2026-12-19 Audit: fresh clones with Node 22 (OK) and Node 26 (server crashed: npm 12 blocked the `sqlite3` install script). Fixed with `allowScripts` in package.json; both verified on fresh clones.
@@ -54,8 +49,7 @@ After merging: set repo description and topics (`gh repo edit`), check CI on `ma
 - 2026-12-19 - Portfolio-level "done" as listed in Goal - user's decision.
 
 ## Next steps
-1. Merge the PRs in the order above; set description/topics; confirm CI green on `main`.
-2. Later (not in this plan): demo deploy (needs the user's "да"), major upgrades that clear the remaining `npm audit` advisories (sqlite3 6, Vite 6+, react-router 7, cheerio), deferred items listed in the Plan, a different news source.
+1. Later (not in this plan, each needs the user's go-ahead): demo deploy (needs the user's "да"), major upgrades that clear the remaining `npm audit` advisories (sqlite3 6, Vite 6+, react-router 7, cheerio), deferred items listed in the Plan, a different news source.
 
 ## Open questions
 - (none)
