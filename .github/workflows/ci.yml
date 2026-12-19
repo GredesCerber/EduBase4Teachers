@@ -2,13 +2,32 @@ name: CI
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [main]
   pull_request:
-    branches: [ main, master ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
+  check:
+    name: ${{ matrix.os }} / Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            node: '22'
+          - os: windows-latest
+            node: '26'
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -16,17 +35,43 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version-file: .nvmrc
-          cache: 'npm'
+          node-version: ${{ matrix.node }}
+          cache: npm
 
-      - name: Install root dependencies
+      - name: Install dependencies
         run: npm ci
 
       - name: Lint
-        run: npm run lint --if-present
-
-      - name: Typecheck
-        run: npm run typecheck --if-present
+        run: npm run lint
 
       - name: Build frontend
         run: npm run build
+
+      - name: API tests
+        run: npm run test:server
+
+      - name: Frontend tests
+        run: npm run test:web --if-present
+
+      - name: Server boot smoke test
+        env:
+          PORT: '4010'
+          JWT_SECRET: ci-smoke-secret
+          DB_PATH: ${{ runner.temp }}/smoke.db
+          UPLOADS_DIR: ${{ runner.temp }}/smoke-uploads
+        run: |
+          node server/index.js > "$RUNNER_TEMP/server.log" 2>&1 &
+          SERVER_PID=$!
+          ok=0
+          for i in $(seq 1 30); do
+            if curl -fsS "http://127.0.0.1:${PORT}/api/health" > /dev/null 2>&1; then ok=1; break; fi
+            if ! kill -0 "$SERVER_PID" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          kill "$SERVER_PID" 2>/dev/null || true
+          if [ "$ok" -ne 1 ]; then
+            echo "Server did not become healthy. Log:"
+            cat "$RUNNER_TEMP/server.log"
+            exit 1
+          fi
+          echo "Server answered /api/health"

@@ -9,6 +9,8 @@ const __dirname = path.dirname(__filename)
 
 function expandPath(p) {
   if (!p) return ''
+  // SQLite's in-memory database (used by tests) is not a file path
+  if (p === ':memory:') return p
   let out = String(p)
   // Expand Windows %VAR%
   out = out.replace(/%([^%]+)%/g, (_m, v) => process.env[String(v)] || _m)
@@ -26,191 +28,177 @@ function expandPath(p) {
 
 const envDbPath = process.env.DB_PATH ? expandPath(process.env.DB_PATH) : null
 const dbPath = envDbPath || path.join(__dirname, 'auth.db')
-try {
-  fs.mkdirSync(path.dirname(dbPath), { recursive: true })
-} catch {}
+if (dbPath !== ':memory:') {
+  try {
+    fs.mkdirSync(path.dirname(dbPath), { recursive: true })
+  } catch {}
+}
 sqlite3.verbose()
 export const db = new sqlite3.Database(dbPath)
 
-export function initDb() {
-  db.serialize(() => {
-    // Enforce foreign key constraints (needed for ON DELETE CASCADE)
-    db.run('PRAGMA journal_mode = WAL')
-    db.run('PRAGMA synchronous = NORMAL')
-    db.run('PRAGMA foreign_keys = ON')
-    db.run(`CREATE TABLE IF NOT EXISTS users (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      email TEXT UNIQUE NOT NULL,
-      name TEXT NOT NULL,
-      is_admin INTEGER DEFAULT 0,
-      password_hash TEXT NOT NULL,
-      created_at TEXT NOT NULL
-    )`)
-    db.run(`CREATE TABLE IF NOT EXISTS materials (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id INTEGER NOT NULL,
-      title TEXT NOT NULL,
-      subject TEXT NOT NULL,
-      grade TEXT NOT NULL,
-      type TEXT NOT NULL,
-      description TEXT,
-      link TEXT,
-      file_url TEXT,
-      file_name TEXT,
-      size INTEGER,
-      mime_type TEXT,
-      created_at TEXT NOT NULL,
-      FOREIGN KEY(user_id) REFERENCES users(id)
-    )`)
+function run(sql, params = []) {
+  return new Promise((resolve, reject) => db.run(sql, params, (err) => (err ? reject(err) : resolve())))
+}
+function all(sql, params = []) {
+  return new Promise((resolve, reject) => db.all(sql, params, (err, rows) => (err ? reject(err) : resolve(rows))))
+}
+function get(sql, params = []) {
+  return new Promise((resolve, reject) => db.get(sql, params, (err, row) => (err ? reject(err) : resolve(row))))
+}
+async function ensureColumn(table, column, ddl) {
+  const rows = await all(`PRAGMA table_info(${table})`)
+  if (!rows.some((r) => r.name === column)) await run(`ALTER TABLE ${table} ADD COLUMN ${ddl}`)
+}
+
+// Creates the schema (idempotent). Resolves when every statement has finished.
+export async function initDb() {
+  // Enforce foreign key constraints (needed for ON DELETE CASCADE)
+  await run('PRAGMA journal_mode = WAL')
+  await run('PRAGMA synchronous = NORMAL')
+  await run('PRAGMA foreign_keys = ON')
+  await run(`CREATE TABLE IF NOT EXISTS users (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    email TEXT UNIQUE NOT NULL,
+    name TEXT NOT NULL,
+    is_admin INTEGER DEFAULT 0,
+    password_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  )`)
+  await run(`CREATE TABLE IF NOT EXISTS materials (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    grade TEXT NOT NULL,
+    type TEXT NOT NULL,
+    description TEXT,
+    link TEXT,
+    file_url TEXT,
+    file_name TEXT,
+    size INTEGER,
+    mime_type TEXT,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY(user_id) REFERENCES users(id)
+  )`)
   // Indexes for faster lookups
-  db.run('CREATE INDEX IF NOT EXISTS idx_users_email ON users(lower(email))')
-  db.run('CREATE INDEX IF NOT EXISTS idx_materials_user_id ON materials(user_id)')
-  db.run('CREATE INDEX IF NOT EXISTS idx_materials_created_at ON materials(created_at)')
+  await run('CREATE INDEX IF NOT EXISTS idx_users_email ON users(lower(email))')
+  await run('CREATE INDEX IF NOT EXISTS idx_materials_user_id ON materials(user_id)')
+  await run('CREATE INDEX IF NOT EXISTS idx_materials_created_at ON materials(created_at)')
 
-    // Ensure description column exists for older DBs
-    db.all(`PRAGMA table_info(materials)`, [], (err, rows) => {
-      if (err) return
-      const hasDesc = Array.isArray(rows) && rows.some((r) => r.name === 'description')
-      if (!hasDesc) {
-        db.run('ALTER TABLE materials ADD COLUMN description TEXT')
-      }
-      const hasViews = Array.isArray(rows) && rows.some((r) => r.name === 'views')
-      if (!hasViews) {
-        db.run('ALTER TABLE materials ADD COLUMN views INTEGER DEFAULT 0')
-      }
-      const hasDownloads = Array.isArray(rows) && rows.some((r) => r.name === 'downloads')
-      if (!hasDownloads) {
-        db.run('ALTER TABLE materials ADD COLUMN downloads INTEGER DEFAULT 0')
-      }
-    })
+  // Ensure columns exist for older DBs
+  await ensureColumn('materials', 'description', 'description TEXT')
+  await ensureColumn('materials', 'views', 'views INTEGER DEFAULT 0')
+  await ensureColumn('materials', 'downloads', 'downloads INTEGER DEFAULT 0')
+  await ensureColumn('users', 'is_admin', 'is_admin INTEGER DEFAULT 0')
 
-    // Ensure is_admin column exists for older DBs
-    db.all(`PRAGMA table_info(users)`, [], (err, rows) => {
-      if (err) return
-      const hasIsAdmin = Array.isArray(rows) && rows.some((r) => r.name === 'is_admin')
-      if (!hasIsAdmin) {
-        db.run('ALTER TABLE users ADD COLUMN is_admin INTEGER DEFAULT 0')
-      }
-    })
+  // Files table for multiple attachments per material
+  await run(`CREATE TABLE IF NOT EXISTS material_files (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    material_id INTEGER NOT NULL,
+    file_url TEXT NOT NULL,
+    file_name TEXT NOT NULL,
+    is_main INTEGER DEFAULT 0,
+    size INTEGER,
+    mime_type TEXT,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY(material_id) REFERENCES materials(id) ON DELETE CASCADE
+  )`)
+  // Index after table creation to avoid init errors
+  await run('CREATE INDEX IF NOT EXISTS idx_material_files_material_id ON material_files(material_id)')
+  await ensureColumn('material_files', 'is_main', 'is_main INTEGER DEFAULT 0')
 
-    // Files table for multiple attachments per material
-    db.run(`CREATE TABLE IF NOT EXISTS material_files (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      material_id INTEGER NOT NULL,
-      file_url TEXT NOT NULL,
-      file_name TEXT NOT NULL,
-      is_main INTEGER DEFAULT 0,
-      size INTEGER,
-      mime_type TEXT,
-      created_at TEXT NOT NULL,
-      FOREIGN KEY(material_id) REFERENCES materials(id) ON DELETE CASCADE
-    )`)
-    // Index after table creation to avoid init errors
-    db.run('CREATE INDEX IF NOT EXISTS idx_material_files_material_id ON material_files(material_id)')
+  // Favorites table (server-side saved)
+  await run(`CREATE TABLE IF NOT EXISTS favorites (
+    user_id INTEGER NOT NULL,
+    material_id INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, material_id),
+    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY(material_id) REFERENCES materials(id) ON DELETE CASCADE
+  )`)
 
-    // Ensure is_main column exists for older DBs
-    db.all(`PRAGMA table_info(material_files)`, [], (err, rows) => {
-      if (err) return
-      const hasIsMain = Array.isArray(rows) && rows.some((r) => r.name === 'is_main')
-      if (!hasIsMain) {
-        db.run('ALTER TABLE material_files ADD COLUMN is_main INTEGER DEFAULT 0')
-      }
-    })
+  // FTS5 virtual table for full-text search on title/description
+  await run(`CREATE VIRTUAL TABLE IF NOT EXISTS materials_fts USING fts5(
+    title, description, content='materials', content_rowid='id'
+  )`)
+  // Triggers to keep FTS index in sync
+  await run(`CREATE TRIGGER IF NOT EXISTS materials_ai AFTER INSERT ON materials BEGIN
+    INSERT INTO materials_fts(rowid, title, description) VALUES (new.id, new.title, coalesce(new.description, ''));
+  END`)
+  await run(`CREATE TRIGGER IF NOT EXISTS materials_ad AFTER DELETE ON materials BEGIN
+    INSERT INTO materials_fts(materials_fts, rowid, title, description) VALUES('delete', old.id, old.title, coalesce(old.description, ''));
+  END`)
+  await run(`CREATE TRIGGER IF NOT EXISTS materials_au AFTER UPDATE ON materials BEGIN
+    INSERT INTO materials_fts(materials_fts, rowid, title, description) VALUES('delete', old.id, old.title, coalesce(old.description, ''));
+    INSERT INTO materials_fts(rowid, title, description) VALUES (new.id, new.title, coalesce(new.description, ''));
+  END`)
+  // Initial populate if empty
+  const fts = await get('SELECT COUNT(1) AS cnt FROM materials_fts')
+  if (fts && Number(fts.cnt) === 0) {
+    await run(`INSERT INTO materials_fts(rowid, title, description)
+               SELECT id, title, coalesce(description,'') FROM materials WHERE title IS NOT NULL`)
+  }
 
-    // Favorites table (server-side saved)
-    db.run(`CREATE TABLE IF NOT EXISTS favorites (
-      user_id INTEGER NOT NULL,
-      material_id INTEGER NOT NULL,
-      created_at TEXT NOT NULL,
-      PRIMARY KEY (user_id, material_id),
-      FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE,
-      FOREIGN KEY(material_id) REFERENCES materials(id) ON DELETE CASCADE
-    )`)
+  // Forum tables
+  await run(`CREATE TABLE IF NOT EXISTS forum_threads (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    posts_count INTEGER DEFAULT 0,
+    last_post_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+  )`)
+  await run(`CREATE INDEX IF NOT EXISTS idx_forum_threads_last ON forum_threads(last_post_at DESC)`)
+  await run(`CREATE INDEX IF NOT EXISTS idx_forum_threads_user ON forum_threads(user_id)`)
 
-    // FTS5 virtual table for full-text search on title/description
-    db.run(`CREATE VIRTUAL TABLE IF NOT EXISTS materials_fts USING fts5(
-      title, description, content='materials', content_rowid='id'
-    )`)
-    // Triggers to keep FTS index in sync
-    db.run(`CREATE TRIGGER IF NOT EXISTS materials_ai AFTER INSERT ON materials BEGIN
-      INSERT INTO materials_fts(rowid, title, description) VALUES (new.id, new.title, coalesce(new.description, ''));
-    END`)
-    db.run(`CREATE TRIGGER IF NOT EXISTS materials_ad AFTER DELETE ON materials BEGIN
-      INSERT INTO materials_fts(materials_fts, rowid, title, description) VALUES('delete', old.id, old.title, coalesce(old.description, ''));
-    END`)
-    db.run(`CREATE TRIGGER IF NOT EXISTS materials_au AFTER UPDATE ON materials BEGIN
-      INSERT INTO materials_fts(materials_fts, rowid, title, description) VALUES('delete', old.id, old.title, coalesce(old.description, ''));
-      INSERT INTO materials_fts(rowid, title, description) VALUES (new.id, new.title, coalesce(new.description, ''));
-    END`)
-    // Initial populate if empty
-    db.get('SELECT COUNT(1) AS cnt FROM materials_fts', [], (e2, r2) => {
-      if (!e2 && r2 && Number(r2.cnt) === 0) {
-        db.run(`INSERT INTO materials_fts(rowid, title, description)
-                SELECT id, title, coalesce(description,'') FROM materials WHERE title IS NOT NULL`)
-      }
-    })
+  await run(`CREATE TABLE IF NOT EXISTS forum_posts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    thread_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    content TEXT,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY(thread_id) REFERENCES forum_threads(id) ON DELETE CASCADE,
+    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+  )`)
+  await run(`CREATE INDEX IF NOT EXISTS idx_forum_posts_thread ON forum_posts(thread_id, created_at)`)
 
-    // Forum tables
-    db.run(`CREATE TABLE IF NOT EXISTS forum_threads (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      user_id INTEGER NOT NULL,
-      title TEXT NOT NULL,
-      posts_count INTEGER DEFAULT 0,
-      last_post_at TEXT,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL,
-      FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
-    )`)
-    db.run(`CREATE INDEX IF NOT EXISTS idx_forum_threads_last ON forum_threads(last_post_at DESC)`)
-    db.run(`CREATE INDEX IF NOT EXISTS idx_forum_threads_user ON forum_threads(user_id)`)
+  await run(`CREATE TABLE IF NOT EXISTS forum_post_files (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    post_id INTEGER NOT NULL,
+    file_url TEXT NOT NULL,
+    file_name TEXT NOT NULL,
+    size INTEGER,
+    mime_type TEXT,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY(post_id) REFERENCES forum_posts(id) ON DELETE CASCADE
+  )`)
+  await run(`CREATE INDEX IF NOT EXISTS idx_forum_post_files_post ON forum_post_files(post_id)`)
 
-    db.run(`CREATE TABLE IF NOT EXISTS forum_posts (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      thread_id INTEGER NOT NULL,
-      user_id INTEGER NOT NULL,
-      content TEXT,
-      created_at TEXT NOT NULL,
-      FOREIGN KEY(thread_id) REFERENCES forum_threads(id) ON DELETE CASCADE,
-      FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
-    )`)
-    db.run(`CREATE INDEX IF NOT EXISTS idx_forum_posts_thread ON forum_posts(thread_id, created_at)`)
+  await run(`CREATE TABLE IF NOT EXISTS forum_reactions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    post_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    type TEXT NOT NULL, -- 'like' | 'dislike' | 'emoji'
+    emoji TEXT,
+    created_at TEXT NOT NULL,
+    UNIQUE(post_id, user_id, type, emoji),
+    FOREIGN KEY(post_id) REFERENCES forum_posts(id) ON DELETE CASCADE,
+    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+  )`)
+  await run(`CREATE INDEX IF NOT EXISTS idx_forum_reactions_post ON forum_reactions(post_id)`)
 
-    db.run(`CREATE TABLE IF NOT EXISTS forum_post_files (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      post_id INTEGER NOT NULL,
-      file_url TEXT NOT NULL,
-      file_name TEXT NOT NULL,
-      size INTEGER,
-      mime_type TEXT,
-      created_at TEXT NOT NULL,
-      FOREIGN KEY(post_id) REFERENCES forum_posts(id) ON DELETE CASCADE
-    )`)
-    db.run(`CREATE INDEX IF NOT EXISTS idx_forum_post_files_post ON forum_post_files(post_id)`)
-
-    db.run(`CREATE TABLE IF NOT EXISTS forum_reactions (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      post_id INTEGER NOT NULL,
-      user_id INTEGER NOT NULL,
-      type TEXT NOT NULL, -- 'like' | 'dislike' | 'emoji'
-      emoji TEXT,
-      created_at TEXT NOT NULL,
-      UNIQUE(post_id, user_id, type, emoji),
-      FOREIGN KEY(post_id) REFERENCES forum_posts(id) ON DELETE CASCADE,
-      FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
-    )`)
-    db.run(`CREATE INDEX IF NOT EXISTS idx_forum_reactions_post ON forum_reactions(post_id)`)
-
-    // Likes for threads
-    db.run(`CREATE TABLE IF NOT EXISTS forum_thread_likes (
-      thread_id INTEGER NOT NULL,
-      user_id INTEGER NOT NULL,
-      created_at TEXT NOT NULL,
-      PRIMARY KEY (thread_id, user_id),
-      FOREIGN KEY(thread_id) REFERENCES forum_threads(id) ON DELETE CASCADE,
-      FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
-    )`)
-    db.run(`CREATE INDEX IF NOT EXISTS idx_forum_thread_likes_thread ON forum_thread_likes(thread_id)`)
-  })
+  // Likes for threads
+  await run(`CREATE TABLE IF NOT EXISTS forum_thread_likes (
+    thread_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (thread_id, user_id),
+    FOREIGN KEY(thread_id) REFERENCES forum_threads(id) ON DELETE CASCADE,
+    FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+  )`)
+  await run(`CREATE INDEX IF NOT EXISTS idx_forum_thread_likes_thread ON forum_thread_likes(thread_id)`)
 }
 
 export function findUserByEmail(email) {
@@ -319,6 +307,12 @@ export function getForumThread(id) {
       if (err) reject(err)
       else resolve(row)
     })
+  })
+}
+
+export function getForumPost(id) {
+  return new Promise((resolve, reject) => {
+    db.get('SELECT * FROM forum_posts WHERE id = ?', [id], (err, row) => (err ? reject(err) : resolve(row)))
   })
 }
 
@@ -522,7 +516,7 @@ export function listMaterialsFiltered({ q = '', subject = '', grade = '', type =
   const ftsQuery = sanitizeFtsQuery(q)
   if (ftsQuery) { useFts = true }
   if (useFts) {
-    joinFts = 'JOIN materials_fts f ON f.rowid = m.id AND f MATCH ?'
+    joinFts = 'JOIN materials_fts f ON f.rowid = m.id AND f.materials_fts MATCH ?'
     params.unshift(ftsQuery)
   }
   if (favoriteOfUserId != null) {
@@ -533,7 +527,7 @@ export function listMaterialsFiltered({ q = '', subject = '', grade = '', type =
   let orderBy = 'datetime(m.created_at) DESC'
   if (safeSort === 'popular') orderBy = 'm.downloads DESC, m.views DESC, datetime(m.created_at) DESC'
   // If FTS is used and sort is relevance (default when q provided), rank by bm25
-  const selectRank = useFts ? ', bm25(f) AS rank' : ''
+  const selectRank = useFts ? ', bm25(materials_fts) AS rank' : ''
   if (useFts && (safeSort === 'relevance' || safeSort === 'new')) {
     orderBy = 'rank ASC, datetime(m.created_at) DESC'
   }
