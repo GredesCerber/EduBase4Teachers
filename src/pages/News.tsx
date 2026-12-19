@@ -8,6 +8,7 @@ export default function News() {
   const [items, setItems] = useState<NewsItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [unavailable, setUnavailable] = useState(false)
 
   useEffect(() => {
     let ignore = false
@@ -22,8 +23,11 @@ export default function News() {
           const adWords = ['реклама', 'на правах рекламы', 'promo', 'промо', 'sponsor', 'sponsored', 'adv', 'banner', 'adfox']
           return !adWords.some((w) => t.includes(w) || u.includes(w) || im.includes(w))
         })
-        if (!ignore) setItems(filtered)
-  } catch {
+        if (!ignore) {
+          setItems(filtered)
+          setUnavailable(Boolean(res.unavailable) && filtered.length === 0)
+        }
+      } catch {
         if (!ignore) setError('Не удалось загрузить новости')
       } finally {
         if (!ignore) setLoading(false)
@@ -67,7 +71,11 @@ export default function News() {
                 </div>
               </li>
             ))}
-            {items.length === 0 && <li className="text-slate-600">Пока нет новостей</li>}
+            {items.length === 0 && !loading && !error && (
+              <li className="text-slate-600">
+                {unavailable ? 'Источник новостей сейчас недоступен (inform.kz не отвечает или ограничил доступ). Попробуйте позже.' : 'Пока нет новостей'}
+              </li>
+            )}
           </ul>
         )}
       </Section>

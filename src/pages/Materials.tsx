@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { SavedMaterial } from '@/types/material'
 import { useAuth } from '@/auth/AuthContext'
 import { SUBJECTS_KZ as SUBJECTS, GRADES_KZ as GRADES } from '@/constants/subjects'
-import { addFavorite as apiAddFavorite, removeFavorite as apiRemoveFavorite, getMaterials, getFavoriteMaterials } from '@/api/axios'
+import { addFavorite as apiAddFavorite, removeFavorite as apiRemoveFavorite, getMaterials, getFavoriteMaterials, apiErrorMessage } from '@/api/axios'
 import Section from '@/components/Section'
 import type { UserMaterial } from '@/types/material'
 import { MATERIAL_TYPES_KZ } from '@/constants/materialTypes'
@@ -31,6 +31,8 @@ export default function Materials() {
   const limit = 20
   const [hasMore, setHasMore] = useState(false)
   const [debouncedQ, setDebouncedQ] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   // Debounce text search to reduce server load
   useEffect(() => {
@@ -39,7 +41,12 @@ export default function Materials() {
   }, [q])
 
   useEffect(() => {
-    (async () => {
+    // Ignore responses of requests that were superseded by newer filters
+    let cancelled = false
+    ;(async () => {
+      setLoading(true)
+      setLoadError(null)
+      try {
       const hasQuery = Boolean(debouncedQ)
       const effectiveSort = hasQuery ? (sort === 'popular' ? 'popular' : 'relevance') : sort
       const res = await getMaterials({ q: debouncedQ, subject, grade, type, limit, offset: (page - 1) * limit, sort: effectiveSort })
@@ -62,9 +69,19 @@ export default function Materials() {
         downloads: m.downloads || 0,
         attachments: m.attachments || [],
       }))
+      if (cancelled) return
       setItems(list)
       setHasMore(list.length === limit)
+      } catch (e) {
+        if (cancelled) return
+        setItems([])
+        setHasMore(false)
+        setLoadError(apiErrorMessage(e, 'Не удалось загрузить материалы. Попробуйте обновить страницу.'))
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
     })()
+    return () => { cancelled = true }
   }, [debouncedQ, subject, grade, type, sort, page])
 
   // Reset page when filters change (except sort change to relevance default handled above)
@@ -289,7 +306,9 @@ export default function Materials() {
               </div>
             </li>
           ))}
-          {list.length === 0 && <li className="p-4 text-slate-500">{t('noMaterials')}</li>}
+          {loadError && <li role="alert" className="p-4 text-red-600">{loadError}</li>}
+          {!loadError && loading && list.length === 0 && <li className="p-4 text-slate-500">Загрузка…</li>}
+          {!loadError && !loading && list.length === 0 && <li className="p-4 text-slate-500">{t('noMaterials')}</li>}
         </ul>
       </Section>
       <div className="flex items-center justify-between">

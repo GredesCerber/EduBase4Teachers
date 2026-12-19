@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import AccountNav from '@/components/AccountNav'
 import Section from '@/components/Section'
-import { createMaterial, getMyMaterials as apiGetMyMaterials, deleteMaterial as apiDeleteMaterial, editMaterial, uploadExtraFiles, getMaterialFiles, deleteAttachment, uploadMainFiles, markAttachmentAsMain, deleteMainFile } from '@/api/axios'
+import { createMaterial, getMyMaterials as apiGetMyMaterials, deleteMaterial as apiDeleteMaterial, editMaterial, uploadExtraFiles, getMaterialFiles, deleteAttachment, uploadMainFiles, markAttachmentAsMain, deleteMainFile, apiErrorMessage } from '@/api/axios'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import type { MaterialType, UserMaterial } from '@/types/material'
 import { SUBJECTS_KZ as SUBJECTS, GRADES_KZ as GRADES } from '@/constants/subjects'
@@ -145,8 +145,8 @@ export default function MyMaterials() {
       setFileKey((k) => k + 1)
       setExtraKey((k) => k + 1)
       setUploadPct(null)
-    } catch (err: any) {
-      setError(err?.response?.data?.message || 'Ошибка загрузки файла')
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Ошибка загрузки файла'))
     } finally {
       setUploading(false)
     }
@@ -165,8 +165,8 @@ export default function MyMaterials() {
       setItems((prev) => prev.filter((x) => x.id !== deletingId))
       setConfirmOpen(false)
       setDeletingId(null)
-    } catch (e: any) {
-      setError(e?.response?.data?.message || 'Ошибка при удалении')
+    } catch (e) {
+      setError(apiErrorMessage(e, 'Ошибка при удалении'))
     } finally {
       setDeleting(false)
     }
@@ -539,8 +539,8 @@ function EditMaterialDialog({ material, onClose, onSaved }: { material: UserMate
                           setMainName(undefined)
                           setMainMeta({ fileUrl: undefined, size: undefined, mimeType: undefined })
                           setAttachments(res.files || [])
-                        } catch (e: any) {
-                          alert(e?.response?.data?.message || 'Не удалось удалить основной файл')
+                        } catch (e) {
+                          alert(apiErrorMessage(e, 'Не удалось удалить основной файл'))
                         }
                       }}>Удалить</button>
                     </li>

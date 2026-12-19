@@ -587,7 +587,8 @@ app.get('/api/news/inform', async (_req, res) => {
 
   console.error('Inform.kz scrape error', lastError?.message)
   const fallback = Array.isArray(informCache.data) ? informCache.data : []
-  return res.status(200).json({ items: fallback, cached: true })
+  // `unavailable` lets the client tell "the source refused or is offline" from "no news"
+  return res.status(200).json({ items: fallback, cached: true, unavailable: fallback.length === 0 })
 })
 
 // Secure image proxy for news (to bypass hotlink restrictions)

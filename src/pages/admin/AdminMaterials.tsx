@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import Section from '@/components/Section'
-import { getMaterials as apiGetMaterials, deleteMaterial as apiDeleteMaterial, editMaterial, getMaterialFiles, deleteAttachment, markAttachmentAsMain, deleteMainFile } from '@/api/axios'
+import { getMaterials as apiGetMaterials, deleteMaterial as apiDeleteMaterial, editMaterial, getMaterialFiles, deleteAttachment, markAttachmentAsMain, deleteMainFile, apiErrorMessage } from '@/api/axios'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import type { MaterialType, UserMaterial } from '@/types/material'
 import { SUBJECTS_KZ as SUBJECTS, GRADES_KZ as GRADES } from '@/constants/subjects'
@@ -18,9 +18,13 @@ export default function AdminMaterials() {
   const [deleting, setDeleting] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
   const [editTarget, setEditTarget] = useState<UserMaterial | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    (async () => {
+    let cancelled = false
+    ;(async () => {
+      setError(null)
+      try {
       const res = await apiGetMaterials({ q: q.trim(), subject, grade, type, sort, limit: 50, offset: 0 })
       const list = (res.materials || []).map((m: any) => ({
         id: String(m.id),
@@ -39,8 +43,12 @@ export default function AdminMaterials() {
         createdAt: m.created_at,
         attachments: m.attachments || [],
       })) as UserMaterial[]
-      setItems(list)
+      if (!cancelled) setItems(list)
+      } catch (e) {
+        if (!cancelled) setError(apiErrorMessage(e, 'Не удалось загрузить материалы'))
+      }
     })()
+    return () => { cancelled = true }
   }, [q, subject, grade, type, sort])
 
   const filtered = useMemo(() => items, [items])
@@ -55,7 +63,7 @@ export default function AdminMaterials() {
       setConfirmOpen(false)
       setDeletingId(null)
     } catch (e) {
-      console.error(e)
+      setError(apiErrorMessage(e, 'Не удалось удалить материал'))
     } finally {
       setDeleting(false)
     }
@@ -103,6 +111,7 @@ export default function AdminMaterials() {
       </Section>
 
       <Section title="Все материалы">
+        {error && <div role="alert" className="mb-3 text-sm text-red-600">{error}</div>}
         <ul className="divide-y">
           {filtered.map((m) => (
             <li key={m.id} className="p-4 flex items-start justify-between gap-4">
@@ -206,7 +215,7 @@ function EditMaterialDialog({ material, onClose, onSaved }: { material: UserMate
         mimeType: mainMeta.mimeType,
       })
     } catch (e) {
-      console.error(e)
+      alert(apiErrorMessage(e, 'Не удалось сохранить изменения'))
     } finally {
       setSaving(false)
     }
@@ -274,8 +283,8 @@ function EditMaterialDialog({ material, onClose, onSaved }: { material: UserMate
                           setMainName(undefined)
                           setMainMeta({ fileUrl: undefined, size: undefined, mimeType: undefined })
                           setAttachments(res.files || [])
-                        } catch (e: any) {
-                          alert(e?.response?.data?.message || 'Не удалось удалить основной файл')
+                        } catch (e) {
+                          alert(apiErrorMessage(e, 'Не удалось удалить основной файл'))
                         }
                       }}>Удалить</button>
                     </li>
@@ -284,7 +293,7 @@ function EditMaterialDialog({ material, onClose, onSaved }: { material: UserMate
                     <li key={f.id} className="flex items-center gap-2">
                       <a href={`/api/files/${f.id}/download`} className="underline break-all">{f.file_name}</a>
                       <button type="button" className="text-red-600 hover:underline" onClick={async () => {
-                        try { await deleteAttachment(f.id); setAttachments((prev) => prev.filter((x: any) => x.id !== f.id)) } catch (e) { console.error(e) }
+                        try { await deleteAttachment(f.id); setAttachments((prev) => prev.filter((x: any) => x.id !== f.id)) } catch (e) { alert(apiErrorMessage(e, 'Не удалось выполнить действие')) }
                       }}>Удалить</button>
                     </li>
                   ))}
@@ -301,10 +310,10 @@ function EditMaterialDialog({ material, onClose, onSaved }: { material: UserMate
                       <li key={f.id} className="flex items-center gap-2">
                         <a href={`/api/files/${f.id}/download`} className="underline break-all">{f.file_name}</a>
                         <button type="button" className="text-blue-600 hover:underline" onClick={async () => {
-                          try { const res = await markAttachmentAsMain(f.id); setAttachments(res.files || []) } catch (e) { console.error(e) }
+                          try { const res = await markAttachmentAsMain(f.id); setAttachments(res.files || []) } catch (e) { alert(apiErrorMessage(e, 'Не удалось выполнить действие')) }
                         }}>Отметить как основной</button>
                         <button type="button" className="text-red-600 hover:underline" onClick={async () => {
-                          try { if (!confirm('Удалить файл?')) return; await deleteAttachment(f.id); setAttachments((prev) => prev.filter((x: any) => x.id !== f.id)) } catch (e) { console.error(e) }
+                          try { if (!confirm('Удалить файл?')) return; await deleteAttachment(f.id); setAttachments((prev) => prev.filter((x: any) => x.id !== f.id)) } catch (e) { alert(apiErrorMessage(e, 'Не удалось выполнить действие')) }
                         }}>Удалить</button>
                       </li>
                     ))}

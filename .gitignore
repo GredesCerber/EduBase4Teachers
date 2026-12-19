@@ -61,3 +61,6 @@ ngrok.yml
 .ngrok/
 .ngrok2/
 ngrok.log
+
+# Claude Code local worktrees and settings
+.claude/

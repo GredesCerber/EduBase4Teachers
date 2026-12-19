@@ -1,145 +1,133 @@
+<p align="right"><b>English</b> | <a href="README.ru.md">Русский</a></p>
+
 # EduBase4Teachers
 
-Учебный шаблон методического онлайн‑ресурса: фронтенд на React (Vite + TS + Tailwind v4), бэкенд на Express + SQLite + JWT. Готов к локальному запуску «из коробки» и развёртыванию на одном хосте.
+[![CI](https://github.com/GredesCerber/EduBase4Teachers/actions/workflows/ci.yml/badge.svg)](https://github.com/GredesCerber/EduBase4Teachers/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-## 🚀 Быстрый старт (Windows PowerShell)
+A methodical online resource for school teachers, built for teachers in Kazakhstan. Teachers share lesson materials, find them through full-text search and filters, keep favorites, and discuss their practice on a forum. The interface is in Russian.
 
-1) Установите Node.js LTS (включая npm).
+![Materials catalogue](docs/screenshots/materials.png)
 
-2) В корне проекта выполните:
+## Features
 
-```powershell
+- **Accounts:** registration and sign-in with JWT, profile and password change, admin role assigned by e-mail.
+- **Materials catalogue:** full-text search (SQLite FTS5, relevance ranking), filters by subject, grade and material type, sorting by date or popularity, pagination.
+- **Uploads:** several files per material (main and extra files), upload progress, download with the original file name, image and PDF preview.
+- **Favorites and counters:** server-side favorites, view and download counters.
+- **Personal cabinet:** "My materials" with create, edit and delete; saved materials; settings.
+- **Forum:** threads, posts with file attachments, thread likes and emoji reactions.
+- **News:** a feed of education news parsed from inform.kz. The source may block automated requests; the page then says so.
+- **Admin:** moderation of all materials.
+
+## Screenshots
+
+| Home | My materials: upload form |
+|---|---|
+| ![Home](docs/screenshots/home.png) | ![Upload form](docs/screenshots/my-materials.png) |
+| **Forum** | **Forum thread** |
+| ![Forum](docs/screenshots/forum.png) | ![Thread](docs/screenshots/forum-thread.png) |
+
+The screenshots show fictional demo data from `npm run seed:demo`.
+
+## Tech stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React 19, TypeScript, Vite 5, Tailwind CSS v4, React Router 6, Axios |
+| Backend | Node.js, Express 5, SQLite (`sqlite3`, FTS5), JWT (`jsonwebtoken`), bcrypt, Multer, Cheerio |
+| Quality | ESLint 9 (typescript-eslint, react-hooks), `node:test` + Supertest (API), Vitest + Testing Library (UI), GitHub Actions on Ubuntu and Windows |
+
+## Architecture
+
+```
+Browser ── React SPA (Vite, :5173)
+              │  /api/*, /uploads/*  (Vite dev proxy)
+              ▼
+         Express API (:4000) ── SQLite file (server/auth.db, FTS5 index)
+              │                └─ uploaded files (server/uploads/)
+              └─ news parser ── inform.kz
+```
+
+- `src/`: the SPA. Pages are in `src/pages/`, the API client in `src/api/axios.ts`, the auth context in `src/auth/`.
+- `server/app.js`: the Express app (routes, upload rules, security headers). `server/index.js` starts it; `server/db.js` holds the schema and queries.
+- `server/test/`: API tests on an in-memory database. `src/**/*.test.tsx`: UI tests.
+
+## Quick start (Windows, macOS, Linux)
+
+Requirements: [Node.js](https://nodejs.org/) 22 or newer (tested on 22 and 26) and Git. No database server is needed.
+
+```bash
+git clone https://github.com/GredesCerber/EduBase4Teachers.git
+cd EduBase4Teachers
 npm install
 npm run dev:all
 ```
 
-Это автоматически:
-- установит зависимости фронтенда и бэкенда (postinstall установит deps в `server/`),
-- создаст `.env` и `server/.env` из примеров,
-- поднимет оба dev‑сервера параллельно:
-	- Frontend: http://localhost:5173
-	- API: http://localhost:4000
+Open http://localhost:5173. `npm install` also creates `.env` and `server/.env` from the example files, and the uploads folder.
 
-Остановить: Ctrl+C в терминале.
+Optional demo data (three fictional teachers, eight materials, forum threads). While the API is running, run in a second terminal:
 
-Если хотите запускать по отдельности:
-- только фронтенд: `npm run dev:client`
-- только бэкенд: `npm run dev:server`
-
-В VS Code уже есть задачи «vite: dev» и «server: dev», а также объединённая «dev: all» (Run and Debug → Tasks).
-
-## ⚙️ Переменные окружения
-
-В корне есть `.env.example`, а в `server/` — `.env.example`. Скрипт `npm run setup` создаёт `.env`‑файлы, если их ещё нет.
-
-- Frontend (`.env`):
-	- `VITE_API_BASE_URL` — базовый URL API. По умолчанию используется `/api` через Vite‑proxy, поэтому в dev переменную можно не указывать.
-
-Примечание: Vite проксирует пути `/api` и `/uploads` на бэкенд (`http://localhost:4000`). Это позволяет использовать один публичный URL (туннель к 5173) без CORS.
-
-- Backend (`server/.env`):
-	- `PORT` — порт API (по умолчанию 4000)
-	- `JWT_SECRET` — секрет для подписи JWT (обязательно поменяйте в продакшене)
-
-## 🧩 Скрипты
-
-- `npm run dev:all` — запустить фронтенд и бэкенд параллельно
-- `npm run dev:client` — только Vite dev
-- `npm run dev:server` — только API (nodemon)
-- `npm run build` — сборка фронтенда в `dist/`
-- `npm run preview` — предпросмотр сборки
-- `npm run typecheck` — проверка типов
-- `npm run lint` — линтинг (ESLint 9 flat)
-- `npm run format` — форматирование (Prettier)
-- `npm run setup` — создать `.env`/`server/.env`, гарантировать `server/uploads/`
-
-## 📁 Что внутри
-
-- Навигация (Header), футер, адаптивное меню, 404‑страница
-- Страницы: Главная, Материалы (поиск FTS5 с релевантностью, фильтры/сортировки, пагинация, избранное для авторизованных), Конспекты, Презентации, Рабочие программы, Форум, Опыт учителей, Личный кабинет (Мои материалы, Мои сохранённые, Настройки), Новости, О проекте
-- Tailwind v4 (CSS‑first): директives `@source` и `@theme` в `src/index.css`; общие кнопки `.btn`, `.btn-primary`, `.btn-outline`
-- Бэкенд: авторизация (регистрация/логин/JWT), CRUD материалов с загрузкой нескольких «основных» и доп. файлов, скачивание с оригинальными именами, серверные «избранные», счётчики просмотров/скачиваний, базовая статистика `/api/stats`, парсер новостей Inform.kz с кешем и фильтрацией рекламы
-- Превью файлов: изображения и PDF в модальном окне
-- Локализация: русский (RU)
-- SQLite база `server/auth.db` (создаётся автоматически); загрузки в `server/uploads/`
-
-## 🛠️ Разработка
-
-1. `npm install` — установит deps и в `server/` (благодаря postinstall)
-2. `npm run dev:all` — фронт и API поднимутся сразу
-3. Проверка API: GET /api/health (через прокси) или напрямую http://localhost:4000/api/health → `{ ok: true }`
-
-### Туннели / публичный доступ
-- Для временного общего доступа поднимите туннель до `http://localhost:5173` (например, ngrok). Так как фронтенд проксирует `/api` и `/uploads`, приложение будет работать по одному URL.
-
-### Tailwind v4 заметки
-- Конфиг v3 не используется; тема объявляется в CSS. PostCSS‑конфиг минимален — префиксы делает Lightning CSS из Vite.
-- При ошибках вида invalidConfigPath убедитесь, что в `src/index.css` определены шрифтовые токены и тема.
-
-## 🚢 Продакшен (без Docker)
-
-1) Сборка фронтенда:
-
-```powershell
-npm ci
-npm run build
+```bash
+npm run seed:demo
 ```
 
-2) API (Node 18+):
+Then sign in as `aigerim.demo@example.com` with the password `demo1234`.
 
-```powershell
-cd server
-npm ci
-npm start
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `npm run dev:all` | API with auto-restart and the Vite dev server together |
+| `npm run dev:server` / `npm run dev` | API only / frontend only |
+| `npm run build` | type check and production build of the frontend (`dist/`) |
+| `npm run lint` | ESLint for the frontend, server and scripts |
+| `npm test` | all tests: `test:server` (API) and `test:web` (UI) |
+| `npm run ci` | lint, build and tests, as in CI |
+| `npm run seed:demo` | fill a running local API with demo data |
+
+## Configuration
+
+Server settings live in `server/.env` (template: `server/.env.example`):
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `PORT` | `4000` | API port |
+| `JWT_SECRET` | development-only fallback | secret for signing tokens; **required** when `NODE_ENV=production` (the server refuses to start without it) |
+| `DB_PATH` | `server/auth.db` | SQLite file; `:memory:` for an in-memory database |
+| `UPLOADS_DIR` | `server/uploads` | where uploaded files are stored |
+| `ADMIN_EMAILS` | none | comma-separated e-mails that get the admin role |
+| `CORS_ORIGINS` | `http://localhost:5173`, `http://127.0.0.1:5173` | comma-separated origins allowed to call the API from a browser |
+
+Frontend: `VITE_API_BASE_URL` in `.env` (default `/api`, served through the Vite proxy).
+
+## Security
+
+- Passwords are hashed with bcrypt. Tokens are signed JWTs; admin rights are checked against the database on every privileged action.
+- CORS allows only the configured origins.
+- Uploads are limited by MIME type and size. Files are served with `X-Content-Type-Options: nosniff`; anything other than images and PDF is sent as a download.
+
+## API overview
+
+All routes are under `/api`. Authenticated routes need `Authorization: Bearer <token>`.
+
+| Area | Endpoints |
+|---|---|
+| Auth | `POST /auth/register`, `POST /auth/login`, `GET /auth/me`, `PUT /auth/profile`, `POST /auth/change-password` |
+| Materials | `GET /materials` (search and filters), `POST /materials` (multipart), `PUT`/`DELETE /materials/:id`, `GET /materials/mine`, `GET /materials/favorites`, `POST`/`DELETE /materials/:id/favorite`, file management under `/materials/:id/files` and `/files/:id` |
+| Forum | `GET`/`POST /forum/threads`, `GET /forum/threads/:id`, `POST /forum/threads/:id/posts`, `POST /forum/threads/:id/like`, `POST /forum/posts/:id/react` |
+| Other | `GET /health`, `GET /stats`, `GET /news/inform` |
+
+## Tests and CI
+
+```bash
+npm test
 ```
 
-3) Отдача фронтенда любым статическим сервером, например Nginx:
+- API: 40 tests with `node:test` and Supertest against an in-memory SQLite database (auth, materials, uploads, permissions, favorites, forum, security rules). The news source is mocked, so tests need no network.
+- UI: Vitest and Testing Library (sign-in flow and logout on an expired token, materials list states, date formatting).
+- GitHub Actions runs lint, build, both test suites and a server start check on Ubuntu (Node 22) and Windows (Node 26).
 
-```
-location /api/ {
-	proxy_pass http://127.0.0.1:4000/api/;
-	proxy_set_header Host $host;
-	proxy_set_header X-Real-IP $remote_addr;
-}
-location /uploads/ {
-	proxy_pass http://127.0.0.1:4000/uploads/;
-}
-location / {
-	root /var/www/edubase4teachers/dist;
-	try_files $uri /index.html;
-}
-```
+## License
 
-Окружение:
-- Frontend: `VITE_API_BASE_URL=/api` (или полный URL, если фронт и бэк на разных доменах)
-- Backend: `PORT=4000`, `JWT_SECRET=your-strong-secret`
-
-## 💾 База и файлы
-
-- SQLite хранится в `server/auth.db` (игнорируется Git)
-- Загрузки — в `server/uploads/` (игнорируются Git)
-- Сервер сам создаёт таблицы и папку загрузок при старте
-
-## 🧪 Полезные эндпоинты
-
-- `GET /api/health` — проверка API
-- `POST /api/auth/register` — { name, email, password }
-- `POST /api/auth/login` — { email, password }
-- `GET /api/auth/me` — Authorization: Bearer <token>
-- `GET /api/news/inform` — последние новости образования с Inform.kz
- - `GET /api/materials` — список материалов (q, subject, grade, type, sort=new|popular|relevance, limit, offset)
- - `GET /api/materials/favorites` — избранные пользователя (требуется авторизация)
- - `POST/DELETE /api/materials/:id/favorite` — добавить/убрать из избранных
- - `POST /api/materials/:id/view` — инкремент просмотров
- - `GET /api/files/:id/download` — скачивание вложения (инкремент скачиваний)
- - `GET /api/stats` — базовая статистика (топ предметы/классы, популярные, новые)
-
-## ❗Трюки и устранение неполадок
-
-- Cheerio: используйте именованный импорт: `import { load as cheerioLoad } from 'cheerio'`
-- Tailwind v4: убедитесь, что не тянете старый `autoprefixer` вручную; Vite сам префиксует
-- Windows PowerShell: объединяйте команды через `;` при необходимости
-
-## 🔖 Лицензия
-
-Для учебных целей. Используйте и модифицируйте свободно.
+[MIT](LICENSE)

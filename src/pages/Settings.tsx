@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import AccountNav from '@/components/AccountNav'
 import { useAuth } from '@/auth/AuthContext'
-import { api } from '@/api/axios'
+import { api, apiErrorMessage } from '@/api/axios'
 
 export default function Settings() {
-  const { user } = useAuth()
+  const { user, setUser } = useAuth()
   const [lastName, setLastName] = useState('')
   const [firstName, setFirstName] = useState('')
   const [patronymic, setPatronymic] = useState('')
@@ -42,10 +42,11 @@ export default function Settings() {
     try {
       setSaving(true)
       const name = [lastName.trim(), firstName.trim(), patronymic.trim()].filter(Boolean).join(' ')
-      await api.put('/auth/profile', { name, email })
+      const res = await api.put('/auth/profile', { name, email })
+      if (res.data?.user) setUser(res.data.user)
       setMsg('Профиль обновлён')
-    } catch (e: any) {
-      setErr(e?.response?.data?.message || 'Ошибка сохранения профиля')
+    } catch (e) {
+      setErr(apiErrorMessage(e, 'Ошибка сохранения профиля'))
     } finally {
       setSaving(false)
     }
@@ -65,8 +66,8 @@ export default function Settings() {
       setCurrentPassword('')
       setNewPassword('')
       setConfirmPassword('')
-    } catch (e: any) {
-      setErr(e?.response?.data?.message || 'Ошибка смены пароля')
+    } catch (e) {
+      setErr(apiErrorMessage(e, 'Ошибка смены пароля'))
     } finally {
       setChanging(false)
     }

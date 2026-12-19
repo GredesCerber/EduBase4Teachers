@@ -203,3 +203,15 @@ test('news image proxy only passes through images', async (t) => {
   assert.equal(ok.body.toString(), 'PNGDATA')
   img.mock.restore()
 })
+
+test('news feed reports the source as unavailable when every source fails', async (t) => {
+  const err = Object.assign(new Error('Request failed with status code 403'), { response: { status: 403 } })
+  const get = t.mock.method(axios, 'get', async () => {
+    throw err
+  })
+  const res = await request(app).get('/api/news/inform')
+  assert.equal(res.status, 200)
+  assert.deepEqual(res.body.items, [])
+  assert.equal(res.body.unavailable, true)
+  get.mock.restore()
+})
