@@ -58,3 +58,13 @@ test('unknown subject, type or grade is rejected with its own code', async () =>
   assert.equal((await createMaterial(user, { grade: '12' })).body.code, 'invalid_grade')
   assert.equal((await createMaterial(user)).status, 201)
 })
+
+test('a material rejected for an unknown subject leaves no file in uploads', async () => {
+  const fs = await import('node:fs')
+  const { uploadsDir } = await import('./helpers.js')
+  const before = fs.readdirSync(uploadsDir).length
+  const user = await registerUser()
+  const res = await createMaterial(user, { subject: 'Mathematics' })
+  assert.equal(res.body.code, 'invalid_subject')
+  assert.equal(fs.readdirSync(uploadsDir).length, before)
+})

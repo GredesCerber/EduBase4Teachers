@@ -32,7 +32,8 @@ export default function Materials() {
   const [hasMore, setHasMore] = useState(false)
   const [debouncedQ, setDebouncedQ] = useState('')
   const [loading, setLoading] = useState(true)
-  const [loadError, setLoadError] = useState<string | null>(null)
+  // The raw error is kept so the message is translated at render time (and follows a language switch)
+  const [loadError, setLoadError] = useState<{ error: unknown } | null>(null)
 
   // Debounce text search to reduce server load
   useEffect(() => {
@@ -76,13 +77,13 @@ export default function Materials() {
         if (cancelled) return
         setItems([])
         setHasMore(false)
-        setLoadError(errorText(e, 'materials.loadError'))
+        setLoadError({ error: e })
       } finally {
         if (!cancelled) setLoading(false)
       }
     })()
     return () => { cancelled = true }
-  }, [debouncedQ, subject, grade, type, sort, page, errorText])
+  }, [debouncedQ, subject, grade, type, sort, page])
 
   // Reset page when filters change (except sort change to relevance default handled above)
   useEffect(() => { setPage(1) }, [q, subject, grade, type])
@@ -306,7 +307,7 @@ export default function Materials() {
               </div>
             </li>
           ))}
-          {loadError && <li role="alert" className="p-4 text-red-600">{loadError}</li>}
+          {loadError && <li role="alert" className="p-4 text-red-600">{errorText(loadError.error, 'materials.loadError')}</li>}
           {!loadError && loading && list.length === 0 && <li className="p-4 text-slate-500">{t('common.loading')}</li>}
           {!loadError && !loading && list.length === 0 && <li className="p-4 text-slate-500">{t('materials.empty')}</li>}
         </ul>

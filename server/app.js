@@ -57,6 +57,12 @@ const SUBJECTS = new Set(catalog.subjects.map((s) => s.value))
 const MATERIAL_TYPES = new Set(catalog.types.map((t) => t.value))
 const GRADES = new Set(Array.from({ length: 11 }, (_, i) => String(i + 1)))
 
+// Files multer stored for this request (array or single upload)
+function uploadedFiles(req) {
+  if (Array.isArray(req.files)) return req.files
+  return req.file ? [req.file] : []
+}
+
 // Returns an error code for an unknown subject/type/grade, or null when all given values are valid
 function catalogError({ subject, type, grade }) {
   if (subject !== undefined && !SUBJECTS.has(String(subject))) return 'invalid_subject'
@@ -797,7 +803,11 @@ app.post('/api/materials', authMiddleware, (req, res) => {
       const { title, subject, grade, type, link, description } = req.body
       if (!title || !subject || !grade || !type) return sendError(res, 400, 'missing_fields')
       const badCatalog = catalogError({ subject, type, grade })
-      if (badCatalog) return sendError(res, 400, badCatalog)
+      if (badCatalog) {
+        // Do not leave the rejected upload behind
+        for (const f of uploadedFiles(req)) fs.promises.unlink(f.path).catch(() => {})
+        return sendError(res, 400, badCatalog)
+      }
       if (!files.length) return sendError(res, 400, 'main_file_required')
 
       const base = `${req.protocol}://${req.get('host')}`
@@ -1015,7 +1025,11 @@ app.put('/api/materials/:id', authMiddleware, (req, res) => {
 
       const { title, subject, grade, type, description, link } = req.body
       const badCatalog = catalogError({ subject, type, grade })
-      if (badCatalog) return sendError(res, 400, badCatalog)
+      if (badCatalog) {
+        // Do not leave the rejected upload behind
+        for (const f of uploadedFiles(req)) fs.promises.unlink(f.path).catch(() => {})
+        return sendError(res, 400, badCatalog)
+      }
       const fields = {}
       if (title !== undefined) fields.title = String(title)
       if (subject !== undefined) fields.subject = String(subject)
