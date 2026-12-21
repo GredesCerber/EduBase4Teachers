@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { useI18n } from '@/i18n/I18nContext'
 
 type Props = {
   open: boolean
@@ -13,14 +14,15 @@ type Props = {
 
 export default function ConfirmDialog({
   open,
-  title = 'Подтвердите действие',
+  title,
   description,
-  confirmText = 'Удалить',
-  cancelText = 'Отмена',
+  confirmText,
+  cancelText,
   onConfirm,
   onCancel,
   loading = false,
 }: Props) {
+  const { t } = useI18n()
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (!open) return
@@ -37,13 +39,13 @@ export default function ConfirmDialog({
       <div className="absolute inset-0 bg-black/40" onClick={loading ? undefined : onCancel} />
       <div className="relative mx-4 w-full max-w-md rounded-lg bg-white shadow-lg">
         <div className="px-5 py-4 border-b">
-          <h3 className="text-lg font-semibold">{title}</h3>
+          <h3 className="text-lg font-semibold">{title ?? t('pages.confirm.title')}</h3>
         </div>
         <div className="px-5 py-4">
           {description ? (
             <p className="text-slate-700">{description}</p>
           ) : (
-            <p className="text-slate-700">Вы уверены, что хотите выполнить это действие?</p>
+            <p className="text-slate-700">{t('pages.confirm.description')}</p>
           )}
         </div>
         <div className="px-5 py-3 border-t flex items-center justify-end gap-2">
@@ -53,7 +55,7 @@ export default function ConfirmDialog({
             onClick={onCancel}
             disabled={loading}
           >
-            {cancelText}
+            {cancelText ?? t('common.cancel')}
           </button>
           <button
             type="button"
@@ -61,7 +63,7 @@ export default function ConfirmDialog({
             onClick={onConfirm}
             disabled={loading}
           >
-            {loading ? 'Удаление...' : confirmText}
+            {loading ? t('pages.confirm.deleting') : (confirmText ?? t('common.delete'))}
           </button>
         </div>
       </div>

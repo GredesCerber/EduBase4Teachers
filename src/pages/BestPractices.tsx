@@ -1,5 +1,7 @@
 import ComingSoon from '@/components/ComingSoon'
+import { useI18n } from '@/i18n/I18nContext'
 
 export default function BestPractices() {
-  return <ComingSoon title="Лучшие практики" description="Здесь появятся подборки успешных методик и кейсов." />
+  const { t } = useI18n()
+  return <ComingSoon title={t('pages.best.title')} description={t('pages.best.description')} />
 }

@@ -4,8 +4,10 @@ import type { UserMaterial } from '@/types/material'
 import { getFavoriteMaterials, removeFavorite as apiRemoveFavorite } from '@/api/axios'
 import StarButton from '@/components/StarButton'
 import ConfirmDialog from '@/components/ConfirmDialog'
+import { useI18n } from '@/i18n/I18nContext'
 
 export default function SavedMaterials() {
+  const { t, formatDate, subjectLabel, typeLabel } = useI18n()
   const [all, setAll] = useState<UserMaterial[]>([])
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [pendingUnsaveId, setPendingUnsaveId] = useState<number | null>(null)
@@ -51,23 +53,23 @@ export default function SavedMaterials() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Личный кабинет</h1>
+      <h1 className="text-2xl font-bold">{t('nav.account')}</h1>
       <AccountNav />
 
       <section className="space-y-3">
-        <h2 className="font-semibold">Мои сохранённые</h2>
+        <h2 className="font-semibold">{t('nav.saved')}</h2>
         <ul className="divide-y bg-white border rounded-md">
           {all.map((m) => (
             <li key={m.id} className="p-4 hover:bg-sky-50 flex items-start justify-between gap-4">
               <div className="flex-1 min-w-0">
                 <div className="font-medium truncate" title={m.title}>{m.title}</div>
-                <div className="text-sm text-slate-600">{m.subject} · {m.grade} класс · {m.type}</div>
+                <div className="text-sm text-slate-600">{subjectLabel(m.subject)} · {t('common.grade', { n: m.grade })} · {typeLabel(m.type)}</div>
                 {m.authorName && (
-                  <div className="text-sm text-slate-700">Автор: {m.authorName}</div>
+                  <div className="text-sm text-slate-700">{t('common.author')}: {m.authorName}</div>
                 )}
                 {m.link && (
                   <div className="text-sm mt-1">
-                    Ссылка: <a href={m.link} target="_blank" rel="noreferrer" className="underline">открыть</a>
+                    {t('materials.link')}: <a href={m.link} target="_blank" rel="noreferrer" className="underline">{t('materials.linkOpen')}</a>
                   </div>
                 )}
                 {(() => {
@@ -79,12 +81,12 @@ export default function SavedMaterials() {
                     <>
                       {(hasLegacyMain || mainFiles.length > 0) && (
                         <div className="text-sm mt-2 space-y-1">
-                          <div className="font-medium">Основные файлы:</div>
+                          <div className="font-medium">{t('materials.mainFiles')}:</div>
                           <ul className="list-disc ml-5">
                             {hasLegacyMain && (
                               <li>
                                 <a href={`/api/materials/${m.id}/download`} className="underline">
-                                  {m.fileName || 'скачать основной файл'}
+                                  {m.fileName || t('materials.downloadMain')}
                                 </a>
                               </li>
                             )}
@@ -98,7 +100,7 @@ export default function SavedMaterials() {
                       )}
                       {extraFiles.length > 0 && (
                         <div className="text-sm mt-2 space-y-1">
-                          <div className="font-medium">Дополнительные файлы:</div>
+                          <div className="font-medium">{t('materials.extraFiles')}:</div>
                           <ul className="list-disc ml-5">
                             {extraFiles.map((f: any) => (
                               <li key={f.id}>
@@ -117,10 +119,10 @@ export default function SavedMaterials() {
               </div>
               <div className="flex items-center gap-3 shrink-0">
                 <div className="text-xs text-slate-500 whitespace-nowrap self-start">
-                  {new Date(m.createdAt).toLocaleDateString()}
+                  {formatDate(m.createdAt)}
                 </div>
                 <StarButton
-                  title={'Убрать из сохранённых'}
+                  title={t('materials.removeFromSaved')}
                   active={isSaved(m.id)}
                   onClick={() => requestUnsave(Number(m.id))}
                   className={'text-yellow-500'}
@@ -129,16 +131,16 @@ export default function SavedMaterials() {
             </li>
           ))}
           {all.length === 0 && (
-            <li className="p-4 text-slate-500">Закладок пока нет. Откройте раздел «Материалы» и сохраните понравившиеся.</li>
+            <li className="p-4 text-slate-500">{t('materials.savedEmpty')}</li>
           )}
         </ul>
       </section>
       <ConfirmDialog
         open={confirmOpen}
-        title="Убрать из сохранённых?"
-        description="Материал будет удалён из списка сохранённых."
-        confirmText="Убрать"
-        cancelText="Отмена"
+        title={t('materials.removeSavedTitle')}
+        description={t('materials.removeSavedDesc')}
+        confirmText={t('materials.remove')}
+        cancelText={t('common.cancel')}
         onConfirm={confirmUnsave}
         onCancel={() => { setConfirmOpen(false); setPendingUnsaveId(null) }}
       />

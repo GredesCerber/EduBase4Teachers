@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useI18n } from '@/i18n/I18nContext'
 
 type FileInputProps = {
   label?: string
@@ -13,7 +14,7 @@ type FileInputProps = {
 
 export default function FileInput({
   label,
-  buttonText = 'Выберите файл',
+  buttonText,
   accept,
   multiple,
   disabled,
@@ -21,6 +22,7 @@ export default function FileInput({
   className,
   hint,
 }: FileInputProps) {
+  const { t } = useI18n()
   const inputRef = useRef<HTMLInputElement | null>(null)
   const [selected, setSelected] = useState<string[]>([])
 
@@ -36,7 +38,7 @@ export default function FileInput({
       onSelect(null)
       return
     }
-    setSelected(files.map((f) => `${f.name}${f.size ? ` • ${Math.round(f.size / 1024)} КБ` : ''}`))
+    setSelected(files.map((f) => `${f.name}${f.size ? ` • ${t('pages.fileInput.size', { n: Math.round(f.size / 1024) })}` : ''}`))
     onSelect(files)
   }
 
@@ -56,10 +58,10 @@ export default function FileInput({
           onClick={openPicker}
           disabled={disabled}
         >
-          {buttonText}
+          {buttonText ?? t('pages.fileInput.choose')}
         </button>
         {selected.length > 0 && (
-          <button type="button" className="text-sm text-slate-600 hover:text-slate-900" onClick={clear}>Очистить</button>
+          <button type="button" className="text-sm text-slate-600 hover:text-slate-900" onClick={clear}>{t('pages.fileInput.clear')}</button>
         )}
       </div>
       <input

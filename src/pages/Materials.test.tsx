@@ -1,10 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import * as apiModule from '@/api/axios'
 import Materials from '@/pages/Materials'
-import { AuthProvider } from '@/auth/AuthContext'
-import { I18nProvider } from '@/i18n/I18nContext'
+import { renderWithProviders } from '@/test/render'
 
 vi.mock('@/api/axios', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/api/axios')>()
@@ -13,14 +12,8 @@ vi.mock('@/api/axios', async (importOriginal) => {
 
 const getMaterials = vi.mocked(apiModule.getMaterials)
 
-function renderPage() {
-  return render(
-    <AuthProvider>
-      <I18nProvider>
-        <Materials />
-      </I18nProvider>
-    </AuthProvider>
-  )
+function renderPage(lang: 'en' | 'ru' = 'ru') {
+  return renderWithProviders(<Materials />, { lang })
 }
 
 const row = (id: number, title: string) => ({
@@ -80,5 +73,31 @@ describe('Materials page', () => {
     await new Promise((r) => setTimeout(r, 20))
     expect(screen.queryByText('Устаревший результат')).not.toBeInTheDocument()
     expect(screen.getByText('Свежий результат')).toBeInTheDocument()
+  })
+
+  it('shows English filter labels and the English empty state', async () => {
+    getMaterials.mockResolvedValue({ materials: [] })
+    renderPage('en')
+    expect(await screen.findByText('No materials uploaded yet')).toBeInTheDocument()
+    expect(screen.getByLabelText('Search by title')).toBeInTheDocument()
+    expect(screen.getByLabelText('Subject')).toBeInTheDocument()
+    expect(screen.getByLabelText('Sort by')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Reset filters' })).toBeInTheDocument()
+    expect(screen.queryByText('Пока нет загруженных материалов')).not.toBeInTheDocument()
+  })
+
+  it('shows subject and type labels in English for a Russian-valued row', async () => {
+    getMaterials.mockResolvedValue({ materials: [row(1, 'Fractions')] })
+    renderPage('en')
+    const item = (await screen.findByText('Fractions')).closest('li')!
+    expect(within(item).getByText('Mathematics · Grade 5 · Lesson notes')).toBeInTheDocument()
+  })
+
+  it('keeps canonical Russian option values in the subject filter', async () => {
+    getMaterials.mockResolvedValue({ materials: [] })
+    renderPage('en')
+    await screen.findByText('No materials uploaded yet')
+    const option = screen.getByRole('option', { name: 'Mathematics' }) as HTMLOptionElement
+    expect(option.value).toBe('Математика')
   })
 })

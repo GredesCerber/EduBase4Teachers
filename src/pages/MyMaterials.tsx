@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import AccountNav from '@/components/AccountNav'
 import Section from '@/components/Section'
-import { createMaterial, getMyMaterials as apiGetMyMaterials, deleteMaterial as apiDeleteMaterial, editMaterial, uploadExtraFiles, getMaterialFiles, deleteAttachment, uploadMainFiles, markAttachmentAsMain, deleteMainFile, apiErrorMessage } from '@/api/axios'
+import { createMaterial, getMyMaterials as apiGetMyMaterials, deleteMaterial as apiDeleteMaterial, editMaterial, uploadExtraFiles, getMaterialFiles, deleteAttachment, uploadMainFiles, markAttachmentAsMain, deleteMainFile } from '@/api/axios'
+import { useI18n } from '@/i18n/I18nContext'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import type { MaterialType, UserMaterial } from '@/types/material'
 import { SUBJECTS_KZ as SUBJECTS, GRADES_KZ as GRADES } from '@/constants/subjects'
@@ -23,6 +24,7 @@ type FormState = {
 const TYPES: MaterialType[] = MATERIAL_TYPES_KZ
 
 export default function MyMaterials() {
+  const { t, locale, errorText, subjectLabel, typeLabel } = useI18n()
   const [form, setForm] = useState<FormState>({ title: '', subject: '', grade: '', type: '', link: '', description: '', file: null, files: [], extraFiles: [] })
   const [items, setItems] = useState<UserMaterial[]>([])
   const [uploading, setUploading] = useState(false)
@@ -86,11 +88,11 @@ export default function MyMaterials() {
           m.subject.toLowerCase().includes(q)
         )
       : items
-    if (sort === 'title') arr = arr.slice().sort((a, b) => a.title.localeCompare(b.title, 'ru'))
+    if (sort === 'title') arr = arr.slice().sort((a, b) => a.title.localeCompare(b.title, locale))
     else if (sort === 'old') arr = arr.slice().sort((a, b) => (a.createdAt > b.createdAt ? 1 : -1))
     else arr = arr.slice().sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
     return arr
-  }, [items, search, sort])
+  }, [items, search, sort, locale])
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -146,7 +148,7 @@ export default function MyMaterials() {
       setExtraKey((k) => k + 1)
       setUploadPct(null)
     } catch (err) {
-      setError(apiErrorMessage(err, 'Ошибка загрузки файла'))
+      setError(errorText(err, 'account.error.upload'))
     } finally {
       setUploading(false)
     }
@@ -166,7 +168,7 @@ export default function MyMaterials() {
       setConfirmOpen(false)
       setDeletingId(null)
     } catch (e) {
-      setError(apiErrorMessage(e, 'Ошибка при удалении'))
+      setError(errorText(e, 'account.error.delete'))
     } finally {
       setDeleting(false)
     }
@@ -174,71 +176,72 @@ export default function MyMaterials() {
 
   return (
     <div className="space-y-6 max-w-5xl">
-      <h1 className="text-2xl font-bold">Личный кабинет</h1>
+      <h1 className="text-2xl font-bold">{t('account.title')}</h1>
       <AccountNav />
 
-      <Section title="Добавить материал" description="Заполните обязательные поля: Название, Предмет, Класс и Тип.">
+      <Section title={t('account.add.title')} description={t('account.add.description')}>
         <form onSubmit={onSubmit} className="space-y-6">
           <div>
-            <h3 className="text-sm font-semibold text-slate-700 mb-3">Основная информация</h3>
+            <h3 className="text-sm font-semibold text-slate-700 mb-3">{t('account.section.basic')}</h3>
             <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
               <label className="block">
-                <span className="block text-sm font-medium mb-1">Название</span>
+                <span className="block text-sm font-medium mb-1">{t('account.field.title')}</span>
                 <input className="border rounded-md p-2 w-full" value={form.title} onChange={(e) => setForm((s) => ({ ...s, title: e.target.value }))} />
               </label>
               <label className="block">
-                <span className="block text-sm font-medium mb-1">Предмет</span>
+                <span className="block text-sm font-medium mb-1">{t('account.field.subject')}</span>
                 <select className="border rounded-md p-2 w-full" value={form.subject} onChange={(e) => setForm((s) => ({ ...s, subject: e.target.value }))}>
-                  <option value="">Выберите предмет</option>
-                  {SUBJECTS.map((s) => (<option key={s}>{s}</option>))}
+                  <option value="">{t('account.placeholder.subject')}</option>
+                  {SUBJECTS.map((s) => (<option key={s} value={s}>{subjectLabel(s)}</option>))}
                 </select>
               </label>
               <label className="block">
-                <span className="block text-sm font-medium mb-1">Класс</span>
+                <span className="block text-sm font-medium mb-1">{t('account.field.grade')}</span>
                 <select className="border rounded-md p-2 w-full" value={form.grade} onChange={(e) => setForm((s) => ({ ...s, grade: e.target.value }))}>
-                  <option value="">Выберите класс</option>
-                  {GRADES.map((g) => (<option key={g}>{g}</option>))}
+                  <option value="">{t('account.placeholder.grade')}</option>
+                  {GRADES.map((g) => (<option key={g} value={g}>{t('common.grade', { n: g })}</option>))}
                 </select>
               </label>
               <label className="block">
-                <span className="block text-sm font-medium mb-1">Тип</span>
+                <span className="block text-sm font-medium mb-1">{t('account.field.type')}</span>
                 <select className="border rounded-md p-2 w-full" value={form.type} onChange={(e) => setForm((s) => ({ ...s, type: e.target.value as MaterialType }))}>
-                  <option value="">Выберите тип</option>
-                  {TYPES.map((t) => (<option key={t}>{t}</option>))}
+                  <option value="">{t('account.placeholder.type')}</option>
+                  {TYPES.map((ty) => (<option key={ty} value={ty}>{typeLabel(ty)}</option>))}
                 </select>
               </label>
             </div>
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-slate-700 mb-3">Описание и ссылка</h3>
+            <h3 className="text-sm font-semibold text-slate-700 mb-3">{t('account.section.descLink')}</h3>
             <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
               <label className="block md:col-span-2">
-                <span className="block text-sm font-medium mb-1">Описание (опционально)</span>
-                <textarea className="border rounded-md p-2 w-full min-h-[80px]" placeholder="Кратко опишите материал" value={form.description} onChange={(e) => setForm((s) => ({ ...s, description: e.target.value }))} />
+                <span className="block text-sm font-medium mb-1">{t('account.field.descriptionOptional')}</span>
+                <textarea className="border rounded-md p-2 w-full min-h-[80px]" placeholder={t('account.placeholder.description')} value={form.description} onChange={(e) => setForm((s) => ({ ...s, description: e.target.value }))} />
               </label>
               <label className="block">
-                <span className="block text-sm font-medium mb-1">Ссылка (опционально)</span>
+                <span className="block text-sm font-medium mb-1">{t('account.field.linkOptional')}</span>
                 <input className="border rounded-md p-2 w-full" placeholder="https://..." value={form.link} onChange={(e) => setForm((s) => ({ ...s, link: e.target.value }))} />
               </label>
             </div>
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-slate-700 mb-3">Файлы</h3>
+            <h3 className="text-sm font-semibold text-slate-700 mb-3">{t('account.section.files')}</h3>
             <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
               <FileInput
-                label="Основной файл (минимум 1)"
+                label={t('account.file.main')}
+                buttonText={t('account.file.pick')}
                 accept=".doc,.docx,.ppt,.pptx,.pdf,.jpg,.jpeg,.png"
                 multiple
                 onSelect={(files) => setForm((s) => ({ ...s, files: files || [], file: (files && files[0]) || null }))}
-                hint="Выберите один или несколько файлов — все будут отмечены как основные"
+                hint={t('account.file.mainHint')}
                 key={fileKey}
               />
-              <FileInput label="Дополнительные файлы (опционально)" accept=".doc,.docx,.ppt,.pptx,.pdf,.jpg,.jpeg,.png" multiple onSelect={(files) => setForm((s) => ({ ...s, extraFiles: files || [] }))} hint="Можно выбрать несколько файлов" key={extraKey} />
+              <FileInput label={t('account.file.extra')} buttonText={t('account.file.pick')} accept=".doc,.docx,.ppt,.pptx,.pdf,.jpg,.jpeg,.png" multiple onSelect={(files) => setForm((s) => ({ ...s, extraFiles: files || [] }))} hint={t('account.file.extraHint')} key={extraKey} />
             </div>
             {/* Previews with ability to remove before submit */}
             <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
               <div>
-                <div className="font-medium">Выбранные основные:</div>
+                <div className="font-medium">{t('account.file.selectedMain')}</div>
                 {form.files && form.files.length ? (
                   <ul className="list-disc ml-5 space-y-1">
                     {form.files.map((f, idx) => (
@@ -250,16 +253,16 @@ export default function MyMaterials() {
                             arr.splice(idx, 1)
                             return { ...s, files: arr, file: arr[0] || null }
                           })
-                        }}>убрать</button>
+                        }}>{t('account.file.remove')}</button>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <div className="text-slate-600">Не выбрано</div>
+                  <div className="text-slate-600">{t('account.file.none')}</div>
                 )}
               </div>
               <div>
-                <div className="font-medium">Выбранные дополнительные:</div>
+                <div className="font-medium">{t('account.file.selectedExtra')}</div>
                 {form.extraFiles && form.extraFiles.length ? (
                   <ul className="list-disc ml-5 space-y-1">
                     {form.extraFiles.map((f, idx) => (
@@ -271,19 +274,19 @@ export default function MyMaterials() {
                             arr.splice(idx, 1)
                             return { ...s, extraFiles: arr }
                           })
-                        }}>убрать</button>
+                        }}>{t('account.file.remove')}</button>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <div className="text-slate-600">Не выбрано</div>
+                  <div className="text-slate-600">{t('account.file.none')}</div>
                 )}
               </div>
             </div>
           </div>
           <div className="flex items-center gap-3">
             <button disabled={!canSubmit || uploading} className={`btn ${!canSubmit || uploading ? 'bg-slate-300' : 'btn-primary'}`}>
-              {uploading ? 'Загрузка...' : 'Сохранить'}
+              {uploading ? t('account.uploading') : t('common.save')}
             </button>
             {error && <span className="text-sm text-red-600">{error}</span>}
             {uploadPct !== null && (
@@ -295,18 +298,18 @@ export default function MyMaterials() {
         </form>
       </Section>
 
-      <Section title="Мои материалы" headerRight={
+      <Section title={t('account.list.title')} headerRight={
         <div className="flex items-end gap-2">
           <label className="block">
-            <span className="block text-xs text-slate-600">Поиск</span>
-            <input className="border rounded-md p-1.5" placeholder="Название/описание/предмет" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <span className="block text-xs text-slate-600">{t('account.list.search')}</span>
+            <input className="border rounded-md p-1.5" placeholder={t('account.list.searchPlaceholder')} value={search} onChange={(e) => setSearch(e.target.value)} />
           </label>
           <label className="block">
-            <span className="block text-xs text-slate-600">Сортировка</span>
+            <span className="block text-xs text-slate-600">{t('account.list.sort')}</span>
             <select className="border rounded-md p-1.5" value={sort} onChange={(e) => setSort(e.target.value as any)}>
-              <option value="new">Сначала новые</option>
-              <option value="old">Сначала старые</option>
-              <option value="title">По названию A→Я</option>
+              <option value="new">{t('account.list.sortNew')}</option>
+              <option value="old">{t('account.list.sortOld')}</option>
+              <option value="title">{t('account.list.sortTitle')}</option>
             </select>
           </label>
         </div>
@@ -317,30 +320,30 @@ export default function MyMaterials() {
               <div className="min-w-0">
                 <div className="font-medium truncate" title={m.title}>{m.title}</div>
                 <div className="text-sm text-slate-600">
-                  {m.subject} · {m.grade} класс · {m.type}
+                  {subjectLabel(m.subject)} · {t('common.grade', { n: m.grade })} · {typeLabel(m.type)}
                 </div>
                 {m.description && (
                   <div className="text-sm text-slate-700 mt-1 whitespace-pre-wrap">{m.description}</div>
                 )}
                 {m.link && (
                   <a href={m.link} target="_blank" rel="noreferrer" className="text-sm underline">
-                    Открыть ссылку
+                    {t('account.list.openLink')}
                   </a>
                 )}
                 {(m.fileUrl || (m.attachments || []).some((f: any) => f.is_main === 1)) && (
                   <div className="text-sm mt-1 space-y-1">
-                    <div className="font-medium">Основные файлы:</div>
+                    <div className="font-medium">{t('account.file.mainList')}</div>
                     <ul className="list-disc ml-5 space-y-1">
                       {m.fileUrl && (
                         <li>
-                          <a href={`/api/materials/${m.id}/download`} className="underline">{m.fileName || 'скачать'}</a>
-                          {m.size ? <span className="text-slate-500"> ({Math.round(m.size / 1024)} КБ)</span> : null}
+                          <a href={`/api/materials/${m.id}/download`} className="underline">{m.fileName || t('account.file.download')}</a>
+                          {m.size ? <span className="text-slate-500"> ({t('account.file.sizeKb', { n: Math.round(m.size / 1024) })})</span> : null}
                         </li>
                       )}
                       {(m.attachments || []).filter((f: any) => f.is_main === 1).map((f: any) => (
                         <li key={f.id}>
                           <a href={`/api/files/${f.id}/download`} className="underline break-all">{f.file_name}</a>
-                          {f.size ? <span className="text-slate-500"> ({Math.round((f.size || 0) / 1024)} КБ)</span> : null}
+                          {f.size ? <span className="text-slate-500"> ({t('account.file.sizeKb', { n: Math.round((f.size || 0) / 1024) })})</span> : null}
                         </li>
                       ))}
                     </ul>
@@ -348,53 +351,53 @@ export default function MyMaterials() {
                 )}
                 {Array.isArray(m.attachments) && m.attachments.filter((f: any) => f.is_main !== 1).length > 0 && (
                   <div className="text-sm mt-2 space-y-1">
-                    <div className="font-medium">Дополнительные файлы:</div>
+                    <div className="font-medium">{t('account.file.extraList')}</div>
                     <ul className="list-disc ml-5 space-y-1">
                       {m.attachments.filter((f: any) => f.is_main !== 1).map((f) => (
                         <li key={f.id} className="flex items-center gap-2">
                           <a href={`/api/files/${f.id}/download`} className="underline break-all">{f.file_name}</a>
-                          {f.size ? <span className="text-slate-500"> ({Math.round((f.size || 0) / 1024)} КБ)</span> : null}
+                          {f.size ? <span className="text-slate-500"> ({t('account.file.sizeKb', { n: Math.round((f.size || 0) / 1024) })})</span> : null}
                           <button
                             type="button"
                             className="text-red-600 hover:underline ml-2"
-                            title="Удалить файл"
+                            title={t('account.file.deleteTitle')}
                             onClick={async () => {
                               try {
-                                if (!confirm('Удалить файл?')) return
+                                if (!confirm(t('account.file.confirmDelete'))) return
                                 await deleteAttachment(f.id)
                                 setItems((prev) => prev.map((x) => x.id === m.id ? { ...x, attachments: (x.attachments || []).filter((af) => af.id !== f.id) } : x))
                               } catch (e) {
                                 console.error(e)
                               }
                             }}
-                          >Удалить</button>
+                          >{t('common.delete')}</button>
                         </li>
                       ))}
                     </ul>
                   </div>
                 )}
-                {/* Удалено: добавление файлов в списке. Добавление доступно только в режиме редактирования. */}
+                {/* Adding files from the list was removed; it is only available in the edit dialog. */}
               </div>
               <div className="flex items-center gap-4 shrink-0">
                 <button className="text-blue-600 hover:underline" onClick={() => { setEditTarget(m); setEditOpen(true) }}>
-                  Редактировать
+                  {t('common.edit')}
                 </button>
                 <button className="text-red-600 hover:underline" onClick={() => requestDelete(m.id)}>
-                  Удалить
+                  {t('common.delete')}
                 </button>
               </div>
             </li>
           ))}
-          {items.length === 0 && <li className="p-4 text-slate-500">Пока нет добавленных материалов</li>}
+          {items.length === 0 && <li className="p-4 text-slate-500">{t('account.list.empty')}</li>}
         </ul>
       </Section>
 
       <ConfirmDialog
         open={confirmOpen}
-        title="Удалить материал"
-        description="Вы уверены? Материал будет полностью удалён. Это действие нельзя отменить."
-        confirmText="Удалить"
-        cancelText="Отмена"
+        title={t('account.delete.title')}
+        description={t('account.delete.description')}
+        confirmText={t('common.delete')}
+        cancelText={t('common.cancel')}
         onConfirm={handleConfirmDelete}
         onCancel={() => {
           if (deleting) return
@@ -419,9 +422,10 @@ export default function MyMaterials() {
   )
 }
 
-// Убраны встроенные инлайн-редакторы, используется модальное окно редактирования
+// Inline editors were removed; a modal edit dialog is used instead
 
 function EditMaterialDialog({ material, onClose, onSaved }: { material: UserMaterial; onClose: () => void; onSaved: (m: UserMaterial) => void }) {
+  const { t, errorText, subjectLabel, typeLabel } = useI18n()
   const [title, setTitle] = useState(material.title)
   const [subject, setSubject] = useState(material.subject)
   const [grade, setGrade] = useState(material.grade)
@@ -483,66 +487,66 @@ function EditMaterialDialog({ material, onClose, onSaved }: { material: UserMate
       <div className="absolute inset-0 bg-black/40 z-0" onClick={onClose} />
       <div className="relative z-10 bg-white w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-md shadow-lg">
         <div className="sticky top-0 bg-white border-b p-4 flex items-center justify-between">
-          <h3 className="font-semibold">Редактировать материал</h3>
+          <h3 className="font-semibold">{t('account.edit.title')}</h3>
           <button className="text-slate-600 hover:text-slate-900" onClick={onClose}>✕</button>
         </div>
         <form className="p-4 space-y-6" onSubmit={submit}>
           <div>
-            <h4 className="text-sm font-semibold text-slate-700 mb-3">Основная информация</h4>
+            <h4 className="text-sm font-semibold text-slate-700 mb-3">{t('account.section.basic')}</h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <label className="block">
-              <span className="block text-sm font-medium mb-1">Название</span>
+              <span className="block text-sm font-medium mb-1">{t('account.field.title')}</span>
               <input className="border rounded-md p-2 w-full" value={title} onChange={(e) => setTitle(e.target.value)} />
             </label>
             <label className="block">
-              <span className="block text-sm font-medium mb-1">Ссылка (опционально)</span>
+              <span className="block text-sm font-medium mb-1">{t('account.field.linkOptional')}</span>
               <input className="border rounded-md p-2 w-full" value={link} onChange={(e) => setLink(e.target.value)} />
             </label>
             <label className="block md:col-span-2">
-              <span className="block text-sm font-medium mb-1">Описание</span>
+              <span className="block text-sm font-medium mb-1">{t('account.field.description')}</span>
               <textarea className="border rounded-md p-2 w-full min-h-[80px]" value={description} onChange={(e) => setDescription(e.target.value)} />
             </label>
             <label className="block">
-              <span className="block text-sm font-medium mb-1">Предмет</span>
+              <span className="block text-sm font-medium mb-1">{t('account.field.subject')}</span>
               <select className="border rounded-md p-2 w-full" value={subject} onChange={(e) => setSubject(e.target.value)}>
-                {SUBJECTS.map((s) => <option key={s}>{s}</option>)}
+                {SUBJECTS.map((s) => <option key={s} value={s}>{subjectLabel(s)}</option>)}
               </select>
             </label>
             <div className="grid grid-cols-2 gap-4">
               <label className="block">
-                <span className="block text-sm font-medium mb-1">Класс</span>
+                <span className="block text-sm font-medium mb-1">{t('account.field.grade')}</span>
                 <select className="border rounded-md p-2 w-full" value={grade} onChange={(e) => setGrade(e.target.value)}>
-                  {GRADES.map((g) => <option key={g}>{g}</option>)}
+                  {GRADES.map((g) => <option key={g} value={g}>{t('common.grade', { n: g })}</option>)}
                 </select>
               </label>
               <label className="block">
-                <span className="block text-sm font-medium mb-1">Тип</span>
+                <span className="block text-sm font-medium mb-1">{t('account.field.type')}</span>
                 <select className="border rounded-md p-2 w-full" value={typeV} onChange={(e) => setTypeV(e.target.value as MaterialType)}>
-                  {TYPES.map((t) => <option key={t}>{t}</option>)}
+                  {TYPES.map((ty) => <option key={ty} value={ty}>{typeLabel(ty)}</option>)}
                 </select>
               </label>
             </div>
           </div>
           <div>
-            <h4 className="text-sm font-semibold text-slate-700 mb-3">Файлы</h4>
+            <h4 className="text-sm font-semibold text-slate-700 mb-3">{t('account.section.files')}</h4>
             <div className="rounded-md border p-3 mb-3 bg-slate-50 text-sm space-y-2">
               <div>
-                <div className="font-medium">Основные файлы:</div>
+                <div className="font-medium">{t('account.file.mainList')}</div>
                 <ul className="list-disc ml-5 space-y-1">
                   {mainName && (
                     <li className="flex items-center gap-2 break-all">
-                      <span>{mainName} <span className="text-slate-500">(текущий)</span></span>
+                      <span>{mainName} <span className="text-slate-500">{t('account.file.current')}</span></span>
                       <button type="button" className="text-red-600 hover:underline" onClick={async () => {
                         try {
-                          if (!confirm('Удалить основной файл? Должен остаться хотя бы один файл.')) return
+                          if (!confirm(t('account.file.confirmDeleteMain'))) return
                           const res = await deleteMainFile(material.id)
                           setMainName(undefined)
                           setMainMeta({ fileUrl: undefined, size: undefined, mimeType: undefined })
                           setAttachments(res.files || [])
                         } catch (e) {
-                          alert(apiErrorMessage(e, 'Не удалось удалить основной файл'))
+                          alert(errorText(e, 'account.error.deleteMain'))
                         }
-                      }}>Удалить</button>
+                      }}>{t('common.delete')}</button>
                     </li>
                   )}
                   {attachments.filter((f: any) => f.is_main === 1).map((f: any) => (
@@ -553,16 +557,16 @@ function EditMaterialDialog({ material, onClose, onSaved }: { material: UserMate
                           await deleteAttachment(f.id)
                           setAttachments((prev) => prev.filter((x: any) => x.id !== f.id))
                         } catch (e) { console.error(e) }
-                      }}>Удалить</button>
+                      }}>{t('common.delete')}</button>
                     </li>
                   ))}
                   {(!mainName && attachments.filter((f: any) => f.is_main === 1).length === 0) && (
-                    <li className="text-slate-600 list-none">Основных файлов пока нет</li>
+                    <li className="text-slate-600 list-none">{t('account.file.noMain')}</li>
                   )}
                 </ul>
               </div>
               <div>
-                <div className="font-medium">Дополнительные файлы:</div>
+                <div className="font-medium">{t('account.file.extraList')}</div>
                 {Array.isArray(attachments) && attachments.filter((f: any) => f.is_main !== 1).length > 0 ? (
                   <ul className="list-disc ml-5 space-y-1">
                     {attachments.filter((f: any) => f.is_main !== 1).map((f: any) => (
@@ -573,43 +577,45 @@ function EditMaterialDialog({ material, onClose, onSaved }: { material: UserMate
                             const res = await markAttachmentAsMain(f.id)
                             setAttachments(res.files || [])
                           } catch (e) { console.error(e) }
-                        }}>Отметить как основной</button>
+                        }}>{t('account.file.markMain')}</button>
                         <button type="button" className="text-red-600 hover:underline" onClick={async () => {
                           try {
-                            if (!confirm('Удалить файл?')) return
+                            if (!confirm(t('account.file.confirmDelete'))) return
                             await deleteAttachment(f.id)
                             setAttachments((prev) => prev.filter((x: any) => x.id !== f.id))
                           } catch (e) { console.error(e) }
-                        }}>Удалить</button>
+                        }}>{t('common.delete')}</button>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <div className="text-slate-600">Дополнительных файлов нет</div>
+                  <div className="text-slate-600">{t('account.file.noExtra')}</div>
                 )}
               </div>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FileInput
-                label="Добавить основные файлы"
+                label={t('account.file.addMain')}
+                buttonText={t('account.file.pick')}
                 accept=".doc,.docx,.ppt,.pptx,.pdf,.jpg,.jpeg,.png"
                 multiple
                 onSelect={(files) => setNewMainFiles(files || null)}
-                hint="Выберите один или несколько файлов — все будут отмечены как основные"
+                hint={t('account.file.mainHint')}
               />
               <FileInput
-                label="Добавить дополнительные файлы"
+                label={t('account.file.addExtra')}
+                buttonText={t('account.file.pick')}
                 accept=".doc,.docx,.ppt,.pptx,.pdf,.jpg,.jpeg,.png"
                 multiple
                 onSelect={(files) => setExtraFiles(files || null)}
-                hint="Можно выбрать несколько файлов"
+                hint={t('account.file.extraHint')}
               />
             </div>
           </div>
           </div>
           <div className="flex items-center justify-end gap-2 pt-2">
-            <button type="button" className="btn btn-outline" onClick={onClose}>Отмена</button>
-            <button disabled={!canSave || saving} className={`btn ${(!canSave || saving) ? 'bg-slate-300' : 'btn-primary'}`}>{saving ? 'Сохранение...' : 'Сохранить'}</button>
+            <button type="button" className="btn btn-outline" onClick={onClose}>{t('common.cancel')}</button>
+            <button disabled={!canSave || saving} className={`btn ${(!canSave || saving) ? 'bg-slate-300' : 'btn-primary'}`}>{saving ? t('common.saving') : t('common.save')}</button>
             {editUploadPct !== null && (
               <div className="h-2 bg-slate-200 rounded overflow-hidden w-40">
                 <div className="h-full bg-primary-500 transition-[width] duration-200" style={{ width: `${editUploadPct}%` }} />

@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import Section from '@/components/Section'
-import { getMaterials as apiGetMaterials, deleteMaterial as apiDeleteMaterial, editMaterial, getMaterialFiles, deleteAttachment, markAttachmentAsMain, deleteMainFile, apiErrorMessage } from '@/api/axios'
+import { getMaterials as apiGetMaterials, deleteMaterial as apiDeleteMaterial, editMaterial, getMaterialFiles, deleteAttachment, markAttachmentAsMain, deleteMainFile } from '@/api/axios'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import type { MaterialType, UserMaterial } from '@/types/material'
 import { SUBJECTS_KZ as SUBJECTS, GRADES_KZ as GRADES } from '@/constants/subjects'
 import { MATERIAL_TYPES_KZ } from '@/constants/materialTypes'
+import { useI18n } from '@/i18n/I18nContext'
 
 export default function AdminMaterials() {
+  const { t, errorText, subjectLabel, typeLabel } = useI18n()
   const [items, setItems] = useState<UserMaterial[]>([])
   const [q, setQ] = useState('')
   const [subject, setSubject] = useState('')
@@ -45,10 +47,12 @@ export default function AdminMaterials() {
       })) as UserMaterial[]
       if (!cancelled) setItems(list)
       } catch (e) {
-        if (!cancelled) setError(apiErrorMessage(e, 'Не удалось загрузить материалы'))
+        if (!cancelled) setError(errorText(e, 'admin.loadFailed'))
       }
     })()
     return () => { cancelled = true }
+    // errorText changes only with the language; refetching then is unnecessary
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, subject, grade, type, sort])
 
   const filtered = useMemo(() => items, [items])
@@ -63,7 +67,7 @@ export default function AdminMaterials() {
       setConfirmOpen(false)
       setDeletingId(null)
     } catch (e) {
-      setError(apiErrorMessage(e, 'Не удалось удалить материал'))
+      setError(errorText(e, 'admin.deleteFailed'))
     } finally {
       setDeleting(false)
     }
@@ -71,61 +75,61 @@ export default function AdminMaterials() {
 
   return (
     <div className="space-y-6 max-w-6xl">
-      <h1 className="text-2xl font-bold">Админ · Материалы</h1>
+      <h1 className="text-2xl font-bold">{t('admin.title')}</h1>
       <Section>
         <div className="grid gap-3 grid-cols-1 md:grid-cols-5 items-end">
           <label className="block">
-            <span className="block text-sm font-medium mb-1">Поиск</span>
+            <span className="block text-sm font-medium mb-1">{t('admin.search')}</span>
             <input className="border rounded-md p-2 w-full" value={q} onChange={(e) => setQ(e.target.value)} />
           </label>
           <label className="block">
-            <span className="block text-sm font-medium mb-1">Предмет</span>
+            <span className="block text-sm font-medium mb-1">{t('admin.subject')}</span>
             <select className="border rounded-md p-2 w-full" value={subject} onChange={(e) => setSubject(e.target.value)}>
-              <option value="">Все</option>
-              {SUBJECTS.map((s) => <option key={s}>{s}</option>)}
+              <option value="">{t('admin.all')}</option>
+              {SUBJECTS.map((s) => <option key={s} value={s}>{subjectLabel(s)}</option>)}
             </select>
           </label>
           <label className="block">
-            <span className="block text-sm font-medium mb-1">Тип</span>
+            <span className="block text-sm font-medium mb-1">{t('admin.type')}</span>
             <select className="border rounded-md p-2 w-full" value={type} onChange={(e) => setType(e.target.value)}>
-              <option value="">Все</option>
-              {MATERIAL_TYPES_KZ.map((t) => <option key={t}>{t}</option>)}
+              <option value="">{t('admin.all')}</option>
+              {MATERIAL_TYPES_KZ.map((mt) => <option key={mt} value={mt}>{typeLabel(mt)}</option>)}
             </select>
           </label>
           <label className="block">
-            <span className="block text-sm font-medium mb-1">Класс</span>
+            <span className="block text-sm font-medium mb-1">{t('admin.grade')}</span>
             <select className="border rounded-md p-2 w-full" value={grade} onChange={(e) => setGrade(e.target.value)}>
-              <option value="">Все</option>
-              {GRADES.map((g) => <option key={g}>{g}</option>)}
+              <option value="">{t('admin.all')}</option>
+              {GRADES.map((g) => <option key={g} value={g}>{t('common.grade', { n: g })}</option>)}
             </select>
           </label>
           <label className="block">
-            <span className="block text-sm font-medium mb-1">Сортировка</span>
+            <span className="block text-sm font-medium mb-1">{t('admin.sort')}</span>
             <select className="border rounded-md p-2 w-full" value={sort} onChange={(e) => setSort(e.target.value as any)}>
-              <option value="new">Сначала новые</option>
-              <option value="popular">Популярные</option>
-              <option value="relevance">По релевантности</option>
+              <option value="new">{t('admin.sortNew')}</option>
+              <option value="popular">{t('admin.sortPopular')}</option>
+              <option value="relevance">{t('admin.sortRelevance')}</option>
             </select>
           </label>
         </div>
       </Section>
 
-      <Section title="Все материалы">
+      <Section title={t('admin.allMaterials')}>
         {error && <div role="alert" className="mb-3 text-sm text-red-600">{error}</div>}
         <ul className="divide-y">
           {filtered.map((m) => (
             <li key={m.id} className="p-4 flex items-start justify-between gap-4">
               <div className="min-w-0">
                 <div className="font-medium truncate" title={m.title}>{m.title}</div>
-                <div className="text-sm text-slate-600">{m.subject} · {m.grade} класс · {m.type}</div>
-                <div className="text-xs text-slate-500">Автор: {m.authorName} (id {m.authorId})</div>
+                <div className="text-sm text-slate-600">{subjectLabel(m.subject)} · {t('common.grade', { n: m.grade })} · {typeLabel(m.type)}</div>
+                <div className="text-xs text-slate-500">{t('admin.authorLine', { name: m.authorName ?? '', id: m.authorId ?? '' })}</div>
                 {m.description && <div className="text-sm mt-1 whitespace-pre-wrap">{m.description}</div>}
                 {(m.fileUrl || (m.attachments || []).some((f: any) => f.is_main === 1)) && (
                   <div className="text-sm mt-1 space-y-1">
-                    <div className="font-medium">Основные файлы:</div>
+                    <div className="font-medium">{t('admin.mainFiles')}</div>
                     <ul className="list-disc ml-5 space-y-1">
                       {m.fileUrl && (
-                        <li><a href={`/api/materials/${m.id}/download`} className="underline">{m.fileName || 'скачать'}</a></li>
+                        <li><a href={`/api/materials/${m.id}/download`} className="underline">{m.fileName || t('admin.downloadFallback')}</a></li>
                       )}
                       {(m.attachments || []).filter((f: any) => f.is_main === 1).map((f: any) => (
                         <li key={f.id}><a href={`/api/files/${f.id}/download`} className="underline break-all">{f.file_name}</a></li>
@@ -135,7 +139,7 @@ export default function AdminMaterials() {
                 )}
                 {Array.isArray(m.attachments) && m.attachments.filter((f: any) => f.is_main !== 1).length > 0 && (
                   <div className="text-sm mt-2 space-y-1">
-                    <div className="font-medium">Дополнительные файлы:</div>
+                    <div className="font-medium">{t('admin.extraFiles')}</div>
                     <ul className="list-disc ml-5 space-y-1">
                       {m.attachments.filter((f: any) => f.is_main !== 1).map((f) => (
                         <li key={f.id}><a href={`/api/files/${f.id}/download`} className="underline break-all">{f.file_name}</a></li>
@@ -145,21 +149,21 @@ export default function AdminMaterials() {
                 )}
               </div>
               <div className="flex items-center gap-4 shrink-0">
-                <button className="text-blue-600 hover:underline" onClick={() => { setEditTarget(m); setEditOpen(true) }}>Редактировать</button>
-                <button className="text-red-600 hover:underline" onClick={() => requestDelete(m.id)}>Удалить</button>
+                <button className="text-blue-600 hover:underline" onClick={() => { setEditTarget(m); setEditOpen(true) }}>{t('common.edit')}</button>
+                <button className="text-red-600 hover:underline" onClick={() => requestDelete(m.id)}>{t('common.delete')}</button>
               </div>
             </li>
           ))}
-          {items.length === 0 && <li className="p-4 text-slate-500">Материалы не найдены</li>}
+          {items.length === 0 && <li className="p-4 text-slate-500">{t('admin.notFound')}</li>}
         </ul>
       </Section>
 
       <ConfirmDialog
         open={confirmOpen}
-        title="Удалить материал"
-        description="Вы уверены? Материал будет полностью удалён. Это действие нельзя отменить."
-        confirmText="Удалить"
-        cancelText="Отмена"
+        title={t('admin.deleteTitle')}
+        description={t('admin.deleteDesc')}
+        confirmText={t('common.delete')}
+        cancelText={t('common.cancel')}
         onConfirm={handleConfirmDelete}
         onCancel={() => { if (deleting) return; setConfirmOpen(false); setDeletingId(null) }}
         loading={deleting}
@@ -181,6 +185,7 @@ export default function AdminMaterials() {
 }
 
 function EditMaterialDialog({ material, onClose, onSaved }: { material: UserMaterial; onClose: () => void; onSaved: (m: UserMaterial) => void }) {
+  const { t, errorText, subjectLabel, typeLabel } = useI18n()
   const [title, setTitle] = useState(material.title)
   const [subject, setSubject] = useState(material.subject)
   const [grade, setGrade] = useState(material.grade)
@@ -215,7 +220,7 @@ function EditMaterialDialog({ material, onClose, onSaved }: { material: UserMate
         mimeType: mainMeta.mimeType,
       })
     } catch (e) {
-      alert(apiErrorMessage(e, 'Не удалось сохранить изменения'))
+      alert(errorText(e, 'admin.saveFailed'))
     } finally {
       setSaving(false)
     }
@@ -226,108 +231,108 @@ function EditMaterialDialog({ material, onClose, onSaved }: { material: UserMate
       <div className="absolute inset-0 bg-black/40 z-0" onClick={onClose} />
       <div className="relative z-10 bg-white w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-md shadow-lg">
         <div className="sticky top-0 bg-white border-b p-4 flex items-center justify-between">
-          <h3 className="font-semibold">Редактировать материал</h3>
+          <h3 className="font-semibold">{t('admin.editTitle')}</h3>
           <button className="text-slate-600 hover:text-slate-900" onClick={onClose}>✕</button>
         </div>
         <form className="p-4 space-y-6" onSubmit={submit}>
           <div>
-            <h4 className="text-sm font-semibold text-slate-700 mb-3">Основная информация</h4>
+            <h4 className="text-sm font-semibold text-slate-700 mb-3">{t('admin.basicInfo')}</h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <label className="block">
-                <span className="block text-sm font-medium mb-1">Название</span>
+                <span className="block text-sm font-medium mb-1">{t('admin.name')}</span>
                 <input className="border rounded-md p-2 w-full" value={title} onChange={(e) => setTitle(e.target.value)} />
               </label>
               <label className="block">
-                <span className="block text-sm font-medium mb-1">Ссылка (опционально)</span>
+                <span className="block text-sm font-medium mb-1">{t('admin.link')}</span>
                 <input className="border rounded-md p-2 w-full" value={link} onChange={(e) => setLink(e.target.value)} />
               </label>
               <label className="block md:col-span-2">
-                <span className="block text-sm font-medium mb-1">Описание</span>
+                <span className="block text-sm font-medium mb-1">{t('admin.description')}</span>
                 <textarea className="border rounded-md p-2 w-full min-h-[80px]" value={description} onChange={(e) => setDescription(e.target.value)} />
               </label>
               <label className="block">
-                <span className="block text-sm font-medium mb-1">Предмет</span>
+                <span className="block text-sm font-medium mb-1">{t('admin.subject')}</span>
                 <select className="border rounded-md p-2 w-full" value={subject} onChange={(e) => setSubject(e.target.value)}>
-                  {SUBJECTS.map((s) => <option key={s}>{s}</option>)}
+                  {SUBJECTS.map((s) => <option key={s} value={s}>{subjectLabel(s)}</option>)}
                 </select>
               </label>
               <div className="grid grid-cols-2 gap-4">
                 <label className="block">
-                  <span className="block text-sm font-medium mb-1">Класс</span>
+                  <span className="block text-sm font-medium mb-1">{t('admin.grade')}</span>
                   <select className="border rounded-md p-2 w-full" value={grade} onChange={(e) => setGrade(e.target.value)}>
-                    {GRADES.map((g) => <option key={g}>{g}</option>)}
+                    {GRADES.map((g) => <option key={g} value={g}>{t('common.grade', { n: g })}</option>)}
                   </select>
                 </label>
                 <label className="block">
-                  <span className="block text-sm font-medium mb-1">Тип</span>
+                  <span className="block text-sm font-medium mb-1">{t('admin.type')}</span>
                   <select className="border rounded-md p-2 w-full" value={typeV} onChange={(e) => setTypeV(e.target.value as MaterialType)}>
-                    {MATERIAL_TYPES_KZ.map((t) => <option key={t}>{t}</option>)}
+                    {MATERIAL_TYPES_KZ.map((mt) => <option key={mt} value={mt}>{typeLabel(mt)}</option>)}
                   </select>
                 </label>
               </div>
             </div>
           </div>
           <div>
-            <h4 className="text-sm font-semibold text-slate-700 mb-3">Файлы</h4>
+            <h4 className="text-sm font-semibold text-slate-700 mb-3">{t('admin.files')}</h4>
             <div className="rounded-md border p-3 mb-3 bg-slate-50 text-sm space-y-2">
               <div>
-                <div className="font-medium">Основные файлы:</div>
+                <div className="font-medium">{t('admin.mainFiles')}</div>
                 <ul className="list-disc ml-5 space-y-1">
                   {mainName && (
                     <li className="flex items-center gap-2 break-all">
-                      <span>{mainName} <span className="text-slate-500">(текущий)</span></span>
+                      <span>{mainName} <span className="text-slate-500">{t('admin.current')}</span></span>
                       <button type="button" className="text-red-600 hover:underline" onClick={async () => {
                         try {
-                          if (!confirm('Удалить основной файл? Должен остаться хотя бы один файл.')) return
+                          if (!confirm(t('admin.confirmDeleteMain'))) return
                           const res = await deleteMainFile(material.id)
                           setMainName(undefined)
                           setMainMeta({ fileUrl: undefined, size: undefined, mimeType: undefined })
                           setAttachments(res.files || [])
                         } catch (e) {
-                          alert(apiErrorMessage(e, 'Не удалось удалить основной файл'))
+                          alert(errorText(e, 'admin.deleteMainFailed'))
                         }
-                      }}>Удалить</button>
+                      }}>{t('common.delete')}</button>
                     </li>
                   )}
                   {attachments.filter((f: any) => f.is_main === 1).map((f: any) => (
                     <li key={f.id} className="flex items-center gap-2">
                       <a href={`/api/files/${f.id}/download`} className="underline break-all">{f.file_name}</a>
                       <button type="button" className="text-red-600 hover:underline" onClick={async () => {
-                        try { await deleteAttachment(f.id); setAttachments((prev) => prev.filter((x: any) => x.id !== f.id)) } catch (e) { alert(apiErrorMessage(e, 'Не удалось выполнить действие')) }
-                      }}>Удалить</button>
+                        try { await deleteAttachment(f.id); setAttachments((prev) => prev.filter((x: any) => x.id !== f.id)) } catch (e) { alert(errorText(e, 'admin.actionFailed')) }
+                      }}>{t('common.delete')}</button>
                     </li>
                   ))}
                   {(!mainName && attachments.filter((f: any) => f.is_main === 1).length === 0) && (
-                    <li className="text-slate-600 list-none">Основных файлов пока нет</li>
+                    <li className="text-slate-600 list-none">{t('admin.noMainFiles')}</li>
                   )}
                 </ul>
               </div>
               <div>
-                <div className="font-medium">Дополнительные файлы:</div>
+                <div className="font-medium">{t('admin.extraFiles')}</div>
                 {Array.isArray(attachments) && attachments.filter((f: any) => f.is_main !== 1).length > 0 ? (
                   <ul className="list-disc ml-5 space-y-1">
                     {attachments.filter((f: any) => f.is_main !== 1).map((f: any) => (
                       <li key={f.id} className="flex items-center gap-2">
                         <a href={`/api/files/${f.id}/download`} className="underline break-all">{f.file_name}</a>
                         <button type="button" className="text-blue-600 hover:underline" onClick={async () => {
-                          try { const res = await markAttachmentAsMain(f.id); setAttachments(res.files || []) } catch (e) { alert(apiErrorMessage(e, 'Не удалось выполнить действие')) }
-                        }}>Отметить как основной</button>
+                          try { const res = await markAttachmentAsMain(f.id); setAttachments(res.files || []) } catch (e) { alert(errorText(e, 'admin.actionFailed')) }
+                        }}>{t('admin.markMain')}</button>
                         <button type="button" className="text-red-600 hover:underline" onClick={async () => {
-                          try { if (!confirm('Удалить файл?')) return; await deleteAttachment(f.id); setAttachments((prev) => prev.filter((x: any) => x.id !== f.id)) } catch (e) { alert(apiErrorMessage(e, 'Не удалось выполнить действие')) }
-                        }}>Удалить</button>
+                          try { if (!confirm(t('admin.confirmDeleteFile'))) return; await deleteAttachment(f.id); setAttachments((prev) => prev.filter((x: any) => x.id !== f.id)) } catch (e) { alert(errorText(e, 'admin.actionFailed')) }
+                        }}>{t('common.delete')}</button>
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <div className="text-slate-600">Дополнительных файлов нет</div>
+                  <div className="text-slate-600">{t('admin.noExtraFiles')}</div>
                 )}
               </div>
             </div>
-            <div className="text-sm text-slate-600">Добавление новых файлов доступно через отдельные формы в этом релизе — при необходимости добавим и здесь.</div>
+            <div className="text-sm text-slate-600">{t('admin.addFilesNote')}</div>
           </div>
           <div className="flex items-center justify-end gap-2 pt-2">
-            <button type="button" className="btn btn-outline" onClick={onClose}>Отмена</button>
-            <button disabled={!canSave || saving} className={`btn ${(!canSave || saving) ? 'bg-slate-300' : 'btn-primary'}`}>{saving ? 'Сохранение...' : 'Сохранить'}</button>
+            <button type="button" className="btn btn-outline" onClick={onClose}>{t('common.cancel')}</button>
+            <button disabled={!canSave || saving} className={`btn ${(!canSave || saving) ? 'bg-slate-300' : 'btn-primary'}`}>{saving ? t('common.saving') : t('common.save')}</button>
             {editUploadPct !== null && (
               <div className="h-2 bg-slate-200 rounded overflow-hidden w-40">
                 <div className="h-full bg-primary-500 transition-[width] duration-200" style={{ width: `${editUploadPct}%` }} />

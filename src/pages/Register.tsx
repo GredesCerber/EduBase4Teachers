@@ -1,10 +1,11 @@
-import { apiErrorMessage } from '@/api/axios'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthContext'
+import { useI18n } from '@/i18n/I18nContext'
 
 export default function Register() {
   const { register } = useAuth()
+  const { t, errorText } = useI18n()
   const nav = useNavigate()
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
@@ -23,17 +24,17 @@ export default function Register() {
     setLoading(true)
     try {
       if (!firstName.trim() || !lastName.trim()) {
-        setError('Заполните имя и фамилию')
+        setError(t('pages.register.nameRequired'))
         setLoading(false)
         return
       }
       if (!password || password.length < 6) {
-        setError('Пароль должен быть не короче 6 символов')
+        setError(t('pages.register.passwordShort'))
         setLoading(false)
         return
       }
       if (password !== password2) {
-        setError('Пароли не совпадают')
+        setError(t('pages.register.mismatch'))
         setLoading(false)
         return
       }
@@ -41,7 +42,7 @@ export default function Register() {
       await register(fullName, email, password)
       nav('/account/my')
     } catch (e) {
-      setError(apiErrorMessage(e, 'Ошибка регистрации'))
+      setError(errorText(e, 'pages.register.failed'))
     } finally {
       setLoading(false)
     }
@@ -49,25 +50,25 @@ export default function Register() {
 
   return (
     <div className="max-w-md mx-auto">
-      <h1 className="text-2xl font-bold mb-4">Регистрация</h1>
+      <h1 className="text-2xl font-bold mb-4">{t('pages.register.title')}</h1>
       <form onSubmit={onSubmit} className="space-y-3 bg-white border rounded-md p-4">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <input className="border rounded-md p-2 w-full" placeholder="Фамилия" autoComplete="family-name" value={lastName} onChange={(e) => setLastName(e.target.value)} />
-          <input className="border rounded-md p-2 w-full" placeholder="Имя" autoComplete="given-name" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
-          <input className="border rounded-md p-2 w-full" placeholder="Отчество (опционально)" autoComplete="additional-name" value={patronymic} onChange={(e) => setPatronymic(e.target.value)} />
+          <input className="border rounded-md p-2 w-full" placeholder={t('pages.register.lastName')} autoComplete="family-name" value={lastName} onChange={(e) => setLastName(e.target.value)} />
+          <input className="border rounded-md p-2 w-full" placeholder={t('pages.register.firstName')} autoComplete="given-name" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
+          <input className="border rounded-md p-2 w-full" placeholder={t('pages.register.patronymic')} autoComplete="additional-name" value={patronymic} onChange={(e) => setPatronymic(e.target.value)} />
         </div>
         <input className="border rounded-md p-2 w-full" placeholder="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         <div className="relative">
           <input
             className="border rounded-md p-2 w-full pr-10"
-            placeholder="Пароль"
+            placeholder={t('pages.auth.password')}
             type={showPwd ? 'text' : 'password'}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
           <button
             type="button"
-            aria-label={showPwd ? 'Скрыть пароль' : 'Показать пароль'}
+            aria-label={showPwd ? t('pages.auth.hidePassword') : t('pages.auth.showPassword')}
             className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700"
             onClick={() => setShowPwd((v) => !v)}
             tabIndex={0}
@@ -89,14 +90,14 @@ export default function Register() {
         <div className="relative">
           <input
             className="border rounded-md p-2 w-full pr-10"
-            placeholder="Повторите пароль"
+            placeholder={t('pages.register.repeatPassword')}
             type={showPwd2 ? 'text' : 'password'}
             value={password2}
             onChange={(e) => setPassword2(e.target.value)}
           />
           <button
             type="button"
-            aria-label={showPwd2 ? 'Скрыть пароль' : 'Показать пароль'}
+            aria-label={showPwd2 ? t('pages.auth.hidePassword') : t('pages.auth.showPassword')}
             className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700"
             onClick={() => setShowPwd2((v) => !v)}
             tabIndex={0}
@@ -115,10 +116,10 @@ export default function Register() {
         </div>
         {error && <div className="text-red-600 text-sm">{error}</div>}
         <button className={`btn ${loading ? 'bg-slate-300' : 'btn-primary'}`} disabled={loading}>
-          Создать аккаунт
+          {t('pages.register.submit')}
         </button>
       </form>
-      <p className="text-sm mt-2">Уже есть аккаунт? <Link to="/login" className="underline">Войти</Link></p>
+      <p className="text-sm mt-2">{t('pages.register.haveAccount')} <Link to="/login" className="underline">{t('pages.register.toLogin')}</Link></p>
     </div>
   )
 }

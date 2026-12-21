@@ -1,5 +1,7 @@
 import ComingSoon from '@/components/ComingSoon'
+import { useI18n } from '@/i18n/I18nContext'
 
 export default function Programs() {
-  return <ComingSoon title="Рабочие программы" description="Здесь появятся учебные планы и КТП." />
+  const { t } = useI18n()
+  return <ComingSoon title={t('pages.programs.title')} description={t('pages.programs.description')} />
 }
