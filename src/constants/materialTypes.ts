@@ -1,17 +1,5 @@
 import type { MaterialType } from '@/types/material'
+import { TYPE_VALUES } from '@/i18n/catalog'
 
-export const MATERIAL_TYPES_KZ: MaterialType[] = [
-  'Конспект',
-  'Презентация',
-  'Рабочая программа',
-  'СОР',
-  'СОЧ',
-  'Формативное оценивание',
-  'КСП',
-  'КТП',
-  'Контрольный срез',
-  'Методические рекомендации',
-  'Планы уроков',
-  'Тесты',
-  'Раздаточные материалы',
-]
+// Canonical (Russian) material type values from shared/catalog.json; show them with typeLabel().
+export const MATERIAL_TYPES_KZ = TYPE_VALUES as MaterialType[]

@@ -1,32 +1,7 @@
-// Kazakhstan school subjects (RU-based labels)
-export const SUBJECTS_KZ = [
-  'Алгебра',
-  'Геометрия',
-  'Математика',
-  'Информатика',
-  'Физика',
-  'Химия',
-  'Биология',
-  'География',
-  'История Казахстана',
-  'Всеобщая история',
-  'Право',
-  'Обществознание',
-  'Русский язык',
-  'Русская литература',
-  'Казахский язык',
-  'Казахская литература',
-  'Английский язык',
-  'Немецкий язык',
-  'Французский язык',
-  'Чтение (начальная школа)',
-  'Музыка',
-  'ИЗО (Изобразительное искусство)',
-  'Технология/Труд',
-  'Физическая культура',
-  'Основы безопасности жизнедеятельности',
-  'Самопознание',
-  'Астрономия',
-]
+import { SUBJECT_VALUES } from '@/i18n/catalog'
+
+// Kazakhstan school subjects. Values are canonical (Russian) and come from shared/catalog.json;
+// show them with subjectLabel() from '@/i18n/catalog'.
+export const SUBJECTS_KZ: string[] = SUBJECT_VALUES
 
 export const GRADES_KZ = Array.from({ length: 11 }, (_, i) => String(i + 1))
