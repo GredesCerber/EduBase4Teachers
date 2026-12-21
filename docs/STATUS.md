@@ -1,6 +1,6 @@
 # Status
 
-Updated: 2026-12-19, Claude
+Updated: 2026-12-21, Claude
 
 ## Goal
 Bring the old pet project to portfolio level for hh and freelance (user's decision, 2026-12-19). "Done" means:
@@ -34,7 +34,8 @@ Each step is its own branch and PR into `main`.
 - Screenshots need realistic but fake content (no real people's data).
 
 ## In progress
-- (nothing) - the portfolio plan is complete. On 2026-12-19 [PR #1](https://github.com/GredesCerber/EduBase4Teachers/pull/1), [PR #3](https://github.com/GredesCerber/EduBase4Teachers/pull/3) and [PR #4](https://github.com/GredesCerber/EduBase4Teachers/pull/4) were merged into `main` in that order (regular merges); [PR #2](https://github.com/GredesCerber/EduBase4Teachers/pull/2) was closed because its commits came in through #4. CI on `main` after the last merge: green on ubuntu/Node 22 and windows/Node 26. Repo description and topics are set.
+- 2026-12-21 Bilingual UI (EN/RU), branch `feat/i18n-en-ru`, PR open and waiting for the user's "да" to merge. Contents: EN | RU switch in the header; all UI text in `src/i18n/dict/*`; API errors return codes translated on the client; subjects/types in `shared/catalog.json` (server whitelist + EN labels); `seed:demo -- --lang en`; screenshots in `docs/screenshots/en|ru/`.
+- Earlier: the portfolio plan is complete. On 2026-12-19 [PR #1](https://github.com/GredesCerber/EduBase4Teachers/pull/1), [PR #3](https://github.com/GredesCerber/EduBase4Teachers/pull/3) and [PR #4](https://github.com/GredesCerber/EduBase4Teachers/pull/4) were merged into `main` in that order (regular merges); [PR #2](https://github.com/GredesCerber/EduBase4Teachers/pull/2) was closed because its commits came in through #4. CI on `main` after the last merge: green on ubuntu/Node 22 and windows/Node 26. Repo description and topics are set.
 
 ## Done recently
 - 2026-12-19 Audit: fresh clones with Node 22 (OK) and Node 26 (server crashed: npm 12 blocked the `sqlite3` install script). Fixed with `allowScripts` in package.json; both verified on fresh clones.
@@ -57,5 +58,6 @@ Each step is its own branch and PR into `main`.
 ## Gotchas
 - npm 12 (Node 26) runs dependency install scripts only for packages listed in `allowScripts` in package.json. A new native dependency must be added there.
 - `postinstall` creates `.env` files from the examples; never read or commit them.
-- Screenshots: `npm run seed:demo` on a fresh DB (`DB_PATH`, `UPLOADS_DIR` pointing to a scratch folder), then a headless browser at 1366x860. The helper used is in `C:\dev\work\EduBase4Teachers\shoot.mjs` (not in the repo).
+- Screenshots: `C:\dev\work\EduBase4Teachers\shoot-i18n.mjs <repo> <workDir>` (not in the repo) with Vite running on 5173 and port 4000 free: for each language it starts the API on a fresh DB, runs `seed:demo --lang <lang>`, and saves 5 PNGs at 1366x860 to `docs/screenshots/<lang>/`.
+- A new UI string goes into the right `src/i18n/dict/<area>.ts` in both `ru` and `en`; the Cyrillic-scan test fails on hard-coded Russian in `src/`. A new subject or type goes into `shared/catalog.json` with its English label.
 - inform.kz blocks automated requests (403), so the news page is usually empty locally.

@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom'
+import { useI18n } from '@/i18n/I18nContext'
 
 const tab = ({ isActive }: { isActive: boolean }) =>
   `px-3 py-2 rounded-md text-sm font-medium border ${
@@ -6,22 +7,23 @@ const tab = ({ isActive }: { isActive: boolean }) =>
   }`
 
 export default function AccountNav() {
+  const { t } = useI18n()
   return (
-    <nav className="mb-6" aria-label="Навигация аккаунта">
+    <nav className="mb-6" aria-label={t('pages.accountNav.label')}>
       <ul className="flex gap-2 flex-wrap">
         <li>
           <NavLink to="/account/my" className={tab}>
-            Мои материалы
+            {t('nav.my')}
           </NavLink>
         </li>
         <li>
           <NavLink to="/account/saved" className={tab}>
-            Мои сохранённые
+            {t('nav.saved')}
           </NavLink>
         </li>
         <li>
           <NavLink to="/account/settings" className={tab}>
-            Настройки
+            {t('nav.settings')}
           </NavLink>
         </li>
       </ul>

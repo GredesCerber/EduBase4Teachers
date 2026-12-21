@@ -2,20 +2,22 @@ import { useEffect, useState } from 'react'
 import Section from '@/components/Section'
 import FileInput from '@/components/FileInput'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { addForumPostApi, createForumThreadApi, getForumThreadApi, listForumThreads, reactToPost, toggleThreadLike, type ForumPost, type ForumThread, apiErrorMessage } from '@/api/axios'
+import { addForumPostApi, createForumThreadApi, getForumThreadApi, listForumThreads, reactToPost, toggleThreadLike, type ForumPost, type ForumThread } from '@/api/axios'
 import { useAuth } from '@/auth/AuthContext'
-import { formatDateTime } from '@/utils/date'
+import { useI18n } from '@/i18n/I18nContext'
 
 export default function Forum() {
+  const { t } = useI18n()
   return (
     <div className="space-y-6 max-w-5xl">
-      <h1 className="text-2xl font-bold">Форум</h1>
+      <h1 className="text-2xl font-bold">{t('forum.title')}</h1>
       <ForumList />
     </div>
   )
 }
 
 function ForumList() {
+  const { t, errorText, formatDateTime } = useI18n()
   const [threads, setThreads] = useState<ForumThread[]>([])
   const [q, setQ] = useState('')
   const [title, setTitle] = useState('')
@@ -32,7 +34,7 @@ function ForumList() {
       const res = await listForumThreads({ q: q.trim(), limit: 50, offset: 0, sort })
       setThreads(res.threads || [])
     } catch (e) {
-      setError(apiErrorMessage(e, 'Не удалось загрузить обсуждения'))
+      setError(errorText(e, 'forum.loadFailed'))
     } finally {
       setLoading(false)
     }
@@ -47,12 +49,13 @@ function ForumList() {
         const res = await listForumThreads({ q: '', limit: 50, offset: 0, sort: 'new' })
         if (!ignore) setThreads(res.threads || [])
       } catch (e) {
-        if (!ignore) setError(apiErrorMessage(e, 'Не удалось загрузить обсуждения'))
+        if (!ignore) setError(errorText(e, 'forum.loadFailed'))
       } finally {
         if (!ignore) setLoading(false)
       }
     })()
     return () => { ignore = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   async function createThread(e: React.FormEvent) {
@@ -64,7 +67,7 @@ function ForumList() {
       setTitle('')
       navigate(`/experience/forum/${res.thread.id}`)
     } catch (e) {
-      setError(apiErrorMessage(e, 'Не удалось создать ветку'))
+      setError(errorText(e, 'forum.createFailed'))
     }
   }
 
@@ -76,53 +79,53 @@ function ForumList() {
 
   return (
     <>
-      <Section title="Обсуждения" description="Создавайте ветки и делитесь опытом">
+      <Section title={t('forum.discussions')} description={t('forum.discussionsDesc')}>
         <div className="flex flex-col md:flex-row gap-3 md:items-end">
           <label className="block w-full md:max-w-xs">
-            <span className="block text-sm font-medium mb-1">Поиск</span>
+            <span className="block text-sm font-medium mb-1">{t('forum.search')}</span>
             <input className="border rounded-md p-2 w-full" value={q} onChange={(e) => setQ(e.target.value)} />
           </label>
           <label className="block">
-            <span className="block text-sm font-medium mb-1">Сортировка</span>
+            <span className="block text-sm font-medium mb-1">{t('forum.sort')}</span>
             <select className="border rounded-md p-2" value={sort} onChange={(e) => setSort(e.target.value as any)}>
-              <option value="new">Новые</option>
-              <option value="active">Активные</option>
-              <option value="top">Лучшие</option>
+              <option value="new">{t('forum.sortNew')}</option>
+              <option value="active">{t('forum.sortActive')}</option>
+              <option value="top">{t('forum.sortTop')}</option>
             </select>
           </label>
-          <button className="btn btn-outline" onClick={load} disabled={loading}>Искать</button>
+          <button className="btn btn-outline" onClick={load} disabled={loading}>{t('forum.searchBtn')}</button>
         </div>
       </Section>
       <Section>
         <div className="flex flex-col gap-2">
           {error && <div role="alert" className="text-sm text-red-600">{error}</div>}
-          {threads.map((t) => (
-            <div key={t.id} className="border rounded-md p-3 hover:bg-slate-50 flex items-start justify-between gap-3">
-              <Link className="flex-1" to={`/experience/forum/${t.id}`}>
-                <div className="font-medium">{t.title}</div>
-                <div className="text-xs text-slate-600">Автор: {t.author_name} · Сообщений: {t.posts_count} · Обновлено: {formatDateTime(t.last_post_at || t.created_at)}</div>
+          {threads.map((th) => (
+            <div key={th.id} className="border rounded-md p-3 hover:bg-slate-50 flex items-start justify-between gap-3">
+              <Link className="flex-1" to={`/experience/forum/${th.id}`}>
+                <div className="font-medium">{th.title}</div>
+                <div className="text-xs text-slate-600">{t('forum.meta', { author: th.author_name, count: th.posts_count, date: formatDateTime(th.last_post_at || th.created_at) })}</div>
               </Link>
               <button onClick={async (e) => {
                 e.preventDefault()
                 e.stopPropagation()
                 try {
-                  const res = await toggleThreadLike(t.id)
-                  setThreads(prev => prev.map(it => it.id === t.id ? { ...it, likes_count: res.likes_count, my_like: res.my_like } : it))
+                  const res = await toggleThreadLike(th.id)
+                  setThreads(prev => prev.map(it => it.id === th.id ? { ...it, likes_count: res.likes_count, my_like: res.my_like } : it))
                 } catch (err) {
                   console.error('Failed to toggle like', err)
                 }
-              }} className={`px-2 py-1 rounded text-sm ${t.my_like ? 'bg-blue-600 text-white' : 'bg-slate-100 hover:bg-slate-200'}`}>👍 {t.likes_count ?? 0}</button>
+              }} className={`px-2 py-1 rounded text-sm ${th.my_like ? 'bg-blue-600 text-white' : 'bg-slate-100 hover:bg-slate-200'}`}>👍 {th.likes_count ?? 0}</button>
             </div>
           ))}
-          {threads.length === 0 && !error && <div className="text-slate-600">Пока нет веток</div>}
+          {threads.length === 0 && !error && <div className="text-slate-600">{t('forum.noThreads')}</div>}
         </div>
       </Section>
       {user && (
-        <Section title="Новая ветка">
+        <Section title={t('forum.newThread')}>
           <form onSubmit={createThread} className="space-y-3">
-            <input className="border rounded-md p-2 w-full" placeholder="Заголовок" value={title} onChange={(e) => setTitle(e.target.value)} />
+            <input className="border rounded-md p-2 w-full" placeholder={t('forum.titlePlaceholder')} value={title} onChange={(e) => setTitle(e.target.value)} />
             <div className="flex justify-end">
-              <button className="btn btn-primary" disabled={!title.trim()}>Создать</button>
+              <button className="btn btn-primary" disabled={!title.trim()}>{t('forum.create')}</button>
             </div>
           </form>
         </Section>
@@ -132,6 +135,7 @@ function ForumList() {
 }
 
 export function ForumThreadPage() {
+  const { t, errorText, formatDateTime } = useI18n()
   const { id } = useParams()
   const [thread, setThread] = useState<ForumThread | null>(null)
   const [posts, setPosts] = useState<ForumPost[]>([])
@@ -150,7 +154,7 @@ export function ForumThreadPage() {
       setThread(res.thread)
       setPosts(res.posts || [])
     } catch (e) {
-      setError(apiErrorMessage(e, 'Не удалось загрузить ветку'))
+      setError(errorText(e, 'forum.threadLoadFailed'))
     } finally {
       setLoading(false)
     }
@@ -168,12 +172,13 @@ export function ForumThreadPage() {
           setPosts(res.posts || [])
         }
       } catch (e) {
-        if (!ignore) setError(apiErrorMessage(e, 'Не удалось загрузить ветку'))
+        if (!ignore) setError(errorText(e, 'forum.threadLoadFailed'))
       } finally {
         if (!ignore) setLoading(false)
       }
     })()
     return () => { ignore = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
 
   async function send(e: React.FormEvent) {
@@ -189,7 +194,7 @@ export function ForumThreadPage() {
       // Scroll to bottom in a simple way
       setTimeout(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }), 50)
     } catch (e) {
-      setError(apiErrorMessage(e, 'Не удалось отправить сообщение'))
+      setError(errorText(e, 'forum.sendFailed'))
     }
   }
 
@@ -198,7 +203,7 @@ export function ForumThreadPage() {
       const res = await reactToPost(postId, { type, emoji })
       setPosts((prev) => prev.map((p) => p.id === postId ? { ...p, reactions: res.reactions } : p))
     } catch (e) {
-      setError(apiErrorMessage(e, 'Не удалось поставить реакцию'))
+      setError(errorText(e, 'forum.reactFailed'))
     }
   }
 
@@ -206,7 +211,7 @@ export function ForumThreadPage() {
 
   return (
     <div className="space-y-4 max-w-4xl">
-      {!thread && loading && <div className="text-slate-600">Загрузка…</div>}
+      {!thread && loading && <div className="text-slate-600">{t('common.loading')}</div>}
       {!thread && !loading && error && <div role="alert" className="text-red-600">{error}</div>}
       {thread && (
         <>
@@ -218,9 +223,9 @@ export function ForumThreadPage() {
                 try {
                   setLiking(true)
                   const res = await toggleThreadLike(id)
-                  setThread(t => t ? { ...t, likes_count: res.likes_count, my_like: res.my_like } : t)
+                  setThread(prev => prev ? { ...prev, likes_count: res.likes_count, my_like: res.my_like } : prev)
                 } catch (e) {
-                  setError(apiErrorMessage(e, 'Не удалось поставить лайк'))
+                  setError(errorText(e, 'forum.likeFailed'))
                 } finally {
                   setLiking(false)
                 }
@@ -253,23 +258,23 @@ export function ForumThreadPage() {
                   </div>
                 </li>
               ))}
-              {posts.length === 0 && <li className="text-slate-600">Пока нет сообщений</li>}
+              {posts.length === 0 && <li className="text-slate-600">{t('forum.noPosts')}</li>}
             </ul>
           </Section>
           {canPost ? (
-            <Section title="Новое сообщение">
+            <Section title={t('forum.newPost')}>
               <form className="space-y-3" onSubmit={send}>
                 {error && <div className="text-sm text-red-600">{error}</div>}
-                <textarea className="border rounded-md p-2 w-full min-h-[100px]" placeholder="Текст сообщения" value={content} onChange={(e) => setContent(e.target.value)} />
-                <FileInput buttonText="Прикрепить файлы" multiple accept="*/*" onSelect={(fs) => setFiles(fs || [])} hint="До 10 файлов" />
+                <textarea className="border rounded-md p-2 w-full min-h-[100px]" placeholder={t('forum.postPlaceholder')} value={content} onChange={(e) => setContent(e.target.value)} />
+                <FileInput buttonText={t('forum.attach')} multiple accept="*/*" onSelect={(fs) => setFiles(fs || [])} hint={t('forum.attachHint')} />
                 <div className="flex justify-end">
-                  <button className="btn btn-primary" disabled={!content.trim() && files.length === 0}>Отправить</button>
+                  <button className="btn btn-primary" disabled={!content.trim() && files.length === 0}>{t('forum.send')}</button>
                 </div>
               </form>
             </Section>
           ) : (
             <Section>
-              <div className="text-slate-600">Чтобы отправлять сообщения, войдите в аккаунт.</div>
+              <div className="text-slate-600">{t('forum.loginToPost')}</div>
             </Section>
           )}
         </>

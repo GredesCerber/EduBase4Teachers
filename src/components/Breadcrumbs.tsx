@@ -1,30 +1,36 @@
 import { Link, useLocation } from 'react-router-dom'
+import { useI18n } from '@/i18n/I18nContext'
 
-const LABELS: Record<string, string> = {
-  materials: 'Материалы',
-  notes: 'Конспект',
-  presentations: 'Презентации',
-  programs: 'Рабочие программы',
-  experience: 'Опыт учителей',
-  forum: 'Форум',
-  'best-practices': 'Лучшие практики',
-  account: 'Личный кабинет',
-  my: 'Мои материалы',
-  saved: 'Мои сохранённые',
-  settings: 'Настройки',
-  news: 'Новости',
-  about: 'О проекте',
-  login: 'Вход',
-  register: 'Регистрация',
+const LABEL_KEYS = {
+  materials: 'nav.materials',
+  notes: 'pages.crumb.notes',
+  presentations: 'pages.crumb.presentations',
+  programs: 'pages.crumb.programs',
+  experience: 'nav.experience',
+  forum: 'nav.forum',
+  'best-practices': 'nav.best',
+  account: 'nav.account',
+  my: 'nav.my',
+  saved: 'nav.saved',
+  settings: 'nav.settings',
+  news: 'nav.news',
+  about: 'nav.about',
+  login: 'pages.crumb.login',
+  register: 'nav.register',
+} as const
+
+function isLabelSeg(seg: string): seg is keyof typeof LABEL_KEYS {
+  return Object.prototype.hasOwnProperty.call(LABEL_KEYS, seg)
 }
 
 export default function Breadcrumbs() {
+  const { t } = useI18n()
   const { pathname } = useLocation()
   if (pathname === '/') return null
   const segments = pathname.split('/').filter(Boolean)
   const crumbs = segments.map((seg, idx) => {
     const to = '/' + segments.slice(0, idx + 1).join('/')
-    const label = LABELS[seg] || decodeURIComponent(seg)
+    const label = isLabelSeg(seg) ? t(LABEL_KEYS[seg]) : decodeURIComponent(seg)
     const isLast = idx === segments.length - 1
     return (
       <li key={to} className="inline-flex items-center gap-2">
@@ -39,10 +45,10 @@ export default function Breadcrumbs() {
   })
 
   return (
-    <nav aria-label="Хлебные крошки" className="mb-4">
+    <nav aria-label={t('pages.breadcrumbs.label')} className="mb-4">
       <ol className="text-sm flex flex-wrap items-center">
         <li className="inline-flex items-center gap-2">
-          <Link to="/" className="text-primary-700 hover:underline">Главная</Link>
+          <Link to="/" className="text-primary-700 hover:underline">{t('nav.home')}</Link>
         </li>
         {crumbs}
       </ol>

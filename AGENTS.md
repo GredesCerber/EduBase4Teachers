@@ -13,11 +13,13 @@ A methodical online resource for teachers: a catalogue of teaching materials wit
 - `src/` - React 19 + TypeScript frontend (pages in `src/pages/`, API client in `src/api/axios.ts`, auth in `src/auth/`).
 - `server/` - Express 5 API: `app.js` (routes, exported `app` + `ready`), `index.js` (listen), `config.js` (JWT/CORS helpers), `db.js` (sqlite3, FTS5 search), `test/` (API tests), uploads in `server/uploads/`.
 - `scripts/setup.mjs` - first-run setup (env files, uploads dir); `scripts/seed-demo.mjs` - demo data via the API.
-- `docs/screenshots/` - README screenshots (demo data).
+- `docs/screenshots/en|ru/` - README screenshots per language (demo data).
+- `shared/catalog.json` - subjects and material types (canonical RU values + EN labels), used by server and client.
 - `.github/workflows/ci.yml` - CI.
 
 ## Conventions
-- UI language: Russian. Code comments and commits: English, Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`).
+- UI languages: English and Russian (EN | RU switch). All UI text lives in `src/i18n/dict/<area>.ts` (`ru` + `en`, same keys); subjects/types in `shared/catalog.json`. API errors return a `code` the client translates.
+- Code comments and commits: English, Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`).
 - Docs: `README.md` (English) and `README.ru.md` (Russian) with a language switch at the top.
 - Work on a branch and open a PR; do not push straight to `main`.
 

@@ -110,7 +110,7 @@ test('profile update and change-password', async () => {
 test('unknown API routes return JSON 404', async () => {
   const res = await request(app).get('/api/does-not-exist')
   assert.equal(res.status, 404)
-  assert.deepEqual(res.body, { message: 'Not found' })
+  assert.deepEqual(res.body, { code: 'not_found', message: 'Not found' })
 })
 
 test('news image proxy validates its input without touching the network', async () => {

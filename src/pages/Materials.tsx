@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { SavedMaterial } from '@/types/material'
 import { useAuth } from '@/auth/AuthContext'
 import { SUBJECTS_KZ as SUBJECTS, GRADES_KZ as GRADES } from '@/constants/subjects'
-import { addFavorite as apiAddFavorite, removeFavorite as apiRemoveFavorite, getMaterials, getFavoriteMaterials, apiErrorMessage } from '@/api/axios'
+import { addFavorite as apiAddFavorite, removeFavorite as apiRemoveFavorite, getMaterials, getFavoriteMaterials } from '@/api/axios'
 import Section from '@/components/Section'
 import type { UserMaterial } from '@/types/material'
 import { MATERIAL_TYPES_KZ } from '@/constants/materialTypes'
@@ -15,7 +15,7 @@ import { useI18n } from '@/i18n/I18nContext'
 
 export default function Materials() {
   const { user } = useAuth()
-  const { t } = useI18n()
+  const { t, errorText, formatDate, formatNumber, subjectLabel, typeLabel } = useI18n()
   const userId = user?.id
   const [subject, setSubject] = useState('')
   const [grade, setGrade] = useState('')
@@ -32,7 +32,8 @@ export default function Materials() {
   const [hasMore, setHasMore] = useState(false)
   const [debouncedQ, setDebouncedQ] = useState('')
   const [loading, setLoading] = useState(true)
-  const [loadError, setLoadError] = useState<string | null>(null)
+  // The raw error is kept so the message is translated at render time (and follows a language switch)
+  const [loadError, setLoadError] = useState<{ error: unknown } | null>(null)
 
   // Debounce text search to reduce server load
   useEffect(() => {
@@ -76,7 +77,7 @@ export default function Materials() {
         if (cancelled) return
         setItems([])
         setHasMore(false)
-        setLoadError(apiErrorMessage(e, 'Не удалось загрузить материалы. Попробуйте обновить страницу.'))
+        setLoadError({ error: e })
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -117,15 +118,15 @@ export default function Materials() {
 
   return (
     <div className="space-y-6 max-w-5xl">
-      <h1 className="text-2xl font-bold">Материалы</h1>
+      <h1 className="text-2xl font-bold">{t('nav.materials')}</h1>
 
       <Section>
         <div className="grid gap-4">
           <label className="block">
-            <span className="block text-sm font-medium mb-1">{t('searchByTitle')}</span>
+            <span className="block text-sm font-medium mb-1">{t('materials.searchByTitle')}</span>
             <input
               className="border rounded-md p-2 w-full"
-              placeholder={t('searchPlaceholder')}
+              placeholder={t('materials.searchPlaceholder')}
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
@@ -133,37 +134,37 @@ export default function Materials() {
 
           <div className="grid gap-4 grid-cols-1 md:grid-cols-5 items-end">
             <label className="block">
-              <span className="block text-sm font-medium mb-1">{t('subject')}</span>
+              <span className="block text-sm font-medium mb-1">{t('materials.subject')}</span>
               <select className="border rounded-md p-2 w-full" value={subject} onChange={(e) => setSubject(e.target.value)}>
-                <option value="">{t('allSubjects')}</option>
+                <option value="">{t('materials.allSubjects')}</option>
                 {SUBJECTS.map((s) => (
-                  <option key={s}>{s}</option>
+                  <option key={s} value={s}>{subjectLabel(s)}</option>
                 ))}
               </select>
             </label>
             <label className="block">
-              <span className="block text-sm font-medium mb-1">{t('type')}</span>
+              <span className="block text-sm font-medium mb-1">{t('materials.type')}</span>
               <select className="border rounded-md p-2 w-full" value={type} onChange={(e) => setType(e.target.value)}>
-                <option value="">{t('allTypes')}</option>
-                {MATERIAL_TYPES_KZ.map((t) => (
-                  <option key={t}>{t}</option>
+                <option value="">{t('materials.allTypes')}</option>
+                {MATERIAL_TYPES_KZ.map((mt) => (
+                  <option key={mt} value={mt}>{typeLabel(mt)}</option>
                 ))}
               </select>
             </label>
             <label className="block">
-              <span className="block text-sm font-medium mb-1">{t('sort')}</span>
+              <span className="block text-sm font-medium mb-1">{t('materials.sort')}</span>
               <select className="border rounded-md p-2 w-full" value={sort} onChange={(e) => setSort(e.target.value as any)}>
-                <option value="new">{t('sort_new')}</option>
-                <option value="popular">{t('sort_popular')}</option>
-                <option value="relevance">{t('sort_relevance')}</option>
+                <option value="new">{t('materials.sortNew')}</option>
+                <option value="popular">{t('materials.sortPopular')}</option>
+                <option value="relevance">{t('materials.sortRelevance')}</option>
               </select>
             </label>
             <label className="block">
-              <span className="block text-sm font-medium mb-1">{t('grade')}</span>
+              <span className="block text-sm font-medium mb-1">{t('materials.grade')}</span>
               <select className="border rounded-md p-2 w-full" value={grade} onChange={(e) => setGrade(e.target.value)}>
-                <option value="">{t('allGrades')}</option>
+                <option value="">{t('materials.allGrades')}</option>
                 {GRADES.map((g) => (
-                  <option key={g}>{g}</option>
+                  <option key={g} value={g}>{t('common.grade', { n: g })}</option>
                 ))}
               </select>
             </label>
@@ -173,39 +174,39 @@ export default function Materials() {
                 className="px-4 py-2 rounded-md border hover:bg-slate-50 bg-white"
                 onClick={() => { setQ(''); setSubject(''); setType(''); setGrade(''); setSort('new') }}
               >
-                {t('resetFilters')}
+                {t('materials.resetFilters')}
               </button>
             </div>
           </div>
           {(q || subject || type || grade) && (
             <div className="flex flex-wrap gap-2 items-center">
-              <span className="text-sm text-slate-600 mr-1">{t('activeFilters')}</span>
-              {q && <span className="px-2 py-1 rounded-full text-xs bg-sky-100 text-sky-800">{t('search')}: “{q}”</span>}
-              {subject && <span className="px-2 py-1 rounded-full text-xs bg-sky-100 text-sky-800">{subject}</span>}
-              {type && <span className="px-2 py-1 rounded-full text-xs bg-sky-100 text-sky-800">{type}</span>}
-              {grade && <span className="px-2 py-1 rounded-full text-xs bg-sky-100 text-sky-800">{grade}</span>}
+              <span className="text-sm text-slate-600 mr-1">{t('materials.activeFilters')}</span>
+              {q && <span className="px-2 py-1 rounded-full text-xs bg-sky-100 text-sky-800">{t('common.search')}: “{q}”</span>}
+              {subject && <span className="px-2 py-1 rounded-full text-xs bg-sky-100 text-sky-800">{subjectLabel(subject)}</span>}
+              {type && <span className="px-2 py-1 rounded-full text-xs bg-sky-100 text-sky-800">{typeLabel(type)}</span>}
+              {grade && <span className="px-2 py-1 rounded-full text-xs bg-sky-100 text-sky-800">{t('common.grade', { n: grade })}</span>}
             </div>
           )}
         </div>
       </Section>
 
-      <Section title={t('materialsList')}>
+      <Section title={t('materials.list')}>
         <ul className="divide-y">
           {list.map((m) => (
             <li key={m.id} className="p-4 hover:bg-sky-50 flex items-start justify-between gap-4">
               <div className="flex-1 min-w-0">
                 <div className="font-medium truncate" title={m.title}>{m.title}</div>
-                <div className="text-sm text-slate-600">{m.subject} · {m.grade} {t('gradeLabel')} · {m.type}</div>
+                <div className="text-sm text-slate-600">{subjectLabel(m.subject)} · {t('common.grade', { n: m.grade })} · {typeLabel(m.type)}</div>
                 {m.authorName && (
-                  <div className="text-sm text-slate-700">{t('author')}: {m.authorName}</div>
+                  <div className="text-sm text-slate-700">{t('common.author')}: {m.authorName}</div>
                 )}
-                <div className="text-xs text-slate-500 mt-1">{t('views')}: {m.views ?? 0} · {t('downloads')}: {m.downloads ?? 0}</div>
+                <div className="text-xs text-slate-500 mt-1">{t('materials.views')}: {formatNumber(m.views ?? 0)} · {t('materials.downloads')}: {formatNumber(m.downloads ?? 0)}</div>
                 {m.link && (
                   <div className="text-sm mt-1">
-                    {t('link')}: <a href={m.link} target="_blank" rel="noreferrer" className="underline">{t('open')}</a>
+                    {t('materials.link')}: <a href={m.link} target="_blank" rel="noreferrer" className="underline">{t('materials.linkOpen')}</a>
                   </div>
                 )}
-                {/* Основные и дополнительные файлы */}
+                {/* Main and additional files */}
                 {(() => {
                   const attachments = Array.isArray(m.attachments) ? m.attachments : []
                   const mainFiles = attachments.filter((f: any) => f?.is_main === 1)
@@ -215,19 +216,19 @@ export default function Materials() {
                     <>
                       {(hasLegacyMain || mainFiles.length > 0) && (
                         <div className="text-sm mt-2 space-y-1">
-                          <div className="font-medium">{t('mainFiles')}:</div>
+                          <div className="font-medium">{t('materials.mainFiles')}:</div>
                           <ul className="list-disc ml-5">
                             {hasLegacyMain && (
                               <li>
                                 <div className="flex items-center gap-3">
                                   <a href={`/api/materials/${m.id}/download`} className="underline">
-                                    {m.fileName || t('downloadMain')}
+                                    {m.fileName || t('materials.downloadMain')}
                                   </a>
                                   {m.mimeType?.startsWith('image/') && m.fileUrl && (
-                                    <button className="text-primary-700 underline" onClick={() => setPreview({ url: m.fileUrl!, type: m.mimeType!, name: m.fileName })}>{t('preview')}</button>
+                                    <button className="text-primary-700 underline" onClick={() => setPreview({ url: m.fileUrl!, type: m.mimeType!, name: m.fileName })}>{t('materials.preview')}</button>
                                   )}
                                   {m.mimeType === 'application/pdf' && m.fileUrl && (
-                                    <button className="text-primary-700 underline" onClick={() => setPreview({ url: m.fileUrl!, type: m.mimeType!, name: m.fileName })}>{t('viewInBrowser')}</button>
+                                    <button className="text-primary-700 underline" onClick={() => setPreview({ url: m.fileUrl!, type: m.mimeType!, name: m.fileName })}>{t('materials.viewInBrowser')}</button>
                                   )}
                                 </div>
                               </li>
@@ -237,10 +238,10 @@ export default function Materials() {
                                 <div className="flex items-center gap-3">
                                   <a href={`/api/files/${f.id}/download`} className="underline">{f.file_name}</a>
                                   {String(f.mime_type || '').startsWith('image/') && f.file_url && (
-                                    <button className="text-primary-700 underline" onClick={() => setPreview({ url: f.file_url, type: f.mime_type, name: f.file_name })}>{t('preview')}</button>
+                                    <button className="text-primary-700 underline" onClick={() => setPreview({ url: f.file_url, type: f.mime_type, name: f.file_name })}>{t('materials.preview')}</button>
                                   )}
                                   {f.mime_type === 'application/pdf' && f.file_url && (
-                                    <button className="text-primary-700 underline" onClick={() => setPreview({ url: f.file_url, type: f.mime_type, name: f.file_name })}>{t('viewInBrowser')}</button>
+                                    <button className="text-primary-700 underline" onClick={() => setPreview({ url: f.file_url, type: f.mime_type, name: f.file_name })}>{t('materials.viewInBrowser')}</button>
                                   )}
                                 </div>
                               </li>
@@ -250,17 +251,17 @@ export default function Materials() {
                       )}
                       {extraFiles.length > 0 && (
                         <div className="text-sm mt-2 space-y-1">
-                          <div className="font-medium">{t('extraFiles')}:</div>
+                          <div className="font-medium">{t('materials.extraFiles')}:</div>
                           <ul className="list-disc ml-5">
                             {extraFiles.map((f: any) => (
                               <li key={f.id}>
                                 <div className="flex items-center gap-3">
                                   <a href={`/api/files/${f.id}/download`} className="underline">{f.file_name}</a>
                                   {String(f.mime_type || '').startsWith('image/') && f.file_url && (
-                                    <button className="text-primary-700 underline" onClick={() => setPreview({ url: f.file_url, type: f.mime_type, name: f.file_name })}>{t('preview')}</button>
+                                    <button className="text-primary-700 underline" onClick={() => setPreview({ url: f.file_url, type: f.mime_type, name: f.file_name })}>{t('materials.preview')}</button>
                                   )}
                                   {f.mime_type === 'application/pdf' && f.file_url && (
-                                    <button className="text-primary-700 underline" onClick={() => setPreview({ url: f.file_url, type: f.mime_type, name: f.file_name })}>{t('viewInBrowser')}</button>
+                                    <button className="text-primary-700 underline" onClick={() => setPreview({ url: f.file_url, type: f.mime_type, name: f.file_name })}>{t('materials.viewInBrowser')}</button>
                                   )}
                                 </div>
                               </li>
@@ -277,10 +278,10 @@ export default function Materials() {
               </div>
               <div className="flex items-center gap-3 shrink-0">
                 <div className="text-xs text-slate-500 whitespace-nowrap self-start">
-                  {new Date(m.createdAt).toLocaleDateString()}
+                  {formatDate(m.createdAt)}
                 </div>
                 <StarButton
-                  title={!user ? t('loginToSave') : isSaved(m.id) ? t('removeFromFavorites') : t('addToFavorites')}
+                  title={!user ? t('materials.loginToSave') : isSaved(m.id) ? t('materials.removeFromFavorites') : t('materials.addToFavorites')}
                   active={isSaved(m.id)}
                   onClick={async () => {
                     const idNum = Number(m.id)
@@ -306,9 +307,9 @@ export default function Materials() {
               </div>
             </li>
           ))}
-          {loadError && <li role="alert" className="p-4 text-red-600">{loadError}</li>}
-          {!loadError && loading && list.length === 0 && <li className="p-4 text-slate-500">Загрузка…</li>}
-          {!loadError && !loading && list.length === 0 && <li className="p-4 text-slate-500">{t('noMaterials')}</li>}
+          {loadError && <li role="alert" className="p-4 text-red-600">{errorText(loadError.error, 'materials.loadError')}</li>}
+          {!loadError && loading && list.length === 0 && <li className="p-4 text-slate-500">{t('common.loading')}</li>}
+          {!loadError && !loading && list.length === 0 && <li className="p-4 text-slate-500">{t('materials.empty')}</li>}
         </ul>
       </Section>
       <div className="flex items-center justify-between">
@@ -318,7 +319,7 @@ export default function Materials() {
           onClick={() => setPage((p) => Math.max(1, p - 1))}
           disabled={page <= 1}
         >
-          {t('prev')}
+          {t('common.prev')}
         </button>
         <div className="text-sm text-slate-600">{page}</div>
         <button
@@ -327,10 +328,10 @@ export default function Materials() {
           onClick={() => setPage((p) => (hasMore ? p + 1 : p))}
           disabled={!hasMore}
         >
-          {t('next')}
+          {t('common.next')}
         </button>
       </div>
-      <Modal open={!!preview} title={preview?.name || t('filePreview')} onClose={() => setPreview(null)}>
+      <Modal open={!!preview} title={preview?.name || t('materials.filePreview')} onClose={() => setPreview(null)}>
         {preview && (
           <div className="w-full h-[70vh]">
             {preview.type.startsWith('image/') ? (
@@ -338,17 +339,17 @@ export default function Materials() {
             ) : preview.type === 'application/pdf' ? (
               <iframe src={preview.url} title={preview.name || 'PDF'} className="w-full h-full border" />
             ) : (
-              <div className="text-sm text-slate-600">{t('previewNotAvailable')}</div>
+              <div className="text-sm text-slate-600">{t('materials.previewNotAvailable')}</div>
             )}
           </div>
         )}
       </Modal>
       <ConfirmDialog
         open={confirmOpen}
-        title={t('removeSavedTitle')}
-        description={t('removeSavedDesc')}
-        confirmText={t('remove')}
-        cancelText={t('cancel')}
+        title={t('materials.removeSavedTitle')}
+        description={t('materials.removeSavedDesc')}
+        confirmText={t('materials.remove')}
+        cancelText={t('common.cancel')}
         onConfirm={confirmUnsave}
         onCancel={() => { setConfirmOpen(false); setPendingUnsaveId(null) }}
       />

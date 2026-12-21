@@ -1,4 +1,4 @@
-import axios, { isAxiosError } from 'axios'
+import axios from 'axios'
 
 export const api = axios.create({
   // Default to Vite proxy so a single origin works locally and via tunnels
@@ -17,14 +17,6 @@ api.interceptors.request.use((config) => {
   return config
 })
 
-/** Extract a user-facing message from an axios error (server `message` field) or fall back. */
-export function apiErrorMessage(e: unknown, fallback: string): string {
-  if (isAxiosError(e)) {
-    const msg = (e.response?.data as { message?: unknown } | undefined)?.message
-    if (typeof msg === 'string' && msg) return msg
-  }
-  return fallback
-}
 
 // Fired when the server rejects a token we sent (expired or invalid), so AuthContext can log out.
 export const AUTH_UNAUTHORIZED_EVENT = 'auth:unauthorized'

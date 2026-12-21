@@ -13,12 +13,77 @@ import axios from 'axios'
 import { load as cheerioLoad } from 'cheerio'
 import { db, initDb, findUserByEmail, createUser, findUserById, createMaterial, listMaterialsByUser, listMaterialsFiltered, findMaterialById, deleteMaterialById, updateUserProfile, updateUserPassword, createMaterialFile, listFilesByMaterialIds, updateMaterial, findMaterialFileById, deleteMaterialFileById, addFavorite, removeFavorite, listFavoriteMaterialIds, incrementViews, incrementDownloads, getBasicStats, createForumThread, listForumThreads, getForumThread, createForumPost, addForumPostFile, listForumPosts, listForumFilesByPostIds, listForumReactionsByPostIds, toggleForumReaction, countThreadLikes, userLikedThread, toggleThreadLike, getForumPost } from './db.js'
 import { resolveJwtSecret, resolveCorsOrigins, corsOriginCheck } from './config.js'
+import catalog from '../shared/catalog.json' with { type: 'json' }
 
 // Tests set their own environment; do not let a developer's .env leak into them
 if (process.env.NODE_ENV !== 'test') dotenv.config()
 export const app = express()
 const JWT_SECRET = resolveJwtSecret()
 const MIN_PASSWORD_LENGTH = 6
+
+// API errors carry a stable `code` that the client translates; `message` is an English
+// description for API consumers and logs.
+const ERROR_MESSAGES = {
+  unauthorized: 'Unauthorized',
+  forbidden: 'Forbidden',
+  missing_fields: 'Missing fields',
+  password_too_short: `Password too short (minimum ${MIN_PASSWORD_LENGTH} characters)`,
+  email_in_use: 'Email already in use',
+  invalid_credentials: 'Invalid email or password',
+  wrong_current_password: 'Current password is incorrect',
+  server_error: 'Server error',
+  not_found: 'Not found',
+  invalid_id: 'Invalid id',
+  title_too_short: 'Title is too short',
+  empty_message: 'Message is empty',
+  invalid_reaction: 'Invalid reaction',
+  main_file_required: 'A main file is required',
+  invalid_file_path: 'Invalid file path',
+  file_not_found: 'File not found',
+  last_file: 'At least one file must remain',
+  no_main_file: 'No file for this material',
+  upload_error: 'Upload error',
+  unsupported_file_type: 'Unsupported file type',
+  file_too_large: 'File is too large',
+  too_many_files: 'Too many files',
+  invalid_subject: 'Unknown subject',
+  invalid_type: 'Unknown material type',
+  invalid_grade: 'Unknown grade',
+}
+
+// Subjects, material types and grades are stored as canonical values (Russian labels);
+// the client shows translated labels from the same shared/catalog.json.
+const SUBJECTS = new Set(catalog.subjects.map((s) => s.value))
+const MATERIAL_TYPES = new Set(catalog.types.map((t) => t.value))
+const GRADES = new Set(Array.from({ length: 11 }, (_, i) => String(i + 1)))
+
+// Files multer stored for this request (array or single upload)
+function uploadedFiles(req) {
+  if (Array.isArray(req.files)) return req.files
+  return req.file ? [req.file] : []
+}
+
+// Returns an error code for an unknown subject/type/grade, or null when all given values are valid
+function catalogError({ subject, type, grade }) {
+  if (subject !== undefined && !SUBJECTS.has(String(subject))) return 'invalid_subject'
+  if (type !== undefined && !MATERIAL_TYPES.has(String(type))) return 'invalid_type'
+  if (grade !== undefined && !GRADES.has(String(grade))) return 'invalid_grade'
+  return null
+}
+
+function sendError(res, status, code) {
+  const body = { code, message: ERROR_MESSAGES[code] || code }
+  if (code === 'password_too_short') body.min = MIN_PASSWORD_LENGTH
+  return res.status(status).json(body)
+}
+
+// Map multer / fileFilter errors to API error codes
+function sendUploadError(res, err) {
+  if (err?.code === 'LIMIT_FILE_SIZE') return sendError(res, 400, 'file_too_large')
+  if (err?.code === 'LIMIT_FILE_COUNT' || err?.code === 'LIMIT_UNEXPECTED_FILE') return sendError(res, 400, 'too_many_files')
+  if (err?.message === 'Unsupported file type') return sendError(res, 400, 'unsupported_file_type')
+  return sendError(res, 400, 'upload_error')
+}
 
 // Security and proxy sanity
 app.disable('x-powered-by')
@@ -88,13 +153,13 @@ async function isAdminUser(userId) {
 function authMiddleware(req, res, next) {
   const auth = req.headers.authorization || ''
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : null
-  if (!token) return res.status(401).json({ message: 'Unauthorized' })
+  if (!token) return sendError(res, 401, 'unauthorized')
   try {
     const payload = jwt.verify(token, JWT_SECRET)
     req.user = payload
     next()
   } catch {
-    return res.status(401).json({ message: 'Unauthorized' })
+    return sendError(res, 401, 'unauthorized')
   }
 }
 
@@ -113,28 +178,28 @@ function optionalAuth(req, _res, next) {
 app.post('/api/auth/register', async (req, res) => {
   try {
     const { email, name, password } = req.body
-    if (!email || !name || !password) return res.status(400).json({ message: 'Missing fields' })
-    if (String(password).length < MIN_PASSWORD_LENGTH) return res.status(400).json({ message: `Пароль слишком короткий (минимум ${MIN_PASSWORD_LENGTH} символов)` })
+    if (!email || !name || !password) return sendError(res, 400, 'missing_fields')
+    if (String(password).length < MIN_PASSWORD_LENGTH) return sendError(res, 400, 'password_too_short')
     const existing = await findUserByEmail(email)
-    if (existing) return res.status(409).json({ message: 'Email already in use' })
+    if (existing) return sendError(res, 409, 'email_in_use')
     const password_hash = await bcrypt.hash(String(password), 10)
     const user = await createUser({ email, name, password_hash })
     const token = signToken(user)
     return res.status(201).json({ token, user: { id: user.id, email: user.email, name: user.name, is_admin: !!user.is_admin } })
   } catch (e) {
     console.error(e)
-    return res.status(500).json({ message: 'Server error' })
+    return sendError(res, 500, 'server_error')
   }
 })
 
 app.post('/api/auth/login', async (req, res) => {
   try {
     const { email, password } = req.body
-    if (!email || !password) return res.status(400).json({ message: 'Missing fields' })
+    if (!email || !password) return sendError(res, 400, 'missing_fields')
   const user = await findUserByEmail(email)
-  if (!user) return res.status(401).json({ message: 'Неверный логин или пароль' })
+  if (!user) return sendError(res, 401, 'invalid_credentials')
   const ok = await bcrypt.compare(password, user.password_hash)
-  if (!ok) return res.status(401).json({ message: 'Неверный логин или пароль' })
+  if (!ok) return sendError(res, 401, 'invalid_credentials')
     // Auto-promote to admin if email is now in ADMIN_EMAILS
     try {
       const adminList = String(process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || '')
@@ -151,14 +216,14 @@ app.post('/api/auth/login', async (req, res) => {
     return res.json({ token, user: { id: user.id, email: user.email, name: user.name, is_admin: !!user.is_admin } })
   } catch (e) {
     console.error(e)
-    return res.status(500).json({ message: 'Server error' })
+    return sendError(res, 500, 'server_error')
   }
 })
 
 app.get('/api/auth/me', authMiddleware, async (req, res) => {
   try {
     const user = await findUserById(req.user.sub)
-    if (!user) return res.status(404).json({ message: 'Not found' })
+    if (!user) return sendError(res, 404, 'not_found')
     // Auto-promote here as well so existing sessions reflect admin without re-login
     try {
       const adminList = String(process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || '')
@@ -174,7 +239,7 @@ app.get('/api/auth/me', authMiddleware, async (req, res) => {
     return res.json({ user })
   } catch (e) {
     console.error(e)
-    return res.status(500).json({ message: 'Server error' })
+    return sendError(res, 500, 'server_error')
   }
 })
 
@@ -182,16 +247,16 @@ app.get('/api/auth/me', authMiddleware, async (req, res) => {
 app.put('/api/auth/profile', authMiddleware, async (req, res) => {
   try {
     const { name, email } = req.body
-    if (!name || !email) return res.status(400).json({ message: 'Missing fields' })
+    if (!name || !email) return sendError(res, 400, 'missing_fields')
     // If email is changing, ensure uniqueness
     const existing = await findUserByEmail(email)
-    if (existing && existing.id !== req.user.sub) return res.status(409).json({ message: 'Email already in use' })
+    if (existing && existing.id !== req.user.sub) return sendError(res, 409, 'email_in_use')
     await updateUserProfile(req.user.sub, { name: String(name), email: String(email) })
     const user = await findUserById(req.user.sub)
     return res.json({ user })
   } catch (e) {
     console.error(e)
-    return res.status(500).json({ message: 'Server error' })
+    return sendError(res, 500, 'server_error')
   }
 })
 
@@ -199,18 +264,18 @@ app.put('/api/auth/profile', authMiddleware, async (req, res) => {
 app.post('/api/auth/change-password', authMiddleware, async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body
-    if (!currentPassword || !newPassword) return res.status(400).json({ message: 'Missing fields' })
-    if (String(newPassword).length < MIN_PASSWORD_LENGTH) return res.status(400).json({ message: 'Password too short' })
+    if (!currentPassword || !newPassword) return sendError(res, 400, 'missing_fields')
+    if (String(newPassword).length < MIN_PASSWORD_LENGTH) return sendError(res, 400, 'password_too_short')
     const userFull = await findUserByEmail(req.user.email)
-    if (!userFull) return res.status(404).json({ message: 'Not found' })
+    if (!userFull) return sendError(res, 404, 'not_found')
     const ok = await bcrypt.compare(String(currentPassword), userFull.password_hash)
-    if (!ok) return res.status(401).json({ message: 'Неверный текущий пароль' })
+    if (!ok) return sendError(res, 401, 'wrong_current_password')
     const password_hash = await bcrypt.hash(String(newPassword), 10)
     await updateUserPassword(req.user.sub, password_hash)
     return res.json({ ok: true })
   } catch (e) {
     console.error(e)
-    return res.status(500).json({ message: 'Server error' })
+    return sendError(res, 500, 'server_error')
   }
 })
 
@@ -220,7 +285,7 @@ app.get('/api/stats', async (_req, res) => {
     const stats = await getBasicStats()
     res.json(stats)
   } catch (e) {
-    res.status(500).json({ message: 'Server error' })
+    sendError(res, 500, 'server_error')
   }
 })
 
@@ -246,7 +311,7 @@ app.get('/api/forum/threads', optionalAuth, async (req, res) => {
     res.json({ threads: items })
   } catch (e) {
     console.error(e)
-    res.status(500).json({ message: 'Server error' })
+    sendError(res, 500, 'server_error')
   }
 })
 
@@ -254,12 +319,12 @@ app.get('/api/forum/threads', optionalAuth, async (req, res) => {
 app.post('/api/forum/threads', authMiddleware, async (req, res) => {
   try {
     const { title } = req.body
-    if (!title || String(title).trim().length < 3) return res.status(400).json({ message: 'Слишком короткий заголовок' })
+    if (!title || String(title).trim().length < 3) return sendError(res, 400, 'title_too_short')
     const th = await createForumThread({ user_id: req.user.sub, title: String(title).trim() })
     res.status(201).json({ thread: th })
   } catch (e) {
     console.error(e)
-    res.status(500).json({ message: 'Server error' })
+    sendError(res, 500, 'server_error')
   }
 })
 
@@ -267,9 +332,9 @@ app.post('/api/forum/threads', authMiddleware, async (req, res) => {
 app.get('/api/forum/threads/:id', optionalAuth, async (req, res) => {
   try {
     const id = parseId(req.params.id)
-    if (id === null) return res.status(400).json({ message: 'Invalid id' })
+    if (id === null) return sendError(res, 400, 'invalid_id')
     const thread = await getForumThread(id)
-    if (!thread) return res.status(404).json({ message: 'Not found' })
+    if (!thread) return sendError(res, 404, 'not_found')
   const posts = await listForumPosts(id, { limit: 200, offset: 0 })
     const postIds = posts.map((p) => p.id)
     const files = await listForumFilesByPostIds(postIds)
@@ -305,7 +370,7 @@ app.get('/api/forum/threads/:id', optionalAuth, async (req, res) => {
     res.json({ thread: { ...thread, likes_count: likes, my_like }, posts: enriched })
   } catch (e) {
     console.error(e)
-    res.status(500).json({ message: 'Server error' })
+    sendError(res, 500, 'server_error')
   }
 })
 
@@ -313,15 +378,15 @@ app.get('/api/forum/threads/:id', optionalAuth, async (req, res) => {
 app.post('/api/forum/threads/:id/like', authMiddleware, async (req, res) => {
   try {
     const id = parseId(req.params.id)
-    if (id === null) return res.status(400).json({ message: 'Invalid id' })
-    if (!(await getForumThread(id))) return res.status(404).json({ message: 'Not found' })
+    if (id === null) return sendError(res, 400, 'invalid_id')
+    if (!(await getForumThread(id))) return sendError(res, 404, 'not_found')
     await toggleThreadLike({ thread_id: id, user_id: req.user.sub })
     const likes = await countThreadLikes(id)
     const my_like = await userLikedThread(id, req.user.sub)
     res.json({ likes_count: likes, my_like })
   } catch (e) {
     console.error(e)
-    res.status(500).json({ message: 'Server error' })
+    sendError(res, 500, 'server_error')
   }
 })
 
@@ -329,17 +394,17 @@ app.post('/api/forum/threads/:id/like', authMiddleware, async (req, res) => {
 app.post('/api/forum/threads/:id/posts', authMiddleware, (req, res) => {
   forumUpload.array('files', 10)(req, res, async (err) => {
     try {
-      if (err) return res.status(400).json({ message: err.message || 'Upload error' })
+      if (err) return sendUploadError(res, err)
       const id = parseId(req.params.id)
-      if (id === null) return res.status(400).json({ message: 'Invalid id' })
+      if (id === null) return sendError(res, 400, 'invalid_id')
       const content = String(req.body.content || '').trim()
       if (!content && (!req.files || !Array.isArray(req.files) || req.files.length === 0)) {
-        return res.status(400).json({ message: 'Пустое сообщение' })
+        return sendError(res, 400, 'empty_message')
       }
       if (!(await getForumThread(id))) {
         // Do not leave orphaned uploads behind
         for (const f of Array.isArray(req.files) ? req.files : []) fs.promises.unlink(f.path).catch(() => {})
-        return res.status(404).json({ message: 'Not found' })
+        return sendError(res, 404, 'not_found')
       }
       const post = await createForumPost({ thread_id: id, user_id: req.user.sub, content })
       const base = `${req.protocol}://${req.get('host')}`
@@ -353,7 +418,7 @@ app.post('/api/forum/threads/:id/posts', authMiddleware, (req, res) => {
       return res.status(201).json({ postId: post.id })
     } catch (e) {
       console.error(e)
-      return res.status(500).json({ message: 'Server error' })
+      return sendError(res, 500, 'server_error')
     }
   })
 })
@@ -362,11 +427,11 @@ app.post('/api/forum/threads/:id/posts', authMiddleware, (req, res) => {
 app.post('/api/forum/posts/:id/react', authMiddleware, async (req, res) => {
   try {
     const id = parseId(req.params.id)
-    if (id === null) return res.status(400).json({ message: 'Invalid id' })
+    if (id === null) return sendError(res, 400, 'invalid_id')
     const { type, emoji } = req.body
     const allowed = ['like', 'dislike', 'emoji']
-    if (!allowed.includes(String(type))) return res.status(400).json({ message: 'Invalid reaction' })
-    if (!(await getForumPost(id))) return res.status(404).json({ message: 'Not found' })
+    if (!allowed.includes(String(type))) return sendError(res, 400, 'invalid_reaction')
+    if (!(await getForumPost(id))) return sendError(res, 404, 'not_found')
     await toggleForumReaction({ post_id: id, user_id: req.user.sub, type: String(type), emoji: emoji ? String(emoji) : null })
     // Return updated counts for this post
     const rs = await listForumReactionsByPostIds([id])
@@ -381,7 +446,7 @@ app.post('/api/forum/posts/:id/react', authMiddleware, async (req, res) => {
     res.json({ reactions: { likes, dislikes, emojis: emojiCounts, my } })
   } catch (e) {
     console.error(e)
-    res.status(500).json({ message: 'Server error' })
+    sendError(res, 500, 'server_error')
   }
 })
 
@@ -733,11 +798,17 @@ const forumUpload = multer({
 app.post('/api/materials', authMiddleware, (req, res) => {
   upload.array('file', 10)(req, res, async (err) => {
     try {
-      if (err) return res.status(400).json({ message: err.message || 'Upload error' })
+      if (err) return sendUploadError(res, err)
       const files = Array.isArray(req.files) ? req.files : []
       const { title, subject, grade, type, link, description } = req.body
-      if (!title || !subject || !grade || !type) return res.status(400).json({ message: 'Missing fields' })
-      if (!files.length) return res.status(400).json({ message: 'Основной файл обязателен' })
+      if (!title || !subject || !grade || !type) return sendError(res, 400, 'missing_fields')
+      const badCatalog = catalogError({ subject, type, grade })
+      if (badCatalog) {
+        // Do not leave the rejected upload behind
+        for (const f of uploadedFiles(req)) fs.promises.unlink(f.path).catch(() => {})
+        return sendError(res, 400, badCatalog)
+      }
+      if (!files.length) return sendError(res, 400, 'main_file_required')
 
       const base = `${req.protocol}://${req.get('host')}`
       const main = files[0]
@@ -769,7 +840,7 @@ app.post('/api/materials', authMiddleware, (req, res) => {
       return res.status(201).json({ material: { ...created, author_name: req.user.name, author_id: req.user.sub } })
     } catch (e) {
       console.error(e)
-      return res.status(500).json({ message: 'Server error' })
+      return sendError(res, 500, 'server_error')
     }
   })
 })
@@ -809,7 +880,7 @@ app.get('/api/materials', async (req, res) => {
     return res.json({ materials: enriched })
   } catch (e) {
     console.error(e)
-    return res.status(500).json({ message: 'Server error' })
+    return sendError(res, 500, 'server_error')
   }
 })
 
@@ -828,7 +899,7 @@ app.get('/api/materials/mine', authMiddleware, async (req, res) => {
     return res.json({ materials: enriched })
   } catch (e) {
     console.error(e)
-    return res.status(500).json({ message: 'Server error' })
+    return sendError(res, 500, 'server_error')
   }
 })
 
@@ -844,33 +915,33 @@ app.get('/api/materials/favorites', authMiddleware, async (req, res) => {
     return res.json({ materials: enriched })
   } catch (e) {
     console.error(e)
-    return res.status(500).json({ message: 'Server error' })
+    return sendError(res, 500, 'server_error')
   }
 })
 
 app.post('/api/materials/:id/favorite', authMiddleware, async (req, res) => {
   try {
     const id = parseId(req.params.id)
-    if (id === null) return res.status(400).json({ message: 'Invalid id' })
+    if (id === null) return sendError(res, 400, 'invalid_id')
     const mat = await findMaterialById(id)
-    if (!mat) return res.status(404).json({ message: 'Not found' })
+    if (!mat) return sendError(res, 404, 'not_found')
     await addFavorite(req.user.sub, id)
     return res.json({ ok: true })
   } catch (e) {
     console.error(e)
-    return res.status(500).json({ message: 'Server error' })
+    return sendError(res, 500, 'server_error')
   }
 })
 
 app.delete('/api/materials/:id/favorite', authMiddleware, async (req, res) => {
   try {
     const id = parseId(req.params.id)
-    if (id === null) return res.status(400).json({ message: 'Invalid id' })
+    if (id === null) return sendError(res, 400, 'invalid_id')
     await removeFavorite(req.user.sub, id)
     return res.json({ ok: true })
   } catch (e) {
     console.error(e)
-    return res.status(500).json({ message: 'Server error' })
+    return sendError(res, 500, 'server_error')
   }
 })
 
@@ -878,14 +949,14 @@ app.delete('/api/materials/:id/favorite', authMiddleware, async (req, res) => {
 app.post('/api/materials/:id/view', async (req, res) => {
   try {
     const id = parseId(req.params.id)
-    if (id === null) return res.status(400).json({ message: 'Invalid id' })
+    if (id === null) return sendError(res, 400, 'invalid_id')
     const mat = await findMaterialById(id)
-    if (!mat) return res.status(404).json({ message: 'Not found' })
+    if (!mat) return sendError(res, 404, 'not_found')
     await incrementViews(id)
     return res.json({ ok: true })
   } catch (e) {
     console.error(e)
-    return res.status(500).json({ message: 'Server error' })
+    return sendError(res, 500, 'server_error')
   }
 })
 
@@ -893,10 +964,10 @@ app.post('/api/materials/:id/view', async (req, res) => {
 app.delete('/api/materials/:id', authMiddleware, async (req, res) => {
   try {
     const id = parseId(req.params.id)
-    if (id === null) return res.status(400).json({ message: 'Invalid id' })
+    if (id === null) return sendError(res, 400, 'invalid_id')
     const mat = await findMaterialById(id)
-    if (!mat) return res.status(404).json({ message: 'Not found' })
-  if (mat.user_id !== req.user.sub && !(await isAdminUser(req.user.sub))) return res.status(403).json({ message: 'Forbidden' })
+    if (!mat) return sendError(res, 404, 'not_found')
+  if (mat.user_id !== req.user.sub && !(await isAdminUser(req.user.sub))) return sendError(res, 403, 'forbidden')
 
     // Remove file if exists
     if (mat.file_url) {
@@ -933,11 +1004,11 @@ app.delete('/api/materials/:id', authMiddleware, async (req, res) => {
     }
 
     const result = await deleteMaterialById(id)
-    if (result.changes === 0) return res.status(404).json({ message: 'Not found' })
+    if (result.changes === 0) return sendError(res, 404, 'not_found')
     return res.json({ ok: true })
   } catch (e) {
     console.error(e)
-    return res.status(500).json({ message: 'Server error' })
+    return sendError(res, 500, 'server_error')
   }
 })
 
@@ -945,14 +1016,20 @@ app.delete('/api/materials/:id', authMiddleware, async (req, res) => {
 app.put('/api/materials/:id', authMiddleware, (req, res) => {
   upload.single('file')(req, res, async (err) => {
     try {
-      if (err) return res.status(400).json({ message: err.message || 'Upload error' })
+      if (err) return sendUploadError(res, err)
       const id = parseId(req.params.id)
-      if (id === null) return res.status(400).json({ message: 'Invalid id' })
+      if (id === null) return sendError(res, 400, 'invalid_id')
       const mat = await findMaterialById(id)
-      if (!mat) return res.status(404).json({ message: 'Not found' })
-  if (mat.user_id !== req.user.sub && !(await isAdminUser(req.user.sub))) return res.status(403).json({ message: 'Forbidden' })
+      if (!mat) return sendError(res, 404, 'not_found')
+  if (mat.user_id !== req.user.sub && !(await isAdminUser(req.user.sub))) return sendError(res, 403, 'forbidden')
 
       const { title, subject, grade, type, description, link } = req.body
+      const badCatalog = catalogError({ subject, type, grade })
+      if (badCatalog) {
+        // Do not leave the rejected upload behind
+        for (const f of uploadedFiles(req)) fs.promises.unlink(f.path).catch(() => {})
+        return sendError(res, 400, badCatalog)
+      }
       const fields = {}
       if (title !== undefined) fields.title = String(title)
       if (subject !== undefined) fields.subject = String(subject)
@@ -987,7 +1064,7 @@ app.put('/api/materials/:id', authMiddleware, (req, res) => {
       return res.json({ material: after })
     } catch (e) {
       console.error(e)
-      return res.status(500).json({ message: 'Server error' })
+      return sendError(res, 500, 'server_error')
     }
   })
 })
@@ -996,12 +1073,12 @@ app.put('/api/materials/:id', authMiddleware, (req, res) => {
 app.post('/api/materials/:id/files', authMiddleware, (req, res) => {
   upload.array('files', 10)(req, res, async (err) => {
     try {
-      if (err) return res.status(400).json({ message: err.message || 'Upload error' })
+      if (err) return sendUploadError(res, err)
       const id = parseId(req.params.id)
-      if (id === null) return res.status(400).json({ message: 'Invalid id' })
+      if (id === null) return sendError(res, 400, 'invalid_id')
       const mat = await findMaterialById(id)
-      if (!mat) return res.status(404).json({ message: 'Not found' })
-  if (mat.user_id !== req.user.sub && !(await isAdminUser(req.user.sub))) return res.status(403).json({ message: 'Forbidden' })
+      if (!mat) return sendError(res, 404, 'not_found')
+  if (mat.user_id !== req.user.sub && !(await isAdminUser(req.user.sub))) return sendError(res, 403, 'forbidden')
       const base = `${req.protocol}://${req.get('host')}`
       const result = []
       for (const f of req.files || []) {
@@ -1018,7 +1095,7 @@ app.post('/api/materials/:id/files', authMiddleware, (req, res) => {
       return res.status(201).json({ files: result })
     } catch (e) {
       console.error(e)
-      return res.status(500).json({ message: 'Server error' })
+      return sendError(res, 500, 'server_error')
     }
   })
 })
@@ -1027,12 +1104,12 @@ app.post('/api/materials/:id/files', authMiddleware, (req, res) => {
 app.post('/api/materials/:id/mains', authMiddleware, (req, res) => {
   upload.array('files', 10)(req, res, async (err) => {
     try {
-      if (err) return res.status(400).json({ message: err.message || 'Upload error' })
+      if (err) return sendUploadError(res, err)
       const id = parseId(req.params.id)
-      if (id === null) return res.status(400).json({ message: 'Invalid id' })
+      if (id === null) return sendError(res, 400, 'invalid_id')
       const mat = await findMaterialById(id)
-      if (!mat) return res.status(404).json({ message: 'Not found' })
-  if (mat.user_id !== req.user.sub && !(await isAdminUser(req.user.sub))) return res.status(403).json({ message: 'Forbidden' })
+      if (!mat) return sendError(res, 404, 'not_found')
+  if (mat.user_id !== req.user.sub && !(await isAdminUser(req.user.sub))) return sendError(res, 403, 'forbidden')
       const base = `${req.protocol}://${req.get('host')}`
       const result = []
       for (const f of req.files || []) {
@@ -1050,7 +1127,7 @@ app.post('/api/materials/:id/mains', authMiddleware, (req, res) => {
       return res.status(201).json({ files: result })
     } catch (e) {
       console.error(e)
-      return res.status(500).json({ message: 'Server error' })
+      return sendError(res, 500, 'server_error')
     }
   })
 })
@@ -1059,12 +1136,12 @@ app.post('/api/materials/:id/mains', authMiddleware, (req, res) => {
 app.post('/api/files/:id/mark-main', authMiddleware, async (req, res) => {
   try {
     const id = parseId(req.params.id)
-    if (id === null) return res.status(400).json({ message: 'Invalid id' })
+    if (id === null) return sendError(res, 400, 'invalid_id')
     const row = await findMaterialFileById(id)
-    if (!row) return res.status(404).json({ message: 'Not found' })
+    if (!row) return sendError(res, 404, 'not_found')
     const mat = await findMaterialById(row.material_id)
-    if (!mat) return res.status(404).json({ message: 'Not found' })
-  if (mat.user_id !== req.user.sub && !(await isAdminUser(req.user.sub))) return res.status(403).json({ message: 'Forbidden' })
+    if (!mat) return sendError(res, 404, 'not_found')
+  if (mat.user_id !== req.user.sub && !(await isAdminUser(req.user.sub))) return sendError(res, 403, 'forbidden')
     await updateMaterial(row.material_id, {}) // no-op to ensure id is valid
     // Set flag
     await new Promise((resolve, reject) => {
@@ -1077,7 +1154,7 @@ app.post('/api/files/:id/mark-main', authMiddleware, async (req, res) => {
     return res.json({ ok: true, files })
   } catch (e) {
     console.error(e)
-    return res.status(500).json({ message: 'Server error' })
+    return sendError(res, 500, 'server_error')
   }
 })
 
@@ -1085,12 +1162,12 @@ app.post('/api/files/:id/mark-main', authMiddleware, async (req, res) => {
 app.get('/api/materials/:id/files', async (req, res) => {
   try {
     const id = parseId(req.params.id)
-    if (id === null) return res.status(400).json({ message: 'Invalid id' })
+    if (id === null) return sendError(res, 400, 'invalid_id')
     const files = await listFilesByMaterialIds([id])
     return res.json({ files })
   } catch (e) {
     console.error(e)
-    return res.status(500).json({ message: 'Server error' })
+    return sendError(res, 500, 'server_error')
   }
 })
 
@@ -1098,20 +1175,20 @@ app.get('/api/materials/:id/files', async (req, res) => {
 app.get('/api/files/:id/download', async (req, res) => {
   try {
     const id = parseId(req.params.id)
-    if (id === null) return res.status(400).json({ message: 'Invalid id' })
+    if (id === null) return sendError(res, 400, 'invalid_id')
     const row = await findMaterialFileById(id)
-    if (!row) return res.status(404).json({ message: 'Not found' })
+    if (!row) return sendError(res, 404, 'not_found')
     const idx = String(row.file_url).lastIndexOf('/uploads/')
-    if (idx === -1) return res.status(400).json({ message: 'Invalid file path' })
+    if (idx === -1) return sendError(res, 400, 'invalid_file_path')
     const rel = String(row.file_url).slice(idx + '/uploads/'.length)
     const safeRel = path.basename(rel)
     const filePath = path.join(uploadsDir, safeRel)
-    if (!fs.existsSync(filePath)) return res.status(404).json({ message: 'File not found' })
+    if (!fs.existsSync(filePath)) return sendError(res, 404, 'file_not_found')
     try { await incrementDownloads(row.material_id) } catch {}
     return res.download(filePath, row.file_name)
   } catch (e) {
     console.error(e)
-    return res.status(500).json({ message: 'Server error' })
+    return sendError(res, 500, 'server_error')
   }
 })
 
@@ -1119,18 +1196,18 @@ app.get('/api/files/:id/download', async (req, res) => {
 app.delete('/api/files/:id', authMiddleware, async (req, res) => {
   try {
     const id = parseId(req.params.id)
-    if (id === null) return res.status(400).json({ message: 'Invalid id' })
+    if (id === null) return sendError(res, 400, 'invalid_id')
     const row = await findMaterialFileById(id)
-    if (!row) return res.status(404).json({ message: 'Not found' })
+    if (!row) return sendError(res, 404, 'not_found')
     const mat = await findMaterialById(row.material_id)
-    if (!mat) return res.status(404).json({ message: 'Not found' })
-  if (mat.user_id !== req.user.sub && !(await isAdminUser(req.user.sub))) return res.status(403).json({ message: 'Forbidden' })
+    if (!mat) return sendError(res, 404, 'not_found')
+  if (mat.user_id !== req.user.sub && !(await isAdminUser(req.user.sub))) return sendError(res, 403, 'forbidden')
 
     // Enforce at least one file must remain for the material
     const allFiles = await listFilesByMaterialIds([row.material_id])
     const total = (mat.file_url ? 1 : 0) + allFiles.length
     if (total <= 1) {
-      return res.status(400).json({ message: 'Должен остаться хотя бы один файл' })
+      return sendError(res, 400, 'last_file')
     }
 
     // Try to remove physical file
@@ -1150,7 +1227,7 @@ app.delete('/api/files/:id', authMiddleware, async (req, res) => {
     return res.json({ ok: true })
   } catch (e) {
     console.error(e)
-    return res.status(500).json({ message: 'Server error' })
+    return sendError(res, 500, 'server_error')
   }
 })
 
@@ -1158,15 +1235,15 @@ app.delete('/api/files/:id', authMiddleware, async (req, res) => {
 app.delete('/api/materials/:id/main', authMiddleware, async (req, res) => {
   try {
     const id = parseId(req.params.id)
-    if (id === null) return res.status(400).json({ message: 'Invalid id' })
+    if (id === null) return sendError(res, 400, 'invalid_id')
     const mat = await findMaterialById(id)
-    if (!mat) return res.status(404).json({ message: 'Not found' })
-  if (mat.user_id !== req.user.sub && !(await isAdminUser(req.user.sub))) return res.status(403).json({ message: 'Forbidden' })
-    if (!mat.file_url) return res.status(400).json({ message: 'Нет основного файла' })
+    if (!mat) return sendError(res, 404, 'not_found')
+  if (mat.user_id !== req.user.sub && !(await isAdminUser(req.user.sub))) return sendError(res, 403, 'forbidden')
+    if (!mat.file_url) return sendError(res, 400, 'no_main_file')
 
     const others = await listFilesByMaterialIds([id])
     if (!others || others.length === 0) {
-      return res.status(400).json({ message: 'Должен остаться хотя бы один файл' })
+      return sendError(res, 400, 'last_file')
     }
 
     // Remove physical file
@@ -1189,7 +1266,7 @@ app.delete('/api/materials/:id/main', authMiddleware, async (req, res) => {
     return res.json({ ok: true, material: updated, files })
   } catch (e) {
     console.error(e)
-    return res.status(500).json({ message: 'Server error' })
+    return sendError(res, 500, 'server_error')
   }
 })
 
@@ -1198,12 +1275,12 @@ app.post('/api/materials/:id/files/:fileId/make-main', authMiddleware, async (re
   try {
     const id = parseId(req.params.id)
     const fileId = parseId(req.params.fileId)
-    if (id === null || fileId === null) return res.status(400).json({ message: 'Invalid id' })
+    if (id === null || fileId === null) return sendError(res, 400, 'invalid_id')
     const mat = await findMaterialById(id)
-    if (!mat) return res.status(404).json({ message: 'Not found' })
-  if (mat.user_id !== req.user.sub && !(await isAdminUser(req.user.sub))) return res.status(403).json({ message: 'Forbidden' })
+    if (!mat) return sendError(res, 404, 'not_found')
+  if (mat.user_id !== req.user.sub && !(await isAdminUser(req.user.sub))) return sendError(res, 403, 'forbidden')
     const row = await findMaterialFileById(fileId)
-    if (!row || row.material_id !== id) return res.status(404).json({ message: 'File not found' })
+    if (!row || row.material_id !== id) return sendError(res, 404, 'file_not_found')
 
     // Move current main to attachments (if exists)
     if (mat.file_url && mat.file_name) {
@@ -1235,7 +1312,7 @@ app.post('/api/materials/:id/files/:fileId/make-main', authMiddleware, async (re
     return res.json({ material: updated, files })
   } catch (e) {
     console.error(e)
-    return res.status(500).json({ message: 'Server error' })
+    return sendError(res, 500, 'server_error')
   }
 })
 
@@ -1243,36 +1320,36 @@ app.post('/api/materials/:id/files/:fileId/make-main', authMiddleware, async (re
 app.get('/api/materials/:id/download', async (req, res) => {
   try {
     const id = parseId(req.params.id)
-    if (id === null) return res.status(400).json({ message: 'Invalid id' })
+    if (id === null) return sendError(res, 400, 'invalid_id')
     const mat = await findMaterialById(id)
-    if (!mat) return res.status(404).json({ message: 'Not found' })
-    if (!mat.file_url || !mat.file_name) return res.status(400).json({ message: 'No file for this material' })
+    if (!mat) return sendError(res, 404, 'not_found')
+    if (!mat.file_url || !mat.file_name) return sendError(res, 400, 'no_main_file')
 
     const idx = String(mat.file_url).lastIndexOf('/uploads/')
-    if (idx === -1) return res.status(400).json({ message: 'Invalid file path' })
+    if (idx === -1) return sendError(res, 400, 'invalid_file_path')
     const rel = String(mat.file_url).slice(idx + '/uploads/'.length)
     const safeRel = path.basename(rel)
     const filePath = path.join(uploadsDir, safeRel)
-  if (!fs.existsSync(filePath)) return res.status(404).json({ message: 'File not found' })
+  if (!fs.existsSync(filePath)) return sendError(res, 404, 'file_not_found')
   try { await incrementDownloads(id) } catch {}
 
     // Let Express set proper Content-Disposition with original name
     return res.download(filePath, mat.file_name)
   } catch (e) {
     console.error(e)
-    return res.status(500).json({ message: 'Server error' })
+    return sendError(res, 500, 'server_error')
   }
 })
 
 // Place 404 and error handlers at the very end so they don't shadow real routes
 // Simple 404 for unknown API routes
 app.use('/api', (_req, res) => {
-  res.status(404).json({ message: 'Not found' })
+  sendError(res, 404, 'not_found')
 })
 
 // Central error handler (keeps logs cleaner)
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 app.use((err, _req, res, _next) => {
   console.error(err)
-  res.status(500).json({ message: 'Server error' })
+  sendError(res, 500, 'server_error')
 })

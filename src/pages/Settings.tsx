@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import AccountNav from '@/components/AccountNav'
 import { useAuth } from '@/auth/AuthContext'
-import { api, apiErrorMessage } from '@/api/axios'
+import { api } from '@/api/axios'
+import { useI18n } from '@/i18n/I18nContext'
 
 export default function Settings() {
   const { user, setUser } = useAuth()
+  const { t, errorText } = useI18n()
   const [lastName, setLastName] = useState('')
   const [firstName, setFirstName] = useState('')
   const [patronymic, setPatronymic] = useState('')
@@ -24,7 +26,7 @@ export default function Settings() {
   useEffect(() => {
     if (!user) return
     setEmail(user.email)
-    // split name "Фамилия Имя Отчество"
+    // split name "Last First Patronymic"
     const parts = (user.name || '').trim().split(/\s+/)
     setLastName(parts[0] || '')
     setFirstName(parts[1] || '')
@@ -36,7 +38,7 @@ export default function Settings() {
     setMsg(null)
     setErr(null)
     if (!lastName.trim() || !firstName.trim()) {
-      setErr('Заполните имя и фамилию')
+      setErr(t('account.settings.nameRequired'))
       return
     }
     try {
@@ -44,9 +46,9 @@ export default function Settings() {
       const name = [lastName.trim(), firstName.trim(), patronymic.trim()].filter(Boolean).join(' ')
       const res = await api.put('/auth/profile', { name, email })
       if (res.data?.user) setUser(res.data.user)
-      setMsg('Профиль обновлён')
+      setMsg(t('account.settings.profileSaved'))
     } catch (e) {
-      setErr(apiErrorMessage(e, 'Ошибка сохранения профиля'))
+      setErr(errorText(e, 'account.settings.profileError'))
     } finally {
       setSaving(false)
     }
@@ -56,18 +58,18 @@ export default function Settings() {
     e.preventDefault()
     setMsg(null)
     setErr(null)
-    if (!currentPassword) return setErr('Введите текущий пароль')
-    if (newPassword.length < 6) return setErr('Новый пароль должен быть не короче 6 символов')
-    if (newPassword !== confirmPassword) return setErr('Новые пароли не совпадают')
+    if (!currentPassword) return setErr(t('account.settings.currentRequired'))
+    if (newPassword.length < 6) return setErr(t('account.settings.tooShort'))
+    if (newPassword !== confirmPassword) return setErr(t('account.settings.mismatch'))
     try {
       setChanging(true)
       await api.post('/auth/change-password', { currentPassword, newPassword })
-      setMsg('Пароль изменён')
+      setMsg(t('account.settings.passwordChanged'))
       setCurrentPassword('')
       setNewPassword('')
       setConfirmPassword('')
     } catch (e) {
-      setErr(apiErrorMessage(e, 'Ошибка смены пароля'))
+      setErr(errorText(e, 'account.settings.passwordError'))
     } finally {
       setChanging(false)
     }
@@ -75,50 +77,50 @@ export default function Settings() {
 
   return (
   <div className="space-y-6 max-w-3xl">
-      <h1 className="text-2xl font-bold">Личный кабинет</h1>
+      <h1 className="text-2xl font-bold">{t('account.title')}</h1>
       <AccountNav />
 
       <div className="space-y-6 max-w-3xl">
         <section className="bg-white border rounded-md p-5">
           <div className="mb-4">
-            <h2 className="text-lg font-semibold">Настройки профиля</h2>
-            <p className="text-sm text-slate-600">Обновите ваши данные для отображения в системе.</p>
+            <h2 className="text-lg font-semibold">{t('account.settings.profileTitle')}</h2>
+            <p className="text-sm text-slate-600">{t('account.settings.profileDesc')}</p>
           </div>
           <form onSubmit={saveProfile} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <label className="block">
-                <span className="block text-sm font-medium mb-1">Фамилия</span>
+                <span className="block text-sm font-medium mb-1">{t('account.settings.lastName')}</span>
                 <input className="border rounded-md p-2 w-full" value={lastName} onChange={(e) => setLastName(e.target.value)} />
               </label>
               <label className="block">
-                <span className="block text-sm font-medium mb-1">Имя</span>
+                <span className="block text-sm font-medium mb-1">{t('account.settings.firstName')}</span>
                 <input className="border rounded-md p-2 w-full" value={firstName} onChange={(e) => setFirstName(e.target.value)} />
               </label>
               <label className="block">
-                <span className="block text-sm font-medium mb-1">Отчество (опционально)</span>
+                <span className="block text-sm font-medium mb-1">{t('account.settings.patronymic')}</span>
                 <input className="border rounded-md p-2 w-full" value={patronymic} onChange={(e) => setPatronymic(e.target.value)} />
               </label>
             </div>
             <label className="block">
-              <span className="block text-sm font-medium mb-1">Email</span>
+              <span className="block text-sm font-medium mb-1">{t('account.settings.email')}</span>
               <input className="border rounded-md p-2 w-full" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
             </label>
             <div className="flex items-center justify-end gap-3 pt-2">
               {msg && <span className="text-sm text-green-600 mr-auto">{msg}</span>}
               {err && <span className="text-sm text-red-600 mr-auto">{err}</span>}
-              <button disabled={saving} className={`btn ${saving ? 'bg-slate-300' : 'btn-primary'}`}>Сохранить</button>
+              <button disabled={saving} className={`btn ${saving ? 'bg-slate-300' : 'btn-primary'}`}>{t('common.save')}</button>
             </div>
           </form>
         </section>
 
         <section className="bg-white border rounded-md p-5">
           <div className="mb-4">
-            <h2 className="text-lg font-semibold">Смена пароля</h2>
-            <p className="text-sm text-slate-600">Введите текущий пароль и новый пароль дважды.</p>
+            <h2 className="text-lg font-semibold">{t('account.settings.passwordTitle')}</h2>
+            <p className="text-sm text-slate-600">{t('account.settings.passwordDesc')}</p>
           </div>
           <form onSubmit={changePassword} className="space-y-4">
             <label className="block">
-              <span className="block text-sm font-medium mb-1">Текущий пароль</span>
+              <span className="block text-sm font-medium mb-1">{t('account.settings.currentPassword')}</span>
               <div className="relative">
                 <input
                   className="border rounded-md p-2 w-full pr-10"
@@ -129,7 +131,7 @@ export default function Settings() {
                 <button
                   type="button"
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700"
-                  aria-label={showCur ? 'Скрыть пароль' : 'Показать пароль'}
+                  aria-label={showCur ? t('account.settings.hidePassword') : t('account.settings.showPassword')}
                   onClick={() => setShowCur((v) => !v)}
                 >
                   {showCur ? (
@@ -141,7 +143,7 @@ export default function Settings() {
               </div>
             </label>
             <label className="block">
-              <span className="block text-sm font-medium mb-1">Новый пароль</span>
+              <span className="block text-sm font-medium mb-1">{t('account.settings.newPassword')}</span>
               <div className="relative">
                 <input
                   className="border rounded-md p-2 w-full pr-10"
@@ -152,7 +154,7 @@ export default function Settings() {
                 <button
                   type="button"
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700"
-                  aria-label={showNew ? 'Скрыть пароль' : 'Показать пароль'}
+                  aria-label={showNew ? t('account.settings.hidePassword') : t('account.settings.showPassword')}
                   onClick={() => setShowNew((v) => !v)}
                 >
                   {showNew ? (
@@ -164,7 +166,7 @@ export default function Settings() {
               </div>
             </label>
             <label className="block">
-              <span className="block text-sm font-medium mb-1">Повторите новый пароль</span>
+              <span className="block text-sm font-medium mb-1">{t('account.settings.repeatPassword')}</span>
               <div className="relative">
                 <input
                   className="border rounded-md p-2 w-full pr-10"
@@ -175,7 +177,7 @@ export default function Settings() {
                 <button
                   type="button"
                   className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700"
-                  aria-label={showRep ? 'Скрыть пароль' : 'Показать пароль'}
+                  aria-label={showRep ? t('account.settings.hidePassword') : t('account.settings.showPassword')}
                   onClick={() => setShowRep((v) => !v)}
                 >
                   {showRep ? (
@@ -189,7 +191,7 @@ export default function Settings() {
             <div className="flex items-center justify-end gap-3 pt-2">
               {msg && <span className="text-sm text-green-600 mr-auto">{msg}</span>}
               {err && <span className="text-sm text-red-600 mr-auto">{err}</span>}
-              <button disabled={changing} className={`btn ${changing ? 'bg-slate-300' : 'btn-primary'}`}>Изменить пароль</button>
+              <button disabled={changing} className={`btn ${changing ? 'bg-slate-300' : 'btn-primary'}`}>{t('account.settings.changePassword')}</button>
             </div>
           </form>
         </section>

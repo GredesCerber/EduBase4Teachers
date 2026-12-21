@@ -5,7 +5,7 @@ import reactPlugin from 'eslint-plugin-react'
 import reactHooks from 'eslint-plugin-react-hooks'
 
 export default tseslint.config(
-  { ignores: ['dist/**', 'node_modules/**', 'server/uploads/**', 'server/node_modules/**', 'coverage/**'] },
+  { ignores: ['dist/**', 'node_modules/**', 'server/uploads/**', 'server/node_modules/**', 'coverage/**', '.claude/**'] },
 
   // Frontend: TypeScript + React
   {

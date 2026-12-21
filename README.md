@@ -5,9 +5,9 @@
 [![CI](https://github.com/GredesCerber/EduBase4Teachers/actions/workflows/ci.yml/badge.svg)](https://github.com/GredesCerber/EduBase4Teachers/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A methodical online resource for school teachers, built for teachers in Kazakhstan. Teachers share lesson materials, find them through full-text search and filters, keep favorites, and discuss their practice on a forum. The interface is in Russian.
+A methodical online resource for school teachers, built for teachers in Kazakhstan. Teachers share lesson materials, find them through full-text search and filters, keep favorites, and discuss their practice on a forum. The interface is bilingual: English and Russian, switched with EN | RU in the header.
 
-![Materials catalogue](docs/screenshots/materials.png)
+![Materials catalogue](docs/screenshots/en/materials.png)
 
 ## Features
 
@@ -19,16 +19,17 @@ A methodical online resource for school teachers, built for teachers in Kazakhst
 - **Forum:** threads, posts with file attachments, thread likes and emoji reactions.
 - **News:** a feed of education news parsed from inform.kz. The source may block automated requests; the page then says so.
 - **Admin:** moderation of all materials.
+- **Two languages:** every screen is in English and Russian. The choice is saved in the browser; the first visit follows the browser language. Server errors come as codes and are translated on the client; dates and numbers follow the language. User content is shown as written.
 
 ## Screenshots
 
 | Home | My materials: upload form |
 |---|---|
-| ![Home](docs/screenshots/home.png) | ![Upload form](docs/screenshots/my-materials.png) |
+| ![Home](docs/screenshots/en/home.png) | ![Upload form](docs/screenshots/en/my-materials.png) |
 | **Forum** | **Forum thread** |
-| ![Forum](docs/screenshots/forum.png) | ![Thread](docs/screenshots/forum-thread.png) |
+| ![Forum](docs/screenshots/en/forum.png) | ![Thread](docs/screenshots/en/forum-thread.png) |
 
-The screenshots show fictional demo data from `npm run seed:demo`.
+The screenshots show fictional demo data from `npm run seed:demo -- --lang en`. Russian screenshots are in [`docs/screenshots/ru/`](docs/screenshots/ru/).
 
 ## Tech stack
 
@@ -49,7 +50,8 @@ Browser ── React SPA (Vite, :5173)
               └─ news parser ── inform.kz
 ```
 
-- `src/`: the SPA. Pages are in `src/pages/`, the API client in `src/api/axios.ts`, the auth context in `src/auth/`.
+- `src/`: the SPA. Pages are in `src/pages/`, the API client in `src/api/axios.ts`, the auth context in `src/auth/`, translations in `src/i18n/` (one dictionary per area in `src/i18n/dict/`).
+- `shared/catalog.json`: subjects and material types with their English labels, used by both the server (validation) and the client (labels).
 - `server/app.js`: the Express app (routes, upload rules, security headers). `server/index.js` starts it; `server/db.js` holds the schema and queries.
 - `server/test/`: API tests on an in-memory database. `src/**/*.test.tsx`: UI tests.
 
@@ -69,10 +71,11 @@ Open http://localhost:5173. `npm install` also creates `.env` and `server/.env` 
 Optional demo data (three fictional teachers, eight materials, forum threads). While the API is running, run in a second terminal:
 
 ```bash
-npm run seed:demo
+npm run seed:demo              # Russian demo content
+npm run seed:demo -- --lang en # English demo content
 ```
 
-Then sign in as `aigerim.demo@example.com` with the password `demo1234`.
+Use one of them per database. Then sign in as `aigerim.demo@example.com` with the password `demo1234`.
 
 ## Scripts
 
@@ -84,7 +87,7 @@ Then sign in as `aigerim.demo@example.com` with the password `demo1234`.
 | `npm run lint` | ESLint for the frontend, server and scripts |
 | `npm test` | all tests: `test:server` (API) and `test:web` (UI) |
 | `npm run ci` | lint, build and tests, as in CI |
-| `npm run seed:demo` | fill a running local API with demo data |
+| `npm run seed:demo` | fill a running local API with demo data (`-- --lang en` for English content) |
 
 ## Configuration
 

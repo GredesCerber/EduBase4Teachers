@@ -2,6 +2,7 @@ import { Route, Routes, Navigate } from 'react-router-dom'
 import { Suspense, lazy } from 'react'
 import ProtectedRoute from '@/auth/ProtectedRoute'
 import AdminRoute from '@/auth/AdminRoute'
+import { useI18n } from '@/i18n/I18nContext'
 
 const MainLayout = lazy(() => import('./layouts/MainLayout'))
 const Home = lazy(() => import('./pages/Home'))
@@ -24,8 +25,9 @@ const NotFound = lazy(() => import('./pages/NotFound'))
 const AdminMaterials = lazy(() => import('./pages/admin/AdminMaterials'))
 
 export default function App() {
+  const { t } = useI18n()
   return (
-    <Suspense fallback={<div className="p-4 text-slate-600">Загрузка…</div>}>
+    <Suspense fallback={<div className="p-4 text-slate-600">{t('app.loading')}</div>}>
       <Routes>
         <Route path="/" element={<MainLayout />}>
           <Route index element={<Home />} />

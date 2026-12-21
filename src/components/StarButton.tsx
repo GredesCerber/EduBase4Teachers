@@ -1,3 +1,5 @@
+import { useI18n } from '@/i18n/I18nContext'
+
 type Props = {
   active: boolean
   onClick?: () => void
@@ -7,6 +9,7 @@ type Props = {
 }
 
 export default function StarButton({ active, onClick, disabled, title, className = '' }: Props) {
+  const { t } = useI18n()
   return (
     <button
       type="button"
@@ -30,7 +33,7 @@ export default function StarButton({ active, onClick, disabled, title, className
           d="M11.48 3.499a.562.562 0 011.04 0l2.062 4.182a.563.563 0 00.424.307l4.62.671c.513.074.718.705.346 1.066l-3.341 3.257a.563.563 0 00-.162.498l.788 4.6a.562.562 0 01-.815.592L12.53 16.9a.563.563 0 00-.522 0l-4.15 2.18a.562.562 0 01-.815-.592l.788-4.6a.563.563 0 00-.162-.498L4.33 9.725a.563.563 0 01.346-1.066l4.62-.671a.563.563 0 00.424-.307l2.062-4.182z"
         />
       </svg>
-      <span className="sr-only">{active ? 'Убрать из сохранённых' : 'Сохранить'}</span>
+      <span className="sr-only">{active ? t('pages.star.remove') : t('common.save')}</span>
     </button>
   )
 }
