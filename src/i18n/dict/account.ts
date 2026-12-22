@@ -64,6 +64,8 @@ export const ru = {
 
   // Errors
   'account.error.upload': 'Ошибка загрузки файла',
+  'account.error.partialUpload': 'Материал сохранён, но часть файлов не загрузилась. Добавьте их через «Редактировать».',
+  'account.error.save': 'Не удалось сохранить изменения',
   'account.error.delete': 'Ошибка при удалении',
   'account.error.deleteMain': 'Не удалось удалить основной файл',
 
@@ -151,6 +153,8 @@ export const en: Record<keyof typeof ru, string> = {
   'account.edit.title': 'Edit material',
 
   'account.error.upload': 'Failed to upload the file',
+  'account.error.partialUpload': 'The material was saved, but some files were not uploaded. Add them with Edit.',
+  'account.error.save': 'Failed to save the changes',
   'account.error.delete': 'Failed to delete',
   'account.error.deleteMain': 'Could not delete the main file',
 

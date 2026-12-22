@@ -71,6 +71,11 @@ function catalogError({ subject, type, grade }) {
   return null
 }
 
+// Best-effort removal of stored uploads that no database row will point to
+async function removeUploads(files) {
+  await Promise.all(files.map((f) => fs.promises.unlink(f.path).catch(() => {})))
+}
+
 function sendError(res, status, code) {
   const body = { code, message: ERROR_MESSAGES[code] || code }
   if (code === 'password_too_short') body.min = MIN_PASSWORD_LENGTH
@@ -246,12 +251,14 @@ app.get('/api/auth/me', authMiddleware, async (req, res) => {
 // Update profile (name/email)
 app.put('/api/auth/profile', authMiddleware, async (req, res) => {
   try {
-    const { name, email } = req.body
+    const { name } = req.body
+    // Stored the same way as at registration
+    const email = String(req.body.email || '').trim().toLowerCase()
     if (!name || !email) return sendError(res, 400, 'missing_fields')
     // If email is changing, ensure uniqueness
     const existing = await findUserByEmail(email)
     if (existing && existing.id !== req.user.sub) return sendError(res, 409, 'email_in_use')
-    await updateUserProfile(req.user.sub, { name: String(name), email: String(email) })
+    await updateUserProfile(req.user.sub, { name: String(name), email })
     const user = await findUserById(req.user.sub)
     return res.json({ user })
   } catch (e) {
@@ -797,15 +804,19 @@ const forumUpload = multer({
 // Create material with optional file upload (auth required)
 app.post('/api/materials', authMiddleware, (req, res) => {
   upload.array('file', 10)(req, res, async (err) => {
+    let materialStored = false
     try {
       if (err) return sendUploadError(res, err)
       const files = Array.isArray(req.files) ? req.files : []
       const { title, subject, grade, type, link, description } = req.body
-      if (!title || !subject || !grade || !type) return sendError(res, 400, 'missing_fields')
+      if (!title || !subject || !grade || !type) {
+        await removeUploads(files)
+        return sendError(res, 400, 'missing_fields')
+      }
       const badCatalog = catalogError({ subject, type, grade })
       if (badCatalog) {
         // Do not leave the rejected upload behind
-        for (const f of uploadedFiles(req)) fs.promises.unlink(f.path).catch(() => {})
+        await removeUploads(files)
         return sendError(res, 400, badCatalog)
       }
       if (!files.length) return sendError(res, 400, 'main_file_required')
@@ -826,6 +837,7 @@ app.post('/api/materials', authMiddleware, (req, res) => {
         size: main.size,
         mime_type: main.mimetype,
       })
+      materialStored = true
       // Save any remaining uploaded files as additional main files
       const extras = files.slice(1)
       for (const f of extras) {
@@ -834,12 +846,14 @@ app.post('/api/materials', authMiddleware, (req, res) => {
           await createMaterialFile({ material_id: created.id, file_url: `${base}/uploads/${f.filename}`, file_name: name, is_main: 1, size: f.size, mime_type: f.mimetype })
         } catch (e) {
           console.warn('Failed to create extra attachment for material', created.id, e?.message)
+          await removeUploads([f])
         }
       }
       // Attach author for client convenience
       return res.status(201).json({ material: { ...created, author_name: req.user.name, author_id: req.user.sub } })
     } catch (e) {
       console.error(e)
+      if (!materialStored) await removeUploads(uploadedFiles(req))
       return sendError(res, 500, 'server_error')
     }
   })

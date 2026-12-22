@@ -125,3 +125,18 @@ test('news image proxy validates its input without touching the network', async 
     403
   )
 })
+
+test('profile update stores the email trimmed and in lower case', async () => {
+  const u = await registerUser()
+  const put = (body) => request(app).put('/api/auth/profile').set('Authorization', u.auth).send(body)
+
+  const res = await put({ name: 'Renamed', email: '  New.Address@Example.COM ' })
+  assert.equal(res.status, 200)
+  assert.equal(res.body.user.email, 'new.address@example.com')
+
+  const other = await registerUser()
+  const taken = await put({ name: 'Renamed', email: ` ${other.user.email.toUpperCase()} ` })
+  assert.equal(taken.status, 409)
+
+  assert.equal((await put({ name: 'Renamed', email: '   ' })).status, 400)
+})

@@ -113,17 +113,27 @@ export default function MyMaterials() {
         file: firstMain || null,
       }, (p) => setUploadPct(p))
       const m = resp.material
-      if (restMains && restMains.length) {
-        setUploadPct(0)
-        await uploadMainFiles(m.id, restMains, (p) => setUploadPct(p))
+      // The material exists from here on: a failed upload must not keep the form filled,
+      // or saving again would create a duplicate
+      const failures: unknown[] = []
+      const uploadRest = async (send: typeof uploadExtraFiles, files: File[] | undefined) => {
+        if (!files?.length) return
+        try {
+          setUploadPct(0)
+          await send(m.id, files, (p) => setUploadPct(p))
+        } catch (e) {
+          failures.push(e)
+        }
       }
-      // Upload extra files if selected
-      if (form.extraFiles && form.extraFiles.length) {
-        setUploadPct(0)
-        await uploadExtraFiles(m.id, form.extraFiles, (p) => setUploadPct(p))
-      }
+      await uploadRest(uploadMainFiles, restMains)
+      await uploadRest(uploadExtraFiles, form.extraFiles)
       // Fetch canonical attachments list from server
-  const filesRes = await getMaterialFiles(m.id)
+      let attachments: NonNullable<UserMaterial['attachments']> = []
+      try {
+        attachments = (await getMaterialFiles(m.id)).files || []
+      } catch (e) {
+        console.error(e)
+      }
       const item: UserMaterial = {
         id: String(m.id),
         title: m.title,
@@ -139,18 +149,21 @@ export default function MyMaterials() {
         size: m.size || undefined,
         mimeType: m.mime_type || undefined,
         createdAt: m.created_at,
-  attachments: filesRes.files || [],
+        attachments,
       }
       setItems((prev) => [item, ...prev])
   setForm({ title: '', subject: '', grade: '', type: '', link: '', description: '', file: null, files: [], extraFiles: [] })
       // reset file pickers visual state
       setFileKey((k) => k + 1)
       setExtraKey((k) => k + 1)
-      setUploadPct(null)
+      if (failures.length) {
+        setError(`${t('account.error.partialUpload')} (${errorText(failures[0], 'account.error.upload')})`)
+      }
     } catch (err) {
       setError(errorText(err, 'account.error.upload'))
     } finally {
       setUploading(false)
+      setUploadPct(null)
     }
   }
 
@@ -232,11 +245,12 @@ export default function MyMaterials() {
                 buttonText={t('account.file.pick')}
                 accept=".doc,.docx,.ppt,.pptx,.pdf,.jpg,.jpeg,.png"
                 multiple
+                files={form.files ?? []}
                 onSelect={(files) => setForm((s) => ({ ...s, files: files || [], file: (files && files[0]) || null }))}
                 hint={t('account.file.mainHint')}
                 key={`main-${fileKey}`}
               />
-              <FileInput label={t('account.file.extra')} buttonText={t('account.file.pick')} accept=".doc,.docx,.ppt,.pptx,.pdf,.jpg,.jpeg,.png" multiple onSelect={(files) => setForm((s) => ({ ...s, extraFiles: files || [] }))} hint={t('account.file.extraHint')} key={`extra-${extraKey}`} />
+              <FileInput label={t('account.file.extra')} buttonText={t('account.file.pick')} accept=".doc,.docx,.ppt,.pptx,.pdf,.jpg,.jpeg,.png" multiple files={form.extraFiles ?? []} onSelect={(files) => setForm((s) => ({ ...s, extraFiles: files || [] }))} hint={t('account.file.extraHint')} key={`extra-${extraKey}`} />
             </div>
             {/* Previews with ability to remove before submit */}
             <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
@@ -288,9 +302,9 @@ export default function MyMaterials() {
             <button disabled={!canSubmit || uploading} className={`btn ${!canSubmit || uploading ? 'bg-slate-300' : 'btn-primary'}`}>
               {uploading ? t('account.uploading') : t('common.save')}
             </button>
-            {error && <span className="text-sm text-red-600">{error}</span>}
+            {error && <span role="alert" className="text-sm text-red-600">{error}</span>}
             {uploadPct !== null && (
-              <div className="flex-1 h-2 bg-slate-200 rounded overflow-hidden max-w-[240px]">
+              <div className="flex-1 h-2 bg-slate-200 rounded overflow-hidden max-w-[240px]" role="progressbar" aria-valuenow={uploadPct} aria-valuemin={0} aria-valuemax={100}>
                 <div className="h-full bg-primary-500 transition-[width] duration-200" style={{ width: `${uploadPct}%` }} />
               </div>
             )}
@@ -411,6 +425,7 @@ export default function MyMaterials() {
         <EditMaterialDialog
           material={editTarget}
           onClose={() => { setEditOpen(false); setEditTarget(null) }}
+          onPartialSave={(updated) => setItems((prev) => prev.map((x) => x.id === updated.id ? { ...x, ...updated } : x))}
           onSaved={(updated) => {
             setItems((prev) => prev.map((x) => x.id === updated.id ? { ...x, ...updated } : x))
             setEditOpen(false)
@@ -424,7 +439,7 @@ export default function MyMaterials() {
 
 // Inline editors were removed; a modal edit dialog is used instead
 
-function EditMaterialDialog({ material, onClose, onSaved }: { material: UserMaterial; onClose: () => void; onSaved: (m: UserMaterial) => void }) {
+function EditMaterialDialog({ material, onClose, onSaved, onPartialSave }: { material: UserMaterial; onClose: () => void; onSaved: (m: UserMaterial) => void; onPartialSave: (m: UserMaterial) => void }) {
   const { t, errorText, subjectLabel, typeLabel } = useI18n()
   const [title, setTitle] = useState(material.title)
   const [subject, setSubject] = useState(material.subject)
@@ -440,45 +455,71 @@ function EditMaterialDialog({ material, onClose, onSaved }: { material: UserMate
   const [mainMeta, setMainMeta] = useState<{ fileUrl?: string; size?: number; mimeType?: string }>({ fileUrl: material.fileUrl, size: material.size, mimeType: material.mimeType })
   const [editUploadPct, setEditUploadPct] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
   const canSave = title && subject && grade && typeV
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!canSave) return
+    let fieldsSaved = false
+    const snapshot = (files: NonNullable<UserMaterial['attachments']>): UserMaterial => ({
+      ...material,
+      title,
+      subject,
+      grade,
+      type: typeV,
+      link: link || undefined,
+      description: description || null,
+      attachments: files,
+      fileName: mainName,
+      fileUrl: mainMeta.fileUrl,
+      size: mainMeta.size,
+      mimeType: mainMeta.mimeType,
+    })
     try {
       setSaving(true)
+      setSaveError(null)
       // Update fields (JSON)
       await editMaterial(material.id, { title, subject, grade, type: typeV, description, link })
+      fieldsSaved = true
       // Add additional MAIN files without replacing existing one
       if (newMainFiles && newMainFiles.length) {
         setEditUploadPct(0)
         await uploadMainFiles(material.id, Array.from(newMainFiles), (p) => setEditUploadPct(p))
+        // Uploaded: a retry after a later failure must not send these again
+        setNewMainFiles(null)
       }
       // Upload extra files if any
       if (extraFiles && extraFiles.length) {
         setEditUploadPct(0)
         await uploadExtraFiles(material.id, Array.from(extraFiles), (p) => setEditUploadPct(p))
+        setExtraFiles(null)
       }
       // Refresh minimal local snapshot + fetch updated attachments list
-      const filesRes = await getMaterialFiles(material.id)
-      onSaved({
-        ...material,
-        title,
-        subject,
-        grade,
-        type: typeV,
-        link: link || undefined,
-        description: description || null,
-        attachments: filesRes.files || [],
-        fileName: mainName,
-        fileUrl: mainMeta.fileUrl,
-        size: mainMeta.size,
-        mimeType: mainMeta.mimeType,
-      })
+      let files = attachments
+      try {
+        files = (await getMaterialFiles(material.id)).files || []
+      } catch (refreshError) {
+        // Everything is saved; only the list of files stays as it was
+        console.error(refreshError)
+      }
+      onSaved(snapshot(files))
     } catch (e) {
       console.error(e)
+      setSaveError(errorText(e, 'account.error.save'))
+      if (fieldsSaved) {
+        // Show what did get saved
+        try {
+          const files = (await getMaterialFiles(material.id)).files || []
+          setAttachments(files)
+          onPartialSave(snapshot(files))
+        } catch (refreshError) {
+          console.error(refreshError)
+        }
+      }
     } finally {
       setSaving(false)
+      setEditUploadPct(null)
     }
   }
 
@@ -599,6 +640,7 @@ function EditMaterialDialog({ material, onClose, onSaved }: { material: UserMate
                 buttonText={t('account.file.pick')}
                 accept=".doc,.docx,.ppt,.pptx,.pdf,.jpg,.jpeg,.png"
                 multiple
+                files={newMainFiles ?? []}
                 onSelect={(files) => setNewMainFiles(files || null)}
                 hint={t('account.file.mainHint')}
               />
@@ -607,17 +649,19 @@ function EditMaterialDialog({ material, onClose, onSaved }: { material: UserMate
                 buttonText={t('account.file.pick')}
                 accept=".doc,.docx,.ppt,.pptx,.pdf,.jpg,.jpeg,.png"
                 multiple
+                files={extraFiles ?? []}
                 onSelect={(files) => setExtraFiles(files || null)}
                 hint={t('account.file.extraHint')}
               />
             </div>
           </div>
           </div>
+          {saveError && <div role="alert" className="text-sm text-red-600">{saveError}</div>}
           <div className="flex items-center justify-end gap-2 pt-2">
             <button type="button" className="btn btn-outline" onClick={onClose}>{t('common.cancel')}</button>
             <button disabled={!canSave || saving} className={`btn ${(!canSave || saving) ? 'bg-slate-300' : 'btn-primary'}`}>{saving ? t('common.saving') : t('common.save')}</button>
             {editUploadPct !== null && (
-              <div className="h-2 bg-slate-200 rounded overflow-hidden w-40">
+              <div className="h-2 bg-slate-200 rounded overflow-hidden w-40" role="progressbar" aria-valuenow={editUploadPct} aria-valuemin={0} aria-valuemax={100}>
                 <div className="h-full bg-primary-500 transition-[width] duration-200" style={{ width: `${editUploadPct}%` }} />
               </div>
             )}

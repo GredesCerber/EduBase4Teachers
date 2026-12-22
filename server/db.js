@@ -367,7 +367,25 @@ export function userLikedThread(thread_id, user_id) {
   })
 }
 
+// A toggle reads and then writes; run toggles with the same key one after another so two
+// simultaneous requests cannot both see the old state. One server process owns the database.
+const pendingToggles = new Map()
+function serialized(key, task) {
+  const run = (pendingToggles.get(key) ?? Promise.resolve()).then(task)
+  const tail = run
+    .catch(() => {})
+    .then(() => {
+      if (pendingToggles.get(key) === tail) pendingToggles.delete(key)
+    })
+  pendingToggles.set(key, tail)
+  return run
+}
+
 export function toggleThreadLike({ thread_id, user_id }) {
+  return serialized(`thread:${thread_id}:${user_id}`, () => flipThreadLike({ thread_id, user_id }))
+}
+
+function flipThreadLike({ thread_id, user_id }) {
   return new Promise((resolve, reject) => {
     db.get(`SELECT 1 FROM forum_thread_likes WHERE thread_id = ? AND user_id = ?`, [thread_id, user_id], (err, row) => {
       if (err) return reject(err)
@@ -455,6 +473,10 @@ export function listForumReactionsByPostIds(ids) {
 }
 
 export function toggleForumReaction({ post_id, user_id, type, emoji = null }) {
+  return serialized(`post:${post_id}:${user_id}`, () => flipForumReaction({ post_id, user_id, type, emoji }))
+}
+
+function flipForumReaction({ post_id, user_id, type, emoji }) {
   return new Promise((resolve, reject) => {
     const now = new Date().toISOString()
     const keyEmoji = emoji ? String(emoji) : null
