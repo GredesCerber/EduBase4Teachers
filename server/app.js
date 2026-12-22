@@ -10,7 +10,7 @@ import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import axios from 'axios'
-import { load as cheerioLoad } from 'cheerio'
+import { parseHtml, findAll, findFirst, text, attr } from './html.js'
 import { db, initDb, findUserByEmail, createUser, findUserById, createMaterial, listMaterialsByUser, listMaterialsFiltered, findMaterialById, deleteMaterialById, updateUserProfile, updateUserPassword, createMaterialFile, listFilesByMaterialIds, updateMaterial, findMaterialFileById, deleteMaterialFileById, addFavorite, removeFavorite, listFavoriteMaterialIds, incrementViews, incrementDownloads, getBasicStats, createForumThread, listForumThreads, getForumThread, createForumPost, addForumPostFile, listForumPosts, listForumFilesByPostIds, listForumReactionsByPostIds, toggleForumReaction, countThreadLikes, userLikedThread, toggleThreadLike, getForumPost } from './db.js'
 import { resolveJwtSecret, resolveCorsOrigins, corsOriginCheck } from './config.js'
 import catalog from '../shared/catalog.json' with { type: 'json' }
@@ -512,24 +512,24 @@ app.get('/api/news/inform', async (_req, res) => {
   }
 
   function extractImage(root) {
-    const img = root.find('img').first()
+    const img = findFirst(root, 'img')
     const candidates = []
     const imgSrc =
-      img.attr('data-src') ||
-      img.attr('data-original') ||
-      img.attr('data-lazy-src') ||
-      img.attr('data-lazysrc') ||
-      img.attr('data-ll-src') ||
-      img.attr('src') ||
+      attr(img, 'data-src') ||
+      attr(img, 'data-original') ||
+      attr(img, 'data-lazy-src') ||
+      attr(img, 'data-lazysrc') ||
+      attr(img, 'data-ll-src') ||
+      attr(img, 'src') ||
       ''
-    const imgSrcset = img.attr('data-srcset') || img.attr('data-lazy-srcset') || img.attr('srcset') || ''
+    const imgSrcset = attr(img, 'data-srcset') || attr(img, 'data-lazy-srcset') || attr(img, 'srcset') || ''
     if (imgSrcset) candidates.push(pickFromSrcset(imgSrcset))
     if (imgSrc) candidates.push(imgSrc)
-    root.find('picture source').each((_, s) => {
-      const ss = (s.attribs && (s.attribs['data-srcset'] || s.attribs.srcset)) || ''
+    for (const source of findAll(root, 'picture source')) {
+      const ss = attr(source, 'data-srcset') || attr(source, 'srcset') || ''
       if (ss) candidates.push(pickFromSrcset(ss))
-    })
-    const styleBg = (root.attr('style') || '').match(/background-image:\s*url\(['\"]?([^'\")]+)['\"]?\)/i)
+    }
+    const styleBg = (attr(root, 'style') || '').match(/background-image:\s*url\(['\"]?([^'\")]+)['\"]?\)/i)
     if (styleBg && styleBg[1]) candidates.push(styleBg[1])
     for (const c of candidates.map((x) => (x || '').trim()).filter(Boolean)) {
       const abs = absolutize(c)
@@ -542,10 +542,10 @@ app.get('/api/news/inform', async (_req, res) => {
     const t = (title || '').toLowerCase()
     const h = (href || '').toLowerCase()
     const im = (image || '').toLowerCase()
-    const cls = (root.attr('class') || '').toLowerCase()
-    const text = (root.text() || '').toLowerCase()
+    const cls = (attr(root, 'class') || '').toLowerCase()
+    const allText = text(root).toLowerCase()
     const adWords = ['реклама', 'на правах рекламы', 'promo', 'промо', 'реклам', 'sponsor', 'sponsored', 'adv', 'banner', 'adfox']
-    if (adWords.some((w) => t.includes(w) || text.includes(w))) return true
+    if (adWords.some((w) => t.includes(w) || allText.includes(w))) return true
     if (adWords.some((w) => cls.includes(w))) return true
     if (adWords.some((w) => h.includes(w))) return true
     if (adWords.some((w) => im.includes(w))) return true
@@ -573,37 +573,36 @@ app.get('/api/news/inform', async (_req, res) => {
     try {
       const headers = { ...baseHeaders, Referer: source.referer || source.url }
       const response = await axios.get(source.url, { headers, timeout: 8000 })
-      const $ = cheerioLoad(response.data)
+      const page = parseHtml(response.data)
       const items = []
 
-      $('.tagpageCard, .catpageCard, .list-news__item, .news__item, article').each((_, el) => {
-        const root = $(el)
-        const linkEl = root.find('a').first()
-        let href = linkEl.attr('href') || root.attr('href') || ''
+      for (const root of findAll(page, '.tagpageCard, .catpageCard, .list-news__item, .news__item, article')) {
+        const linkEl = findFirst(root, 'a')
+        let href = attr(linkEl, 'href') || attr(root, 'href') || ''
         href = absolutize(href)
         const title = (
-          root.find('.tagpageCard_title, .catpageCard_title').first().text() ||
-          linkEl.attr('title') ||
-          linkEl.text() ||
-          root.find('h2, h3').first().text() ||
+          text(findFirst(root, '.tagpageCard_title, .catpageCard_title')) ||
+          attr(linkEl, 'title') ||
+          text(linkEl) ||
+          text(findFirst(root, 'h2, h3')) ||
           ''
         ).trim()
         const image = extractImage(root)
         const summary = (
-          root.find('.tagpageCard_desc, .tagpageCard_intro, .catpageCard_desc, .catpageCard_intro, .list-news__desc, .news__desc, .article__desc').first().text() ||
-          root.find('p').not('time').first().text() ||
+          text(findFirst(root, '.tagpageCard_desc, .tagpageCard_intro, .catpageCard_desc, .catpageCard_intro, .list-news__desc, .news__desc, .article__desc')) ||
+          text(findFirst(root, 'p')) ||
           ''
         ).trim()
         const dateText = (
-          root.find('.tagpageCard_time, .catpageCard_time').first().text() ||
-          root.find('time').attr('datetime') ||
-          root.find('time').text() ||
+          text(findFirst(root, '.tagpageCard_time, .catpageCard_time')) ||
+          attr(findFirst(root, 'time'), 'datetime') ||
+          findAll(root, 'time').map(text).join('') ||
           ''
         ).trim()
-        if (!title || !href) return
-        if (isLikelyAd({ root, title, href, image })) return
+        if (!title || !href) continue
+        if (isLikelyAd({ root, title, href, image })) continue
         items.push({ title, url: href, image: image ? proxify(image) : null, summary: summary || null, publishedAt: dateText || null })
-      })
+      }
 
       if (!items.length) continue
 
@@ -617,24 +616,24 @@ app.get('/api/news/inform', async (_req, res) => {
             await mapLimit(needOg.slice(0, 20), 4, async (it) => {
               try {
                 const articleHeaders = { ...headers, Referer: it.url }
-                const page = await axios.get(it.url, { headers: articleHeaders, timeout: 10000 })
-                const $$ = cheerioLoad(page.data)
+                const response = await axios.get(it.url, { headers: articleHeaders, timeout: 10000 })
+                const article = parseHtml(response.data)
                 let img =
-                  $$('meta[property="og:image"]').attr('content') ||
-                  $$('meta[name="twitter:image"]').attr('content') ||
-                  $$('meta[itemprop="image"]').attr('content') ||
-                  $$('link[rel="image_src"]').attr('href') ||
+                  attr(findFirst(article, 'meta[property="og:image"]'), 'content') ||
+                  attr(findFirst(article, 'meta[name="twitter:image"]'), 'content') ||
+                  attr(findFirst(article, 'meta[itemprop="image"]'), 'content') ||
+                  attr(findFirst(article, 'link[rel="image_src"]'), 'href') ||
                   ''
                 if (!img) {
                   const aimg =
-                    $$('article img').first().attr('src') ||
-                    $$('article img').first().attr('data-src') ||
-                    $$('img').first().attr('data-src') ||
-                    $$('img').first().attr('src') ||
+                    attr(findFirst(article, 'article img'), 'src') ||
+                    attr(findFirst(article, 'article img'), 'data-src') ||
+                    attr(findFirst(article, 'img'), 'data-src') ||
+                    attr(findFirst(article, 'img'), 'src') ||
                     ''
                   img = aimg
                   if (!img) {
-                    const ss = $$('article img').first().attr('data-srcset') || $$('article img').first().attr('srcset') || ''
+                    const ss = attr(findFirst(article, 'article img'), 'data-srcset') || attr(findFirst(article, 'article img'), 'srcset') || ''
                     if (ss) img = pickFromSrcset(ss)
                   }
                 }

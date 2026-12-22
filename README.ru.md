@@ -40,7 +40,7 @@
 | Слой | Технологии |
 |---|---|
 | Фронтенд | React 19, TypeScript, Vite 5, Tailwind CSS v4, React Router 6, Axios |
-| Бэкенд | Node.js, Express 5, SQLite (`sqlite3`, FTS5), JWT (`jsonwebtoken`), bcrypt, Multer, Cheerio |
+| Бэкенд | Node.js, Express 5, SQLite (`sqlite3`, FTS5), JWT (`jsonwebtoken`), bcrypt, Multer, parse5 + css-select |
 | Качество | ESLint 9 (typescript-eslint, react-hooks), `node:test` + Supertest (API), Vitest + Testing Library (UI), GitHub Actions на Ubuntu и Windows |
 
 ## Архитектура

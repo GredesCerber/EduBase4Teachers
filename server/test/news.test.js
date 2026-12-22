@@ -19,6 +19,16 @@ const LIST_PAGE = `<!doctype html><html><body>
   </div>
   <div class="tagpageCard"><a href="/ru/promo">Реклама: купите курс</a></div>
   <div class="tagpageCard"><a>Без ссылки</a></div>
+  <article style="background-image: url('/img/bg.jpg')">
+    <a href="https://www.inform.kz/ru/third-news"></a><h2>Третья <b>новость</b></h2>
+    <p>Первый абзац</p><p>Второй</p><time datetime="2026-12-20">20 декабря</time>
+  </article>
+  <div class="news__item" href="/ru/own-link">
+    <a title="Четвёртая">x</a><noscript><img src="/img/noscript.jpg"></noscript>
+    <div class="news__desc">Описание<script>1</script></div><time>10:00</time><time>11:00</time>
+  </div>
+  <div class="list-news__item"><a href="/ru/fifth">Пятая</a><img src="data:image/png;base64,AA" data-src="//static.inform.kz/e.jpg"></div>
+  <div class="tagpageCard adfox"><a href="/ru/ad">Обычный текст</a></div>
 </body></html>`
 
 const ARTICLE_PAGE = `<html><head><meta property="og:image" content="/img/b.jpg"></head><body></body></html>`
@@ -48,6 +58,27 @@ test('news feed parses the list page and fills missing images from the articles'
       // Known quirk: without a description block the first <p> wins, even if it only holds the date
       summary: 'вчера',
       publishedAt: 'вчера',
+    },
+    {
+      title: 'Третья новость',
+      url: 'https://www.inform.kz/ru/third-news',
+      image: proxied('https://www.inform.kz/img/bg.jpg'),
+      summary: 'Первый абзац',
+      publishedAt: '2026-12-20',
+    },
+    {
+      title: 'Четвёртая',
+      url: 'https://www.inform.kz/ru/own-link',
+      image: null,
+      summary: 'Описание1',
+      publishedAt: '10:0011:00',
+    },
+    {
+      title: 'Пятая',
+      url: 'https://www.inform.kz/ru/fifth',
+      image: proxied('https://static.inform.kz/e.jpg'),
+      summary: null,
+      publishedAt: null,
     },
   ])
 
