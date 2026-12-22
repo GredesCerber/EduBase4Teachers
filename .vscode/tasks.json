@@ -52,31 +52,6 @@
 			"group": "build"
 		},
 		{
-			"label": "ngrok: vite",
-			"type": "shell",
-			"command": "ngrok",
-			"args": [
-				"http",
-				"http://localhost:5173",
-				"--log=stdout"
-			],
-			"isBackground": true,
-			"group": "build",
-			"problemMatcher": []
-		},
-		{
-			"label": "share: dev+ngrok",
-			"dependsOn": [
-				"server: dev",
-				"vite: dev",
-				"ngrok: vite"
-			],
-			"dependsOrder": "parallel",
-			"group": {
-				"kind": "build"
-			}
-		},
-		{
 			"label": "server: restart",
 			"type": "shell",
 			"command": "npm",
@@ -91,16 +66,16 @@
 			"group": "build"
 		},
 		{
-			"label": "ngrok: vite (alt)",
+			"label": "share: build+ngrok",
 			"type": "shell",
-			"command": "ngrok",
+			"command": "npm",
 			"args": [
-				"http",
-				"http://localhost:5173",
-				"--log=stdout"
+				"run",
+				"tunnel"
 			],
 			"isBackground": true,
-			"group": "build"
+			"group": "build",
+			"problemMatcher": []
 		}
 	]
 }

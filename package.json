@@ -23,7 +23,8 @@
     "postinstall": "node scripts/setup.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "tunnel": "concurrently -k --names dev,ngrok -c cyan,magenta \"npm run dev:all\" \"ngrok http http://localhost:5173 --log=stdout\"",
+    "tunnel": "node scripts/tunnel.mjs",
+    "admin": "npm run admin --silent --prefix server --",
     "seed:demo": "node scripts/seed-demo.mjs"
   },
   "dependencies": {
