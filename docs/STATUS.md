@@ -34,7 +34,7 @@ Each step is its own branch and PR into `main`.
 - Screenshots need realistic but fake content (no real people's data).
 
 ## In progress
-- Branch `docs/readme-demo`: README demo GIFs, draft PR open; merge needs the user's "да".
+- Branch `docs/readme-demo`: README demo GIFs, draft [PR #8](https://github.com/GredesCerber/EduBase4Teachers/pull/8); merge needs the user's "да".
 
 ## Done recently
 - 2026-12-22 README demo GIFs (`docs/demo/demo-en.gif`, `demo-ru.gif`, about 27 s each) and the script that records them, `scripts/record-demo.mjs` (on `docs/readme-demo`).
