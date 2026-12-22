@@ -7,6 +7,10 @@
 
 A methodical online resource for school teachers, built for teachers in Kazakhstan. Teachers share lesson materials, find them through full-text search and filters, keep favorites, and discuss their practice on a forum. The interface is bilingual: English and Russian, switched with EN | RU in the header.
 
+![Demo: a teacher signs in, searches and filters materials, previews and saves one, uploads a new one, reacts in a forum thread and switches the interface to Russian](docs/demo/demo-en.gif)
+
+*Sign-in, search, preview, upload, forum and language switch in under 30 seconds (fictional demo data).*
+
 ![Materials catalogue](docs/screenshots/en/materials.png)
 
 ## Features
@@ -88,6 +92,7 @@ Use one of them per database. Then sign in as `aigerim.demo@example.com` with th
 | `npm test` | all tests: `test:server` (API) and `test:web` (UI) |
 | `npm run ci` | lint, build and tests, as in CI |
 | `npm run seed:demo` | fill a running local API with demo data (`-- --lang en` for English content) |
+| `node scripts/record-demo.mjs` | re-record the demo GIFs in `docs/demo/` (needs ffmpeg and Playwright installed outside the repo; see the script header) |
 
 ## Configuration
 

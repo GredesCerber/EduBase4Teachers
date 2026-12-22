@@ -234,9 +234,9 @@ export default function MyMaterials() {
                 multiple
                 onSelect={(files) => setForm((s) => ({ ...s, files: files || [], file: (files && files[0]) || null }))}
                 hint={t('account.file.mainHint')}
-                key={fileKey}
+                key={`main-${fileKey}`}
               />
-              <FileInput label={t('account.file.extra')} buttonText={t('account.file.pick')} accept=".doc,.docx,.ppt,.pptx,.pdf,.jpg,.jpeg,.png" multiple onSelect={(files) => setForm((s) => ({ ...s, extraFiles: files || [] }))} hint={t('account.file.extraHint')} key={extraKey} />
+              <FileInput label={t('account.file.extra')} buttonText={t('account.file.pick')} accept=".doc,.docx,.ppt,.pptx,.pdf,.jpg,.jpeg,.png" multiple onSelect={(files) => setForm((s) => ({ ...s, extraFiles: files || [] }))} hint={t('account.file.extraHint')} key={`extra-${extraKey}`} />
             </div>
             {/* Previews with ability to remove before submit */}
             <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
