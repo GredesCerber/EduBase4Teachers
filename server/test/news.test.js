@@ -27,7 +27,7 @@ const LIST_PAGE = `<!doctype html><html><body>
     <a title="Четвёртая">x</a><noscript><img src="/img/noscript.jpg"></noscript>
     <div class="news__desc">Описание<script>1</script></div><time>10:00</time><time>11:00</time>
   </div>
-  <div class="list-news__item"><a href="/ru/fifth">Пятая</a><img src="data:image/png;base64,AA" data-src="//static.inform.kz/e.jpg"></div>
+  <div class="list-news__item"><template><a href="/ru/hidden">Шаблон</a></template><a href="/ru/fifth">Пятая</a><img src="data:image/png;base64,AA" data-src="//static.inform.kz/e.jpg"></div>
   <div class="tagpageCard adfox"><a href="/ru/ad">Обычный текст</a></div>
 </body></html>`
 

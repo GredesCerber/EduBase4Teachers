@@ -5,7 +5,12 @@ import { adapter as treeAdapter } from 'parse5-htmlparser2-tree-adapter'
 import { compile } from 'css-select'
 import * as dom from 'domutils'
 
-export const parseHtml = (html) => parse(html, { treeAdapter })
+export function parseHtml(html) {
+  const page = parse(html, { treeAdapter })
+  // The content of <template> is not part of the page that people see
+  for (const template of dom.getElementsByTagName('template', page)) template.children = []
+  return page
+}
 
 // Descendants of `node` that match the selector, in document order. css-select only compiles the
 // selector: domutils walks the tree in linear time, css-select's own search does not.

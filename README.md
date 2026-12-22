@@ -39,7 +39,7 @@ The screenshots show fictional demo data from `npm run seed:demo -- --lang en`. 
 
 | Layer | Technologies |
 |---|---|
-| Frontend | React 19, TypeScript, Vite 5, Tailwind CSS v4, React Router 6, Axios |
+| Frontend | React 19, TypeScript, Vite 8, Tailwind CSS v4, React Router 7, Axios |
 | Backend | Node.js, Express 5, SQLite (`sqlite3`, FTS5), JWT (`jsonwebtoken`), bcrypt, Multer, parse5 + css-select |
 | Quality | ESLint 9 (typescript-eslint, react-hooks), `node:test` + Supertest (API), Vitest + Testing Library (UI), GitHub Actions on Ubuntu and Windows |
 
