@@ -34,7 +34,7 @@ Each step is its own branch and PR into `main`.
 - Screenshots need realistic but fake content (no real people's data).
 
 ## In progress
-- 2026-12-22 Dependabot alerts (39 open), branch `fix/dependabot-alerts`: fixed with npm `overrides` for `cheerio` and `sqlite3` plus Tailwind 4.3.5; `npm audit` 15 -> 0. The PR waits for the user's "да" to merge.
+- 2026-12-22 Dependabot alerts (39 open), [PR #11](https://github.com/GredesCerber/EduBase4Teachers/pull/11), branch `fix/dependabot-alerts`: fixed with npm `overrides` for `cheerio` and `sqlite3` plus Tailwind 4.3.5; `npm audit` 15 -> 0. The PR waits for the user's "да" to merge.
 
 ## Done recently
 - 2026-12-22 Dependency updates, [PR #9](https://github.com/GredesCerber/EduBase4Teachers/pull/9): Vite 8, Vitest 5, React plugin 6, React Router 7; `engines` becomes `>=22.12.0`. sqlite3 6 and React Router 8 are left out (reasons in the PR).
