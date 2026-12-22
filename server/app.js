@@ -111,33 +111,13 @@ app.use((req, res, next) => {
   next()
 })
 
-// Promote any existing users whose emails are in ADMIN_EMAILS/ADMIN_EMAIL at startup
-function syncAdminEmails() {
-  return new Promise((resolve) => {
-  try {
-    const adminList = String(process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || '')
-      .split(/[,;\s]+/)
-      .map((s) => s.trim().toLowerCase())
-      .filter(Boolean)
-    if (!adminList.length) return resolve()
-    const placeholders = adminList.map(() => '?').join(',')
-    db.run(`UPDATE users SET is_admin = 1 WHERE lower(email) IN (${placeholders})`, adminList, function (err) {
-      if (err) {
-        console.error('Failed to sync admin emails:', err)
-      } else if (typeof this?.changes === 'number' && this.changes > 0) {
-        console.log(`Synced admin emails: promoted ${this.changes} user(s) to admin`)
-      }
-      resolve()
-    })
-  } catch (e) {
-    console.error('Error during admin sync:', e)
-    resolve()
-  }
-  })
+// ADMIN_EMAILS used to grant admin rights. Addresses are not verified, so it no longer does.
+if (process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL) {
+  console.warn('[security] ADMIN_EMAILS is ignored: existing admins keep their rights, new ones are added with `npm run admin -- grant <email>`')
 }
 
-// Resolves once the schema exists and admin emails are synced; the entry point waits for it before listening
-export const ready = initDb().then(syncAdminEmails)
+// Resolves once the schema exists; the entry point waits for it before listening
+export const ready = initDb()
 
 function signToken(user) {
   return jwt.sign({ sub: user.id, email: user.email, name: user.name, is_admin: !!user.is_admin }, JWT_SECRET, { expiresIn: '7d' })
@@ -205,18 +185,6 @@ app.post('/api/auth/login', async (req, res) => {
   if (!user) return sendError(res, 401, 'invalid_credentials')
   const ok = await bcrypt.compare(password, user.password_hash)
   if (!ok) return sendError(res, 401, 'invalid_credentials')
-    // Auto-promote to admin if email is now in ADMIN_EMAILS
-    try {
-      const adminList = String(process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || '')
-        .split(/[,;\s]+/)
-        .map((s) => s.trim().toLowerCase())
-        .filter(Boolean)
-      const shouldBeAdmin = adminList.includes(String(user.email).toLowerCase())
-      if (shouldBeAdmin && !user.is_admin) {
-        await new Promise((resolve, reject) => db.run('UPDATE users SET is_admin = 1 WHERE id = ?', [user.id], function (err) { if (err) reject(err); else resolve() }))
-        user.is_admin = 1
-      }
-    } catch {}
     const token = signToken(user)
     return res.json({ token, user: { id: user.id, email: user.email, name: user.name, is_admin: !!user.is_admin } })
   } catch (e) {
@@ -229,18 +197,6 @@ app.get('/api/auth/me', authMiddleware, async (req, res) => {
   try {
     const user = await findUserById(req.user.sub)
     if (!user) return sendError(res, 404, 'not_found')
-    // Auto-promote here as well so existing sessions reflect admin without re-login
-    try {
-      const adminList = String(process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || '')
-        .split(/[,;\s]+/)
-        .map((s) => s.trim().toLowerCase())
-        .filter(Boolean)
-      const shouldBeAdmin = adminList.includes(String(user.email).toLowerCase())
-      if (shouldBeAdmin && !user.is_admin) {
-        await new Promise((resolve, reject) => db.run('UPDATE users SET is_admin = 1 WHERE id = ?', [user.id], function (err) { if (err) reject(err); else resolve() }))
-        user.is_admin = 1
-      }
-    } catch {}
     return res.json({ user })
   } catch (e) {
     console.error(e)

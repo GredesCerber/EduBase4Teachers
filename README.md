@@ -15,7 +15,7 @@ A methodical online resource for school teachers, built for teachers in Kazakhst
 
 ## Features
 
-- **Accounts:** registration and sign-in with JWT, profile and password change, admin role assigned by e-mail.
+- **Accounts:** registration and sign-in with JWT, profile and password change, admin role given on the server.
 - **Materials catalogue:** full-text search (SQLite FTS5, relevance ranking), filters by subject, grade and material type, sorting by date or popularity, pagination.
 - **Uploads:** several files per material (main and extra files), upload progress, download with the original file name, image and PDF preview.
 - **Favorites and counters:** server-side favorites, view and download counters.
@@ -88,6 +88,8 @@ Use one of them per database. Then sign in as `aigerim.demo@example.com` with th
 | `npm run dev:all` | API with auto-restart and the Vite dev server together |
 | `npm run dev:server` / `npm run dev` | API only / frontend only |
 | `npm run build` | type check and production build of the frontend (`dist/`) |
+| `npm run admin -- list` | show admins; `grant <email> --yes` / `revoke <email> --yes` change the rights of an existing account |
+| `npm run tunnel` | show the app through [ngrok](https://ngrok.com/): builds it and publishes the build with the API, never the dev server; needs a real `JWT_SECRET` |
 | `npm run lint` | ESLint for the frontend, server and scripts |
 | `npm test` | all tests: `test:server` (API) and `test:web` (UI) |
 | `npm run ci` | lint, build and tests, as in CI |
@@ -101,17 +103,30 @@ Server settings live in `server/.env` (template: `server/.env.example`):
 | Variable | Default | Purpose |
 |---|---|---|
 | `PORT` | `4000` | API port |
-| `JWT_SECRET` | development-only fallback | secret for signing tokens; **required** when `NODE_ENV=production` (the server refuses to start without it) |
+| `JWT_SECRET` | random, made by `npm install` | secret for signing tokens. A missing or placeholder value is replaced with a random one at each start (everyone signs in again); with `NODE_ENV=production` the server refuses to start |
 | `DB_PATH` | `server/auth.db` | SQLite file; `:memory:` for an in-memory database |
 | `UPLOADS_DIR` | `server/uploads` | where uploaded files are stored |
-| `ADMIN_EMAILS` | none | comma-separated e-mails that get the admin role |
 | `CORS_ORIGINS` | `http://localhost:5173`, `http://127.0.0.1:5173` | comma-separated origins allowed to call the API from a browser |
+
+To generate a secret: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+
+### Admin rights
+
+Register the account in the app, then give it the rights on the computer where the server runs:
+
+```bash
+npm run admin -- grant teacher@example.com        # shows the account, changes nothing
+npm run admin -- grant teacher@example.com --yes
+```
+
+E-mail addresses are not verified, so check that the account belongs to the right person. If the server is started with `DB_PATH`, set the same value for this command. `ADMIN_EMAILS` from earlier versions is ignored; accounts that are already admins stay admins.
 
 Frontend: `VITE_API_BASE_URL` in `.env` (default `/api`, served through the Vite proxy).
 
 ## Security
 
-- Passwords are hashed with bcrypt. Tokens are signed JWTs; admin rights are checked against the database on every privileged action.
+- The dev server listens on localhost only and does not serve the API folder, databases or environment files. To show the app to someone, use `npm run tunnel` or deploy the build.
+- Passwords are hashed with bcrypt. Tokens are signed JWTs; admin rights are given only by a command on the server and are checked against the database on every privileged action.
 - CORS allows only the configured origins.
 - Uploads are limited by MIME type and size. Files are served with `X-Content-Type-Options: nosniff`; anything other than images and PDF is sent as a download.
 

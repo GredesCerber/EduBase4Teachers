@@ -1,5 +1,11 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { fileURLToPath } from 'node:url'
+
+// Path of the API folder as a literal glob (the project path may contain glob characters)
+const serverDir = fileURLToPath(new URL('./server', import.meta.url))
+  .replaceAll('\\', '/')
+  .replace(/[$^*+?()[\]{}!@|]/g, '\\$&')
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -14,9 +20,23 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    host: true,
-    // Allow access via public tunnels (e.g., *.loca.lt / trycloudflare)
-    allowedHosts: true,
+    // Listens on localhost only. The dev server hands out project files, so never publish it: use `npm run tunnel`.
+    fs: {
+      // This list replaces Vite's default one, so the defaults are repeated here (checked in server/test/dev-server.test.js)
+      deny: [
+        '.env',
+        '.env.*',
+        '*.{crt,pem,key,p12,pfx,cer,der}',
+        '.npmrc',
+        '.yarnrc.yml',
+        '**/.git/**',
+        // The API code, its database and uploads (also through the npm workspace link)
+        `${serverDir}/**`,
+        '**/node_modules/edubase4teachers-server/**',
+        '*.{db,sqlite,sqlite3}',
+        '*.{db,sqlite,sqlite3}-*',
+      ],
+    },
     hmr: { overlay: true },
     // Improve stability on Windows/WSL/Network drives
     watch: { usePolling: false, interval: 150 },
@@ -34,5 +54,5 @@ export default defineConfig({
       },
     },
   },
-  preview: { port: 4173, host: true, allowedHosts: true },
+  preview: { port: 4173 },
 })

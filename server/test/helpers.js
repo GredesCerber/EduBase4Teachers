@@ -11,14 +11,15 @@ process.env.NODE_ENV = 'test'
 process.env.JWT_SECRET = 'test-secret'
 process.env.DB_PATH = ':memory:'
 process.env.UPLOADS_DIR = uploadsDir
-process.env.ADMIN_EMAILS = ADMIN_EMAIL
+// Must not grant anything; admin.test.js checks it
+process.env.ADMIN_EMAILS = `${ADMIN_EMAIL},second-admin@example.com`
 process.env.CORS_ORIGINS = 'https://app.example.com'
 
 const mod = await import('../app.js')
 await mod.ready
 
 export const app = mod.app
-export const { db } = await import('../db.js')
+export const { db, setUserAdmin } = await import('../db.js')
 
 export function cleanupUploads() {
   fs.rmSync(uploadsDir, { recursive: true, force: true })
@@ -41,9 +42,12 @@ export async function registerUser(overrides = {}) {
 }
 
 let adminPromise = null
-// The user whose email is listed in ADMIN_EMAILS (created once per test file)
+// A user promoted on the server side (created once per test file)
 export function getAdmin() {
-  adminPromise ||= registerUser({ email: ADMIN_EMAIL })
+  adminPromise ||= registerUser().then(async (admin) => {
+    await setUserAdmin(admin.user.id, true)
+    return admin
+  })
   return adminPromise
 }
 

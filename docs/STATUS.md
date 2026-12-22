@@ -37,6 +37,7 @@ Each step is its own branch and PR into `main`.
 - (nothing)
 
 ## Done recently
+- 2026-12-23 Security defaults (`fix/security-defaults`, PR waits for the user's "да"): the dev server is local and does not serve `server/` or databases; `npm run tunnel` publishes the build, not the dev server; placeholder JWT secrets are not accepted; admin rights come only from `npm run admin`.
 - 2026-12-22 Dependency updates, [PR #9](https://github.com/GredesCerber/EduBase4Teachers/pull/9): Vite 8, Vitest 5, React plugin 6, React Router 7; `engines` becomes `>=22.12.0`. sqlite3 6 and React Router 8 are left out (reasons in the PR).
 - 2026-12-22 Deferred defects fixed, each with a test (`fix/deferred-defects`): a failed extra upload on "My materials" no longer leaves the material unlisted or creates a duplicate on retry; "remove" updates the file picker; the progress bar clears after a failed save; the edit dialog shows save errors; a busy port is an error, not "listening"; favorite star, thread like and post reaction are safe against double requests; the e-mail is lowercased on profile update; a failed material create removes its uploaded files.
 - 2026-12-22 README demo GIFs (`docs/demo/demo-en.gif`, `demo-ru.gif`, about 27 s each) and the script that records them, `scripts/record-demo.mjs` ([PR #8](https://github.com/GredesCerber/EduBase4Teachers/pull/8)).
@@ -56,6 +57,8 @@ Each step is its own branch and PR into `main`.
 
 ## Next steps
 1. Small defects found while fixing the deferred ones, not fixed:
+   - `DB_PATH` in `server/.env` has no effect: `db.js` reads it before `app.js` loads the file (a `DB_PATH` set in the shell works);
+   - the API itself listens on all network interfaces;
    - after an e-mail change, "change password" answers 404 until the next sign-in (it looks the user up by the e-mail in the token);
    - registering an existing address with surrounding spaces answers 500 instead of 409;
    - `/api/materials/:id/files` and `/mains` leave uploaded files on disk when they reject a request, and can store only part of a batch;

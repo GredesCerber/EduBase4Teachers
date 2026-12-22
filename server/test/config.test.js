@@ -1,28 +1,54 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import { resolveJwtSecret, resolveCorsOrigins, corsOriginCheck } from '../config.js'
 
-test('JWT secret: used as given', () => {
-  assert.equal(resolveJwtSecret({ JWT_SECRET: 'abc', NODE_ENV: 'production' }), 'abc')
+const configUrl = new URL('../config.js', import.meta.url).href
+
+const REAL = 'f3b1c0d2a4958677f3b1c0d2a4958677'
+
+test('JWT secret: a real one is used as given', () => {
+  assert.equal(resolveJwtSecret({ JWT_SECRET: REAL, NODE_ENV: 'production' }), REAL)
+  assert.equal(resolveJwtSecret({ JWT_SECRET: REAL }), REAL)
 })
 
-test('JWT secret: production without a secret refuses to start', () => {
-  assert.throws(() => resolveJwtSecret({ NODE_ENV: 'production' }), /JWT_SECRET is not set/)
-  assert.throws(
-    () => resolveJwtSecret({ NODE_ENV: 'production', JWT_SECRET: '' }),
-    /JWT_SECRET is not set/
-  )
+test('JWT secret: production without a usable secret refuses to start', () => {
+  for (const JWT_SECRET of [undefined, '', '  ', 'dev-secret', 'change-me', 'Change_Me_In_Production', 'your-secret-key']) {
+    assert.throws(
+      () => resolveJwtSecret({ NODE_ENV: 'production', JWT_SECRET }),
+      /JWT_SECRET is not set/,
+      String(JWT_SECRET)
+    )
+  }
 })
 
-test('JWT secret: development falls back and warns only once', () => {
+test('JWT secret: elsewhere a random one is made for this process, with one warning', () => {
   const warnings = []
   const warn = (m) => warnings.push(m)
   const a = resolveJwtSecret({ NODE_ENV: 'development' }, warn)
-  const b = resolveJwtSecret({}, warn)
-  assert.equal(a, 'dev-secret')
-  assert.equal(b, 'dev-secret')
+  const b = resolveJwtSecret({ JWT_SECRET: 'dev-secret' }, warn)
+  assert.ok(a.length >= 32)
+  assert.equal(b, a)
   assert.equal(warnings.length, 1)
   assert.match(warnings[0], /JWT_SECRET/)
+
+  const run = () =>
+    execFileSync(process.execPath, ['--input-type=module', '-e', `import { resolveJwtSecret } from ${JSON.stringify(configUrl)}; console.log(resolveJwtSecret({}, () => {}))`], { encoding: 'utf8' })
+  assert.notEqual(run(), run())
+})
+
+test('JWT secret: the value from the example file counts as not set', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'edubase-config-'))
+  const example = path.join(dir, 'example')
+  fs.writeFileSync(example, 'PORT=4000\nJWT_SECRET="some value everybody can read"\n')
+  const env = { NODE_ENV: 'production', JWT_SECRET: 'some value everybody can read' }
+  assert.throws(() => resolveJwtSecret(env, () => {}, example), /JWT_SECRET is not set/)
+  assert.equal(resolveJwtSecret({ ...env, JWT_SECRET: REAL }, () => {}, example), REAL)
+  assert.equal(resolveJwtSecret({ ...env, JWT_SECRET: REAL }, () => {}, path.join(dir, 'missing')), REAL)
+  fs.rmSync(dir, { recursive: true, force: true })
 })
 
 test('CORS origins: env list wins, trailing slashes and spaces are ignored', () => {

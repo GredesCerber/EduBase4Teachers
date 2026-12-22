@@ -72,9 +72,12 @@ test('auth responses are not cacheable', async () => {
   assert.match(me.headers['cache-control'], /no-store/)
 })
 
-test('an email listed in ADMIN_EMAILS becomes admin on register', async () => {
+test('an account promoted on the server is an admin at the next sign-in', async () => {
   const admin = await getAdmin()
-  assert.equal(admin.user.is_admin, true)
+  const res = await request(app)
+    .post('/api/auth/login')
+    .send({ email: admin.user.email, password: admin.password })
+  assert.equal(res.body.user.is_admin, true)
 })
 
 test('profile update and change-password', async () => {
