@@ -34,9 +34,11 @@ Each step is its own branch and PR into `main`.
 - Screenshots need realistic but fake content (no real people's data).
 
 ## In progress
-- 2026-12-23 `fix/security-defaults` is paused (the laptop is needed elsewhere), no PR yet. Next step: get a fresh-context review of the diff, check `npm run tunnel` with a fake ngrok, then push, open the PR and wait for CI (lint, build and the full test suites have not run on this branch).
+- 2026-12-23 Security defaults, branch `fix/security-defaults`: the PR waits for the user's "да" to merge.
+- 2026-12-23 `domutils` alerts (5), branch `fix/domutils-alerts`: an override to 4.1 alone breaks cheerio-select 2.1.0, so the news parser moves off cheerio.
 
 ## Done recently
+- 2026-12-22 Dependabot alerts (39), [PR #11](https://github.com/GredesCerber/EduBase4Teachers/pull/11): npm `overrides` for `cheerio` and `sqlite3`, Tailwind 4.3.5; `npm audit` 15 -> 0.
 - 2026-12-23 Security defaults (`fix/security-defaults`, not merged): the dev server is local and does not serve `server/` or databases; `npm run tunnel` publishes the build, not the dev server; placeholder JWT secrets are not accepted; admin rights come only from `npm run admin`.
 - 2026-12-22 Dependency updates, [PR #9](https://github.com/GredesCerber/EduBase4Teachers/pull/9): Vite 8, Vitest 5, React plugin 6, React Router 7; `engines` becomes `>=22.12.0`. sqlite3 6 and React Router 8 are left out (reasons in the PR).
 - 2026-12-22 Deferred defects fixed, each with a test (`fix/deferred-defects`): a failed extra upload on "My materials" no longer leaves the material unlisted or creates a duplicate on retry; "remove" updates the file picker; the progress bar clears after a failed save; the edit dialog shows save errors; a busy port is an error, not "listening"; favorite star, thread like and post reaction are safe against double requests; the e-mail is lowercased on profile update; a failed material create removes its uploaded files.
@@ -54,6 +56,7 @@ Each step is its own branch and PR into `main`.
 - 2026-12-19 - Do not work around inform.kz bot protection; show "source unavailable" - scraping against the site's will is not something to show in a portfolio.
 - 2026-12-19 - License: MIT - user's decision.
 - 2026-12-19 - Portfolio-level "done" as listed in Goal - user's decision.
+- 2026-12-22 - Security fixes for `cheerio` 1.2.0 and `sqlite3` 5.1.7 go through `overrides` in package.json: cheerio has no release with parse5 8 yet (its main branch already uses it), and sqlite3 6.0.1 needs GLIBC 2.38 and still pulls tar 7. `node-gyp` is 13.2 because older ones crash with tar 8 ("extract needs input or file"); it is an optional dependency, used only where sqlite3 has no prebuilt binary, and it needs Node >= 22.22.2.
 
 ## Next steps
 1. Small defects found while fixing the deferred ones, not fixed:
@@ -64,12 +67,14 @@ Each step is its own branch and PR into `main`.
    - `/api/materials/:id/files` and `/mains` leave uploaded files on disk when they reject a request, and can store only part of a batch;
    - the forum file picker still lists the files after a post is sent;
    - the `.env` that `postinstall` creates makes the client call `http://localhost:4000` directly, not the Vite proxy, so `npm run preview` is blocked by CORS.
-2. Later (each needs the user's go-ahead): demo deploy (needs the user's "да"), replacing `sqlite3` (deprecated; `node:sqlite` is the candidate), `cheerio` update, the remaining deferred items in the Plan, a different news source.
+2. Later (each needs the user's go-ahead): demo deploy (needs the user's "да"), replacing `sqlite3` (unmaintained; `node:sqlite` is the candidate), the remaining deferred items in the Plan, a different news source.
 
 ## Open questions
 - (none)
 
 ## Gotchas
+- `overrides`: npm does not re-resolve packages that are already locked. After editing them run `npm update --package-lock-only <package names>` and check with `npm ls`. When cheerio releases a version on parse5 8, drop its block.
+- The busy-port test (`server/test/listen.test.js`) gives the child server 20 s to start; it fails with an empty stderr when the CPU is fully loaded. Rerun it alone.
 - Demo GIFs: with ports 4000 and 5173 free and ffmpeg on PATH, run `node scripts/record-demo.mjs --playwright <work folder>\pw` (work folder: see AGENTS.md; Playwright 1.64.0 there matches the installed Chromium 1248). It makes its own temporary database per language. Then check the frames by eye: the script clicks interface labels, so update its `TEXT` table when those change.
 - `sqlite3` 6.0.1's Linux prebuild needs GLIBC 2.38 (Debian 12 and Ubuntu 22.04 are older); 5.1.7 needs 2.4.
 - In Git Bash, `VITE_API_BASE_URL=/api npm run build` turns `/api` into a Windows path; set `MSYS_NO_PATHCONV=1`.
