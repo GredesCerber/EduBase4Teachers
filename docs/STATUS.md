@@ -24,7 +24,7 @@ Each step is its own branch and PR into `main`.
 4. **Frontend fixes, cleanup, frontend tests.** Error handling on Materials and Forum (catch + message, ignore stale responses); axios 401 interceptor that logs out; AuthContext fixes; Settings updates the user in context; remove dead code (`src/utils/storage.ts`, `AccountLatest.tsx`, `Contacts.tsx`, unused API helpers, empty `tailwind.config.js`, scaffold `.github/copilot-instructions.md`, broken VS Code tasks); stub pages marked "coming soon"; make `npm run lint` really lint (drop `--ext`) and fix what it finds. A few Vitest + Testing Library tests (auth flow, materials list states) added to CI.
 5. **README and GitHub presentation.** Demo seed script with clearly fake data (materials, forum, cached news) for screenshots; 4-5 screenshots in `docs/screenshots/`; `README.md` (EN) and `README.ru.md` (RU) with the language switch, features, stack, architecture sketch, Windows quick start, scripts, env vars, API overview, tests; a LICENSE file (MIT); description and topics with `gh repo edit`.
 
-**Deferred (not obvious bugs, or need the deploy):** relative `file_url` instead of host-based absolute URLs (a data change, goes with a deploy), race-safe favorite/like toggles, lowercase email on profile update, cleanup of uploaded files when material creation fails, rate limiting.
+**Deferred (not obvious bugs, or need the deploy):** relative `file_url` instead of host-based absolute URLs (a data change, goes with a deploy), rate limiting. The other three items of this list were fixed on 2026-12-22.
 
 **Risks**
 - Native `sqlite3` on new Node/npm versions (the clean-machine goal depends on it).
@@ -34,15 +34,14 @@ Each step is its own branch and PR into `main`.
 - Screenshots need realistic but fake content (no real people's data).
 
 ## In progress
-- (nothing)
+- Dependency updates, draft [PR #9](https://github.com/GredesCerber/EduBase4Teachers/pull/9) (`chore/deps-major`), open and waiting for the user's decision: Vite 8, Vitest 5, React plugin 6, React Router 7; `engines` becomes `>=22.12.0`. sqlite3 6 and React Router 8 are left out (reasons in the PR).
 
 ## Done recently
+- 2026-12-22 Deferred defects fixed, each with a test (`fix/deferred-defects`): a failed extra upload on "My materials" no longer leaves the material unlisted or creates a duplicate on retry; "remove" updates the file picker; the progress bar clears after a failed save; the edit dialog shows save errors; a busy port is an error, not "listening"; favorite star, thread like and post reaction are safe against double requests; the e-mail is lowercased on profile update; a failed material create removes its uploaded files.
 - 2026-12-22 README demo GIFs (`docs/demo/demo-en.gif`, `demo-ru.gif`, about 27 s each) and the script that records them, `scripts/record-demo.mjs` ([PR #8](https://github.com/GredesCerber/EduBase4Teachers/pull/8)).
 - 2026-12-22 Fixed: after saving a material the file pickers on "My materials" appeared twice (both `FileInput`s had the same React key). Found while recording the demo; covered by `src/pages/MyMaterials.test.tsx` (same PR).
 - 2026-12-21 Bilingual UI (EN/RU): [PR #6](https://github.com/GredesCerber/EduBase4Teachers/pull/6) merged into `main` after the user's "да" (CI green on ubuntu/Node 22 and windows/Node 26). Contents: EN | RU switch in the header; all UI text in `src/i18n/dict/*`; API errors return codes translated on the client; subjects/types in `shared/catalog.json` (server whitelist + EN labels); `seed:demo -- --lang en`; screenshots in `docs/screenshots/en|ru/`.
 - Earlier: the portfolio plan is complete. On 2026-12-19 [PR #1](https://github.com/GredesCerber/EduBase4Teachers/pull/1), [PR #3](https://github.com/GredesCerber/EduBase4Teachers/pull/3) and [PR #4](https://github.com/GredesCerber/EduBase4Teachers/pull/4) were merged into `main` in that order (regular merges); [PR #2](https://github.com/GredesCerber/EduBase4Teachers/pull/2) was closed because its commits came in through #4. CI on `main` after the last merge: green on ubuntu/Node 22 and windows/Node 26. Repo description and topics are set.
-
-## Done recently
 - 2026-12-19 Audit: fresh clones with Node 22 (OK) and Node 26 (server crashed: npm 12 blocked the `sqlite3` install script). Fixed with `allowScripts` in package.json; both verified on fresh clones.
 - 2026-12-19 Server split into `server/app.js` + `server/index.js`; 40 API tests; security fixes; FTS search bug fixed (`no such column: f`).
 - 2026-12-19 Frontend error handling, 401 logout, dead code removed, real lint, 13 UI tests.
@@ -55,13 +54,22 @@ Each step is its own branch and PR into `main`.
 - 2026-12-19 - Portfolio-level "done" as listed in Goal - user's decision.
 
 ## Next steps
-1. Later (not in this plan, each needs the user's go-ahead): demo deploy (needs the user's "да"), major upgrades that clear the remaining `npm audit` advisories (sqlite3 6, Vite 6+, react-router 7, cheerio), deferred items listed in the Plan, a different news source.
+1. Decide on draft [PR #9](https://github.com/GredesCerber/EduBase4Teachers/pull/9) (dependency updates).
+2. Small defects found while fixing the deferred ones, not fixed:
+   - after an e-mail change, "change password" answers 404 until the next sign-in (it looks the user up by the e-mail in the token);
+   - registering an existing address with surrounding spaces answers 500 instead of 409;
+   - `/api/materials/:id/files` and `/mains` leave uploaded files on disk when they reject a request, and can store only part of a batch;
+   - the forum file picker still lists the files after a post is sent;
+   - the `.env` that `postinstall` creates makes the client call `http://localhost:4000` directly, not the Vite proxy, so `npm run preview` is blocked by CORS.
+3. Later (each needs the user's go-ahead): demo deploy (needs the user's "да"), replacing `sqlite3` (deprecated; `node:sqlite` is the candidate), `cheerio` update, the remaining deferred items in the Plan, a different news source.
 
 ## Open questions
 - (none)
 
 ## Gotchas
 - Demo GIFs: with ports 4000 and 5173 free and ffmpeg on PATH, run `node scripts/record-demo.mjs --playwright <work folder>\pw` (work folder: see AGENTS.md; Playwright 1.64.0 there matches the installed Chromium 1248). It makes its own temporary database per language. Then check the frames by eye: the script clicks interface labels, so update its `TEXT` table when those change.
+- `sqlite3` 6.0.1's Linux prebuild needs GLIBC 2.38 (Debian 12 and Ubuntu 22.04 are older); 5.1.7 needs 2.4.
+- In Git Bash, `VITE_API_BASE_URL=/api npm run build` turns `/api` into a Windows path; set `MSYS_NO_PATHCONV=1`.
 - npm 12 (Node 26) runs dependency install scripts only for packages listed in `allowScripts` in package.json. A new native dependency must be added there.
 - `postinstall` creates `.env` files from the examples; never read or commit them.
 - Screenshots: `C:\dev\work\EduBase4Teachers\shoot-i18n.mjs <repo> <workDir>` (not in the repo) with Vite running on 5173 and port 4000 free: for each language it starts the API on a fresh DB, runs `seed:demo --lang <lang>`, and saves 5 PNGs at 1366x860 to `docs/screenshots/<lang>/`.

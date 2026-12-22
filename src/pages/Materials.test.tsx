@@ -7,7 +7,7 @@ import { renderWithProviders } from '@/test/render'
 
 vi.mock('@/api/axios', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/api/axios')>()
-  return { ...actual, getMaterials: vi.fn(), getFavoriteMaterials: vi.fn().mockResolvedValue({ materials: [] }) }
+  return { ...actual, getMaterials: vi.fn(), addFavorite: vi.fn(), getFavoriteMaterials: vi.fn().mockResolvedValue({ materials: [] }) }
 })
 
 const getMaterials = vi.mocked(apiModule.getMaterials)
@@ -99,5 +99,23 @@ describe('Materials page', () => {
     await screen.findByText('No materials uploaded yet')
     const option = screen.getByRole('option', { name: 'Mathematics' }) as HTMLOptionElement
     expect(option.value).toBe('Математика')
+  })
+
+  it('sends one favorite request when the star is clicked again before the reply', async () => {
+    localStorage.setItem('token', 'test-token')
+    vi.spyOn(apiModule.api, 'get').mockResolvedValue({ data: { user: { id: 2, email: 'a@b.c', name: 'Reader' } } })
+    let reply!: (v: { ok: boolean }) => void
+    const add = vi.mocked(apiModule.addFavorite).mockImplementation(() => new Promise((r) => { reply = r }))
+    getMaterials.mockResolvedValue({ materials: [row(1, 'Fractions')] })
+    renderPage('en')
+    const user = userEvent.setup()
+    const star = await screen.findByTitle('Save')
+
+    await user.click(star)
+    await user.click(star)
+    expect(add).toHaveBeenCalledTimes(1)
+
+    reply({ ok: true })
+    await waitFor(() => expect(star).toHaveAttribute('aria-pressed', 'true'))
   })
 })

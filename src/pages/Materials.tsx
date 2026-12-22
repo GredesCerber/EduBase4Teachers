@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { SavedMaterial } from '@/types/material'
 import { useAuth } from '@/auth/AuthContext'
 import { SUBJECTS_KZ as SUBJECTS, GRADES_KZ as GRADES } from '@/constants/subjects'
@@ -104,6 +104,7 @@ export default function Materials() {
     })()
   }, [userId])
 
+  const pendingStars = useRef(new Set<number>())
   const isSaved = (id: number | string) => saved.some((s) => s.id === Number(id))
   // toggleSaved handled inline in StarButton onClick with server sync
 
@@ -288,6 +289,9 @@ export default function Materials() {
                     const mine = user && m.authorId === user.id
                     if (mine) return
                     if (!user) return
+                    // A second click before the reply would send the same request twice
+                    if (pendingStars.current.has(idNum)) return
+                    pendingStars.current.add(idNum)
                     try {
                       if (isSaved(idNum)) {
                         await apiRemoveFavorite(idNum)
@@ -299,6 +303,8 @@ export default function Materials() {
                       }
                     } catch {
                       // ignore
+                    } finally {
+                      pendingStars.current.delete(idNum)
                     }
                   }}
                   disabled={!user || (user ? m.authorId === user.id : false)}

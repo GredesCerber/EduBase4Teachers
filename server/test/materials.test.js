@@ -10,6 +10,7 @@ import {
   getAdmin,
   createMaterial,
   cleanupUploads,
+  db,
 } from './helpers.js'
 
 after(cleanupUploads)
@@ -279,4 +280,51 @@ test('attachments: upload, list, download and delete', async () => {
   const del = await request(app).delete(`/api/files/${fileId}`).set('Authorization', owner.auth)
   assert.equal(del.status, 200)
   assert.equal((await request(app).get(`/api/files/${fileId}/download`)).status, 404)
+})
+
+test('a failed create leaves no uploaded files behind', async () => {
+  const u = await registerUser()
+  const before = fs.readdirSync(uploadsDir).sort()
+
+  const missingTitle = await createMaterial(u, { title: '' })
+  assert.equal(missingTitle.status, 400)
+  assert.deepEqual(fs.readdirSync(uploadsDir).sort(), before)
+
+  const run = (sql) =>
+    new Promise((resolve, reject) => db.run(sql, (err) => (err ? reject(err) : resolve())))
+  await run(
+    `CREATE TEMP TRIGGER fail_insert BEFORE INSERT ON materials BEGIN SELECT RAISE(ABORT, 'forced'); END`
+  )
+  try {
+    const dbError = await createMaterial(u)
+    assert.equal(dbError.status, 500)
+    assert.deepEqual(fs.readdirSync(uploadsDir).sort(), before)
+  } finally {
+    await run('DROP TRIGGER fail_insert')
+  }
+})
+
+test('an extra main file that cannot be recorded is removed from disk', async () => {
+  const u = await registerUser()
+  const before = fs.readdirSync(uploadsDir).length
+  const run = (sql) =>
+    new Promise((resolve, reject) => db.run(sql, (err) => (err ? reject(err) : resolve())))
+  await run(
+    `CREATE TEMP TRIGGER fail_file BEFORE INSERT ON material_files BEGIN SELECT RAISE(ABORT, 'forced'); END`
+  )
+  try {
+    const res = await request(app)
+      .post('/api/materials')
+      .set('Authorization', u.auth)
+      .field('title', 'Two mains')
+      .field('subject', 'Математика')
+      .field('grade', '5')
+      .field('type', 'Конспект')
+      .attach('file', Buffer.from('%PDF one'), { filename: 'one.pdf', contentType: 'application/pdf' })
+      .attach('file', Buffer.from('%PDF two'), { filename: 'two.pdf', contentType: 'application/pdf' })
+    assert.equal(res.status, 201)
+    assert.equal(fs.readdirSync(uploadsDir).length, before + 1)
+  } finally {
+    await run('DROP TRIGGER fail_file')
+  }
 })
