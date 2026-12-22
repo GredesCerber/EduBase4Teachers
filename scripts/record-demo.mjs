@@ -233,13 +233,9 @@ async function scenario(page, t, uploadFile, skip) {
   await sleep(700)
   const created = page.locator('li.p-4').filter({ hasText: t.own.title })
   await click(page.locator('main form button.btn').last(), 0)
-  // Cut the upload and jump straight to the new entry in the list below the form
-  await skip(async () => {
-    await created.waitFor()
-    await created.evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 150 }))
-    await sleep(200)
-  })
-  await sleep(1500)
+  await skip(() => created.waitFor()) // cut the upload
+  await reveal(created, 150)
+  await sleep(900)
 
   // Forum: open a thread and react
   await hover(nav.getByRole('link', { name: t.experience, exact: true }))

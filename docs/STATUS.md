@@ -38,6 +38,7 @@ Each step is its own branch and PR into `main`.
 
 ## Done recently
 - 2026-12-22 README demo GIFs (`docs/demo/demo-en.gif`, `demo-ru.gif`, about 27 s each) and the script that records them, `scripts/record-demo.mjs` (on `docs/readme-demo`).
+- 2026-12-22 Fixed: after saving a material the file pickers on "My materials" appeared twice (both `FileInput`s had the same React key). Found while recording the demo; covered by `src/pages/MyMaterials.test.tsx` (same branch).
 - 2026-12-21 Bilingual UI (EN/RU): [PR #6](https://github.com/GredesCerber/EduBase4Teachers/pull/6) merged into `main` after the user's "да" (CI green on ubuntu/Node 22 and windows/Node 26). Contents: EN | RU switch in the header; all UI text in `src/i18n/dict/*`; API errors return codes translated on the client; subjects/types in `shared/catalog.json` (server whitelist + EN labels); `seed:demo -- --lang en`; screenshots in `docs/screenshots/en|ru/`.
 - Earlier: the portfolio plan is complete. On 2026-12-19 [PR #1](https://github.com/GredesCerber/EduBase4Teachers/pull/1), [PR #3](https://github.com/GredesCerber/EduBase4Teachers/pull/3) and [PR #4](https://github.com/GredesCerber/EduBase4Teachers/pull/4) were merged into `main` in that order (regular merges); [PR #2](https://github.com/GredesCerber/EduBase4Teachers/pull/2) was closed because its commits came in through #4. CI on `main` after the last merge: green on ubuntu/Node 22 and windows/Node 26. Repo description and topics are set.
 
@@ -61,7 +62,6 @@ Each step is its own branch and PR into `main`.
 
 ## Gotchas
 - Demo GIFs: with ports 4000 and 5173 free and ffmpeg on PATH, run `node scripts/record-demo.mjs --playwright <work folder>\pw` (work folder: see AGENTS.md; Playwright 1.64.0 there matches the installed Chromium 1248). It makes its own temporary database per language. Then check the frames by eye: the script clicks interface labels, so update its `TEXT` table when those change.
-- Known bug (found while recording, not fixed): in `src/pages/MyMaterials.tsx` the two sibling `FileInput`s use `key={fileKey}` and `key={extraKey}`, which are always equal. React warns about duplicate keys and after saving a material the file pickers are shown twice. The recording scrolls past them.
 - npm 12 (Node 26) runs dependency install scripts only for packages listed in `allowScripts` in package.json. A new native dependency must be added there.
 - `postinstall` creates `.env` files from the examples; never read or commit them.
 - Screenshots: `C:\dev\work\EduBase4Teachers\shoot-i18n.mjs <repo> <workDir>` (not in the repo) with Vite running on 5173 and port 4000 free: for each language it starts the API on a fresh DB, runs `seed:demo --lang <lang>`, and saves 5 PNGs at 1366x860 to `docs/screenshots/<lang>/`.
