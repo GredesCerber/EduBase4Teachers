@@ -5,6 +5,9 @@ import { app, registerUser, cleanupUploads } from './helpers.js'
 
 after(cleanupUploads)
 
+const { toggleThreadLike, countThreadLikes, toggleForumReaction, listForumReactionsByPostIds } =
+  await import('../db.js')
+
 async function newThread(user, title = 'How to teach fractions?') {
   const res = await request(app)
     .post('/api/forum/threads')
@@ -169,4 +172,35 @@ test('post reactions: like/dislike are exclusive, emoji counts, toggling removes
 
   const off = await react({ type: 'emoji', emoji: '🎉' })
   assert.deepEqual(off.body.reactions.emojis, {})
+})
+
+test('two simultaneous thread like toggles behave like two clicks in a row', async () => {
+  const a = await registerUser()
+  const th = await newThread(a)
+  const args = { thread_id: th.id, user_id: a.user.id }
+
+  await Promise.all([toggleThreadLike(args), toggleThreadLike(args)])
+  assert.equal(await countThreadLikes(th.id), 0)
+
+  await Promise.all([toggleThreadLike(args), toggleThreadLike(args), toggleThreadLike(args)])
+  assert.equal(await countThreadLikes(th.id), 1)
+})
+
+test('simultaneous post reaction toggles never duplicate a reaction', async () => {
+  const a = await registerUser()
+  const th = await newThread(a)
+  const postId = (
+    await request(app)
+      .post(`/api/forum/threads/${th.id}/posts`)
+      .set('Authorization', a.auth)
+      .send({ content: 'React twice' })
+  ).body.postId
+  const toggle = (type) => toggleForumReaction({ post_id: postId, user_id: a.user.id, type })
+  const mine = async () => (await listForumReactionsByPostIds([postId])).map((r) => r.type)
+
+  await Promise.all([toggle('like'), toggle('like')])
+  assert.deepEqual(await mine(), [])
+
+  await Promise.all([toggle('like'), toggle('dislike')])
+  assert.deepEqual(await mine(), ['dislike'])
 })
