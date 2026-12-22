@@ -56,7 +56,8 @@ Each step is its own branch and PR into `main`.
 - 2026-12-19 - Do not work around inform.kz bot protection; show "source unavailable" - scraping against the site's will is not something to show in a portfolio.
 - 2026-12-19 - License: MIT - user's decision.
 - 2026-12-19 - Portfolio-level "done" as listed in Goal - user's decision.
-- 2026-12-22 - Security fixes for `cheerio` 1.2.0 and `sqlite3` 5.1.7 go through `overrides` in package.json: cheerio has no release with parse5 8 yet (its main branch already uses it), and sqlite3 6.0.1 needs GLIBC 2.38 and still pulls tar 7. `node-gyp` is 13.2 because older ones crash with tar 8 ("extract needs input or file"); it is an optional dependency, used only where sqlite3 has no prebuilt binary, and it needs Node >= 22.22.2.
+- 2026-12-23 - The news parser uses parse5, css-select and domutils directly (`server/html.js`) instead of cheerio: cheerio-select 2.1.0 does not work with the fixed domutils 4.1, and no compatible release exists yet.
+- 2026-12-22 - Security fixes for `sqlite3` 5.1.7 go through `overrides` in package.json: sqlite3 6.0.1 needs GLIBC 2.38 and still pulls tar 7. `node-gyp` is 13.2 because older ones crash with tar 8 ("extract needs input or file"); it is an optional dependency, used only where sqlite3 has no prebuilt binary, and it needs Node >= 22.22.2.
 
 ## Next steps
 1. Small defects found while fixing the deferred ones, not fixed:
@@ -73,7 +74,7 @@ Each step is its own branch and PR into `main`.
 - (none)
 
 ## Gotchas
-- `overrides`: npm does not re-resolve packages that are already locked. After editing them run `npm update --package-lock-only <package names>` and check with `npm ls`. When cheerio releases a version on parse5 8, drop its block.
+- `overrides`: npm does not re-resolve packages that are already locked. After editing them run `npm update --package-lock-only <package names>` and check with `npm ls`.
 - The busy-port test (`server/test/listen.test.js`) gives the child server 20 s to start; it fails with an empty stderr when the CPU is fully loaded. Rerun it alone.
 - Demo GIFs: with ports 4000 and 5173 free and ffmpeg on PATH, run `node scripts/record-demo.mjs --playwright <work folder>\pw` (work folder: see AGENTS.md; Playwright 1.64.0 there matches the installed Chromium 1248). It makes its own temporary database per language. Then check the frames by eye: the script clicks interface labels, so update its `TEXT` table when those change.
 - `sqlite3` 6.0.1's Linux prebuild needs GLIBC 2.38 (Debian 12 and Ubuntu 22.04 are older); 5.1.7 needs 2.4.
