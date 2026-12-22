@@ -34,9 +34,10 @@ Each step is its own branch and PR into `main`.
 - Screenshots need realistic but fake content (no real people's data).
 
 ## In progress
-- Dependency updates, draft [PR #9](https://github.com/GredesCerber/EduBase4Teachers/pull/9) (`chore/deps-major`), open and waiting for the user's decision: Vite 8, Vitest 5, React plugin 6, React Router 7; `engines` becomes `>=22.12.0`. sqlite3 6 and React Router 8 are left out (reasons in the PR).
+- (nothing)
 
 ## Done recently
+- 2026-12-22 Dependency updates, [PR #9](https://github.com/GredesCerber/EduBase4Teachers/pull/9): Vite 8, Vitest 5, React plugin 6, React Router 7; `engines` becomes `>=22.12.0`. sqlite3 6 and React Router 8 are left out (reasons in the PR).
 - 2026-12-22 Deferred defects fixed, each with a test (`fix/deferred-defects`): a failed extra upload on "My materials" no longer leaves the material unlisted or creates a duplicate on retry; "remove" updates the file picker; the progress bar clears after a failed save; the edit dialog shows save errors; a busy port is an error, not "listening"; favorite star, thread like and post reaction are safe against double requests; the e-mail is lowercased on profile update; a failed material create removes its uploaded files.
 - 2026-12-22 README demo GIFs (`docs/demo/demo-en.gif`, `demo-ru.gif`, about 27 s each) and the script that records them, `scripts/record-demo.mjs` ([PR #8](https://github.com/GredesCerber/EduBase4Teachers/pull/8)).
 - 2026-12-22 Fixed: after saving a material the file pickers on "My materials" appeared twice (both `FileInput`s had the same React key). Found while recording the demo; covered by `src/pages/MyMaterials.test.tsx` (same PR).
@@ -54,14 +55,13 @@ Each step is its own branch and PR into `main`.
 - 2026-12-19 - Portfolio-level "done" as listed in Goal - user's decision.
 
 ## Next steps
-1. Decide on draft [PR #9](https://github.com/GredesCerber/EduBase4Teachers/pull/9) (dependency updates).
-2. Small defects found while fixing the deferred ones, not fixed:
+1. Small defects found while fixing the deferred ones, not fixed:
    - after an e-mail change, "change password" answers 404 until the next sign-in (it looks the user up by the e-mail in the token);
    - registering an existing address with surrounding spaces answers 500 instead of 409;
    - `/api/materials/:id/files` and `/mains` leave uploaded files on disk when they reject a request, and can store only part of a batch;
    - the forum file picker still lists the files after a post is sent;
    - the `.env` that `postinstall` creates makes the client call `http://localhost:4000` directly, not the Vite proxy, so `npm run preview` is blocked by CORS.
-3. Later (each needs the user's go-ahead): demo deploy (needs the user's "да"), replacing `sqlite3` (deprecated; `node:sqlite` is the candidate), `cheerio` update, the remaining deferred items in the Plan, a different news source.
+2. Later (each needs the user's go-ahead): demo deploy (needs the user's "да"), replacing `sqlite3` (deprecated; `node:sqlite` is the candidate), `cheerio` update, the remaining deferred items in the Plan, a different news source.
 
 ## Open questions
 - (none)
