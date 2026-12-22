@@ -1,33 +1,9 @@
 import sqlite3 from 'sqlite3'
 import path from 'node:path'
 import fs from 'node:fs'
-import os from 'node:os'
-import { fileURLToPath } from 'node:url'
+import { resolveDbPath } from './config.js'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = path.dirname(__filename)
-
-function expandPath(p) {
-  if (!p) return ''
-  // SQLite's in-memory database (used by tests) is not a file path
-  if (p === ':memory:') return p
-  let out = String(p)
-  // Expand Windows %VAR%
-  out = out.replace(/%([^%]+)%/g, (_m, v) => process.env[String(v)] || _m)
-  // Expand POSIX ${VAR}
-  out = out.replace(/\${([^}]+)}/g, (_m, v) => process.env[String(v)] || _m)
-  // Expand ~
-  if (out.startsWith('~')) {
-    out = path.join(os.homedir(), out.slice(1))
-  }
-  if (!path.isAbsolute(out)) {
-    out = path.resolve(__dirname, out)
-  }
-  return out
-}
-
-const envDbPath = process.env.DB_PATH ? expandPath(process.env.DB_PATH) : null
-const dbPath = envDbPath || path.join(__dirname, 'auth.db')
+const dbPath = resolveDbPath()
 if (dbPath !== ':memory:') {
   try {
     fs.mkdirSync(path.dirname(dbPath), { recursive: true })
@@ -215,21 +191,24 @@ export function createUser({ email, name, password_hash }) {
   return new Promise((resolve, reject) => {
     const created_at = new Date().toISOString()
     const normalizedEmail = String(email).trim().toLowerCase()
-    // Determine admin by env var ADMIN_EMAILS (comma/semicolon/space separated)
-    const adminList = String(process.env.ADMIN_EMAILS || process.env.ADMIN_EMAIL || '')
-      .split(/[,;\s]+/)
-      .map((s) => s.trim().toLowerCase())
-      .filter(Boolean)
-    const is_admin = adminList.includes(normalizedEmail) ? 1 : 0
     db.run(
-      'INSERT INTO users (email, name, is_admin, password_hash, created_at) VALUES (?, ?, ?, ?, ?)',
-      [normalizedEmail, String(name), is_admin, password_hash, created_at],
+      'INSERT INTO users (email, name, is_admin, password_hash, created_at) VALUES (?, ?, 0, ?, ?)',
+      [normalizedEmail, String(name), password_hash, created_at],
       function (err) {
         if (err) reject(err)
-        else resolve({ id: this.lastID, email: normalizedEmail, name: String(name), is_admin, password_hash, created_at })
+        else resolve({ id: this.lastID, email: normalizedEmail, name: String(name), is_admin: 0, password_hash, created_at })
       }
     )
   })
+}
+
+// Admin rights: changed only by server/admin.js, never by a request
+export function setUserAdmin(id, isAdmin) {
+  return run('UPDATE users SET is_admin = ? WHERE id = ?', [isAdmin ? 1 : 0, id])
+}
+
+export function listAdmins() {
+  return all('SELECT id, email, name, created_at FROM users WHERE is_admin = 1 ORDER BY id')
 }
 
 export function findUserById(id) {

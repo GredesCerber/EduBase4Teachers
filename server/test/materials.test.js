@@ -126,7 +126,7 @@ test('update: owner can, another user cannot; bad and unknown ids', async () => 
   assert.equal(badId.status, 400)
 })
 
-test('admin from ADMIN_EMAILS can edit and delete any material', async () => {
+test('an admin can edit and delete any material', async () => {
   const owner = await registerUser()
   const admin = await getAdmin()
   const m = (await createMaterial(owner)).body.material

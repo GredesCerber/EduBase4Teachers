@@ -4,7 +4,7 @@ import path from 'node:path'
 import jwt from 'jsonwebtoken'
 import axios from 'axios'
 import request from 'supertest'
-import { app, db, registerUser, createMaterial, cleanupUploads } from './helpers.js'
+import { app, db, registerUser, createMaterial, cleanupUploads, TEST_JWT_SECRET } from './helpers.js'
 
 after(cleanupUploads)
 
@@ -147,7 +147,7 @@ test('admin rights are read from the database, not from the token claim', async 
   // A token that claims admin for a user who is not one in the database
   const forged = jwt.sign(
     { sub: other.user.id, email: other.user.email, name: other.user.name, is_admin: true },
-    'test-secret'
+    TEST_JWT_SECRET
   )
   const denied = await request(app)
     .delete(`/api/materials/${m.id}`)
