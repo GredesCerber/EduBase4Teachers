@@ -496,8 +496,14 @@ function EditMaterialDialog({ material, onClose, onSaved, onPartialSave }: { mat
         setExtraFiles(null)
       }
       // Refresh minimal local snapshot + fetch updated attachments list
-      const filesRes = await getMaterialFiles(material.id)
-      onSaved(snapshot(filesRes.files || []))
+      let files = attachments
+      try {
+        files = (await getMaterialFiles(material.id)).files || []
+      } catch (refreshError) {
+        // Everything is saved; only the list of files stays as it was
+        console.error(refreshError)
+      }
+      onSaved(snapshot(files))
     } catch (e) {
       console.error(e)
       setSaveError(errorText(e, 'account.error.save'))

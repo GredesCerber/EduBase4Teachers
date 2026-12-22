@@ -144,4 +144,12 @@ describe('MyMaterials failed saves', () => {
     expect(apiModule.uploadMainFiles).toHaveBeenCalledTimes(1)
     expect(apiModule.uploadExtraFiles).toHaveBeenCalledTimes(2)
   }, 30_000)
+
+  it('closes the edit dialog when only the file list refresh fails after saving', async () => {
+    vi.mocked(apiModule.getMaterialFiles).mockRejectedValue(new Error('Network Error'))
+    const { user, dialog } = await openEditDialog()
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(screen.queryByText('Edit material')).not.toBeInTheDocument())
+  }, 30_000)
 })
