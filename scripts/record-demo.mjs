@@ -78,9 +78,17 @@ const portBusy = (port) => Promise.all(['127.0.0.1', '::1'].map((host) => new Pr
   socket.once('error', () => resolve(false))
 }))).then((r) => r.includes(true))
 
+// Stop the API and Vite also when the script is interrupted and the finally blocks do not run
+const children = new Set()
+process.on('exit', () => children.forEach((child) => child.kill()))
+process.on('SIGINT', () => process.exit(130))
+process.on('SIGTERM', () => process.exit(143))
+
 function start(args, options, logFile) {
   const log = fs.openSync(logFile, 'w')
   const child = spawn(process.execPath, args, { ...options, stdio: ['ignore', log, log] })
+  children.add(child)
+  child.once('exit', () => children.delete(child))
   fs.closeSync(log) // the child keeps its own handle
   return child
 }
@@ -320,7 +328,7 @@ async function recordLanguage(chromium, lang, dir) {
     const seed = spawnSync(process.execPath, [path.join(REPO, 'scripts', 'seed-demo.mjs'), '--lang', lang], { env: { ...process.env, API_URL: API }, encoding: 'utf8' })
     if (seed.status !== 0) throw new Error(`seed failed: ${seed.stderr}`)
 
-    browser = await chromium.launch()
+    browser = await chromium.launch({ handleSIGINT: false, handleSIGTERM: false })
     await addSharedMaterial(browser, t, dir)
     const context = await browser.newContext({ viewport: SIZE, locale: lang === 'ru' ? 'ru-RU' : 'en-US' })
     await context.addInitScript((value) => { if (!localStorage.getItem('lang')) localStorage.setItem('lang', value) }, lang)

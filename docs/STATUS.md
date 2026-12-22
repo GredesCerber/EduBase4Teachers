@@ -34,11 +34,11 @@ Each step is its own branch and PR into `main`.
 - Screenshots need realistic but fake content (no real people's data).
 
 ## In progress
-- Branch `docs/readme-demo`: README demo GIFs, draft [PR #8](https://github.com/GredesCerber/EduBase4Teachers/pull/8); merge needs the user's "да".
+- (nothing)
 
 ## Done recently
-- 2026-12-22 README demo GIFs (`docs/demo/demo-en.gif`, `demo-ru.gif`, about 27 s each) and the script that records them, `scripts/record-demo.mjs` (on `docs/readme-demo`).
-- 2026-12-22 Fixed: after saving a material the file pickers on "My materials" appeared twice (both `FileInput`s had the same React key). Found while recording the demo; covered by `src/pages/MyMaterials.test.tsx` (same branch).
+- 2026-12-22 README demo GIFs (`docs/demo/demo-en.gif`, `demo-ru.gif`, about 27 s each) and the script that records them, `scripts/record-demo.mjs` ([PR #8](https://github.com/GredesCerber/EduBase4Teachers/pull/8)).
+- 2026-12-22 Fixed: after saving a material the file pickers on "My materials" appeared twice (both `FileInput`s had the same React key). Found while recording the demo; covered by `src/pages/MyMaterials.test.tsx` (same PR).
 - 2026-12-21 Bilingual UI (EN/RU): [PR #6](https://github.com/GredesCerber/EduBase4Teachers/pull/6) merged into `main` after the user's "да" (CI green on ubuntu/Node 22 and windows/Node 26). Contents: EN | RU switch in the header; all UI text in `src/i18n/dict/*`; API errors return codes translated on the client; subjects/types in `shared/catalog.json` (server whitelist + EN labels); `seed:demo -- --lang en`; screenshots in `docs/screenshots/en|ru/`.
 - Earlier: the portfolio plan is complete. On 2026-12-19 [PR #1](https://github.com/GredesCerber/EduBase4Teachers/pull/1), [PR #3](https://github.com/GredesCerber/EduBase4Teachers/pull/3) and [PR #4](https://github.com/GredesCerber/EduBase4Teachers/pull/4) were merged into `main` in that order (regular merges); [PR #2](https://github.com/GredesCerber/EduBase4Teachers/pull/2) was closed because its commits came in through #4. CI on `main` after the last merge: green on ubuntu/Node 22 and windows/Node 26. Repo description and topics are set.
 
