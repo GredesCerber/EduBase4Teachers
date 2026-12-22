@@ -103,8 +103,8 @@ Server settings live in `server/.env` (template: `server/.env.example`):
 | Variable | Default | Purpose |
 |---|---|---|
 | `PORT` | `4000` | API port |
-| `JWT_SECRET` | random, made by `npm install` | secret for signing tokens. A missing or placeholder value is replaced with a random one at each start (everyone signs in again); with `NODE_ENV=production` the server refuses to start |
-| `DB_PATH` | `server/auth.db` | SQLite file; `:memory:` for an in-memory database |
+| `JWT_SECRET` | random, made by `npm install` | secret for signing tokens. At least 32 characters. A missing, short or placeholder value is replaced with a random one at each start (everyone signs in again); with `NODE_ENV=production` the server refuses to start |
+| `DB_PATH` | `server/auth.db` | SQLite file; `:memory:` for an in-memory database. Set it in the shell: a value in `server/.env` is read too late to have an effect |
 | `UPLOADS_DIR` | `server/uploads` | where uploaded files are stored |
 | `CORS_ORIGINS` | `http://localhost:5173`, `http://127.0.0.1:5173` | comma-separated origins allowed to call the API from a browser |
 
@@ -125,7 +125,7 @@ Frontend: `VITE_API_BASE_URL` in `.env` (default `/api`, served through the Vite
 
 ## Security
 
-- The dev server listens on localhost only and does not serve the API folder, databases or environment files. To show the app to someone, use `npm run tunnel` or deploy the build.
+- The Vite dev server listens on localhost only (the API on port 4000 accepts connections from the network) and does not serve the API folder, databases or environment files. To show the app to someone, use `npm run tunnel` or deploy the build.
 - Passwords are hashed with bcrypt. Tokens are signed JWTs; admin rights are given only by a command on the server and are checked against the database on every privileged action.
 - CORS allows only the configured origins.
 - Uploads are limited by MIME type and size. Files are served with `X-Content-Type-Options: nosniff`; anything other than images and PDF is sent as a download.

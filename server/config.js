@@ -7,8 +7,9 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import dotenv from 'dotenv'
 
-// Values that appear in templates and tutorials: anyone can guess them, so they count as "not set"
-const PLACEHOLDER_SECRET = /^(dev|test|jwt|my|super)?[-_ ]*secret([-_ ]*key)?$|^(change|replace|your|example|placeholder)/i
+// Too short to resist guessing, or typical text from templates and tutorials: counts as "not set"
+const MIN_SECRET_LENGTH = 32
+const PLACEHOLDER_SECRET = /change[-_ ]?(me|this)|your[-_ ]|replace[-_ ]|example|placeholder|secret[-_ ]?key|(dev|test|jwt)[-_ ]secret/i
 const EXAMPLE_ENV_FILE = new URL('.env.example', import.meta.url)
 let processSecret = null
 
@@ -24,16 +25,18 @@ function exampleSecret(file) {
 // (with a one-time warning), so tokens stop working after a restart but nobody can guess it.
 export function resolveJwtSecret(env = process.env, warn = console.warn, exampleFile = EXAMPLE_ENV_FILE) {
   const secret = String(env.JWT_SECRET || '').trim()
-  if (secret && !PLACEHOLDER_SECRET.test(secret) && secret !== exampleSecret(exampleFile)) return env.JWT_SECRET
+  const usable =
+    secret.length >= MIN_SECRET_LENGTH && !PLACEHOLDER_SECRET.test(secret) && secret !== exampleSecret(exampleFile)
+  if (usable) return env.JWT_SECRET
   if (env.NODE_ENV === 'production') {
     throw new Error(
-      'JWT_SECRET is not set (or is a placeholder). Refusing to start in production: set JWT_SECRET to a long random string.'
+      `JWT_SECRET is not set, is a placeholder or is shorter than ${MIN_SECRET_LENGTH} characters. Refusing to start in production: set it to a long random string.`
     )
   }
   if (!processSecret) {
     processSecret = crypto.randomBytes(32).toString('hex')
     warn(
-      '[security] JWT_SECRET is not set (or is a placeholder); using a random secret until the next restart, ' +
+      '[security] JWT_SECRET is not set, is a placeholder or is too short; using a random secret until the next restart, ' +
         'so everyone has to sign in again after it. Set a long random JWT_SECRET in server/.env to keep sessions.'
     )
   }

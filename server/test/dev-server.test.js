@@ -50,7 +50,8 @@ test('dev server: server files and databases are not served', async () => {
   const urls = [
     '/server/app.js',
     '/server/package.json',
-    '/SERVER/package.json',
+    // The same file only where the file system ignores case
+    ...(fs.existsSync(path.join(root, 'SERVER', 'package.json')) ? ['/SERVER/package.json'] : []),
     '/node_modules/edubase4teachers-server/package.json',
     `/@fs${absolute}server/package.json`,
     '/server/package.json?raw',
@@ -58,7 +59,7 @@ test('dev server: server files and databases are not served', async () => {
     ...fakes.map((file) => `/${file}`),
     ...fakes.map((file) => `/${file}?raw`),
   ]
-  for (const url of urls) assert.notEqual(await status(url), 200, url)
+  for (const url of urls) assert.equal(await status(url), 403, url)
 })
 
 test('dev server: requests for a foreign host name are refused', async () => {

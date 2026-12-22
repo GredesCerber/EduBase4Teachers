@@ -16,7 +16,7 @@ test('JWT secret: a real one is used as given', () => {
 })
 
 test('JWT secret: production without a usable secret refuses to start', () => {
-  for (const JWT_SECRET of [undefined, '', '  ', 'dev-secret', 'change-me', 'Change_Me_In_Production', 'your-secret-key']) {
+  for (const JWT_SECRET of [undefined, '', '  ', 'dev-secret', 'secret123', 'change-me', 'please-change-me-before-you-deploy-this', 'your-secret-key-your-secret-key-1', 'my-super-secret-key-my-super-secret']) {
     assert.throws(
       () => resolveJwtSecret({ NODE_ENV: 'production', JWT_SECRET }),
       /JWT_SECRET is not set/,
@@ -43,8 +43,8 @@ test('JWT secret: elsewhere a random one is made for this process, with one warn
 test('JWT secret: the value from the example file counts as not set', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'edubase-config-'))
   const example = path.join(dir, 'example')
-  fs.writeFileSync(example, 'PORT=4000\nJWT_SECRET="some value everybody can read"\n')
-  const env = { NODE_ENV: 'production', JWT_SECRET: 'some value everybody can read' }
+  fs.writeFileSync(example, 'PORT=4000\nJWT_SECRET="some long value that everybody can read"\n')
+  const env = { NODE_ENV: 'production', JWT_SECRET: 'some long value that everybody can read' }
   assert.throws(() => resolveJwtSecret(env, () => {}, example), /JWT_SECRET is not set/)
   assert.equal(resolveJwtSecret({ ...env, JWT_SECRET: REAL }, () => {}, example), REAL)
   assert.equal(resolveJwtSecret({ ...env, JWT_SECRET: REAL }, () => {}, path.join(dir, 'missing')), REAL)

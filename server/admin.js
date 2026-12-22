@@ -7,7 +7,8 @@ import fs from 'node:fs'
 import { resolveDbPath } from './config.js'
 
 const USAGE = 'Usage: npm run admin -- list | grant <email> [--yes] | revoke <email> [--yes]'
-const describe = (u) => `#${u.id}  ${u.email}  "${u.name}"  registered ${u.created_at}`
+// Names and e-mails are typed by users: quoted, so control characters cannot disguise an account
+const describe = (u) => `#${u.id}  ${JSON.stringify(u.email)}  ${JSON.stringify(u.name)}  registered ${u.created_at}`
 
 let closeDb = () => {}
 

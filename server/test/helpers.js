@@ -5,10 +5,12 @@ import path from 'node:path'
 import request from 'supertest'
 
 export const ADMIN_EMAIL = 'admin@example.com'
+// Long enough to be accepted as a real one
+export const TEST_JWT_SECRET = '5e1f0c9a7b3d4826915e1f0c9a7b3d48'
 export const uploadsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'edubase-test-uploads-'))
 
 process.env.NODE_ENV = 'test'
-process.env.JWT_SECRET = 'test-secret'
+process.env.JWT_SECRET = TEST_JWT_SECRET
 process.env.DB_PATH = ':memory:'
 process.env.UPLOADS_DIR = uploadsDir
 // Must not grant anything; admin.test.js checks it
