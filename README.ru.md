@@ -61,7 +61,7 @@
 
 ## Быстрый старт (Windows, macOS, Linux)
 
-Нужны [Node.js](https://nodejs.org/) 22 или новее (проверено на 22 и 26) и Git. Отдельный сервер БД не нужен.
+Нужны [Node.js](https://nodejs.org/) 22.12 или новее (проверено на 22 и 26) и Git. Отдельный сервер БД не нужен.
 
 ```bash
 git clone https://github.com/GredesCerber/EduBase4Teachers.git
