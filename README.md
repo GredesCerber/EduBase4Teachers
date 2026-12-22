@@ -61,7 +61,7 @@ Browser ── React SPA (Vite, :5173)
 
 ## Quick start (Windows, macOS, Linux)
 
-Requirements: [Node.js](https://nodejs.org/) 22 or newer (tested on 22 and 26) and Git. No database server is needed.
+Requirements: [Node.js](https://nodejs.org/) 22.12 or newer (tested on 22 and 26; the frontend tests need 22.22.2 or newer) and Git. No database server is needed.
 
 ```bash
 git clone https://github.com/GredesCerber/EduBase4Teachers.git

@@ -7,7 +7,7 @@ A methodical online resource for teachers: a catalogue of teaching materials wit
 - Run: `npm run dev:all` (Express API on http://localhost:4000, Vite on http://localhost:5173 with `/api` and `/uploads` proxied).
 - Check: `npm run ci` = `npm run lint`, `npm run build` (`tsc --noEmit` + `vite build`), `npm test` (`test:server`: node:test + supertest on in-memory SQLite; `test:web`: Vitest). CI (`.github/workflows/ci.yml`) runs the same on ubuntu/Node 22 and windows/Node 26 plus a server boot check.
 - Demo data: with the API running, `npm run seed:demo` (fictional users, password `demo1234`).
-- Runtime: Node >= 22 (`engines`, `.nvmrc` = 22), tested on 22 and 26. npm 12 runs install scripts only for packages in `allowScripts` (package.json): `sqlite3`, `esbuild`, `@tailwindcss/oxide`. A portable Node 22 is in `C:\dev\node22\node-v22.24.0-win-x64`.
+- Runtime: Node >= 22.12 (`engines`, `.nvmrc` = 22), tested on 22 and 26. npm 12 runs install scripts only for packages in `allowScripts` (package.json): `sqlite3`, `@tailwindcss/oxide`. A portable Node 22 is in `C:\dev\node22\node-v22.24.0-win-x64`.
 
 ## Layout
 - `src/` - React 19 + TypeScript frontend (pages in `src/pages/`, API client in `src/api/axios.ts`, auth in `src/auth/`).
