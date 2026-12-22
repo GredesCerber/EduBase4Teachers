@@ -45,6 +45,7 @@ test('news feed parses the list page and fills missing images from the articles'
       title: 'Вторая новость',
       url: 'https://www.inform.kz/ru/second-news',
       image: null,
+      // Known quirk: without a description block the first <p> wins, even if it only holds the date
       summary: 'вчера',
       publishedAt: 'вчера',
     },
