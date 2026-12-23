@@ -178,10 +178,15 @@ export async function initDb() {
   await run(`CREATE INDEX IF NOT EXISTS idx_forum_thread_likes_thread ON forum_thread_likes(thread_id)`)
 }
 
+// The form in which addresses are stored; look them up in the same form
+export function normalizeEmail(email) {
+  return String(email || '').trim().toLowerCase()
+}
+
 export function findUserByEmail(email) {
   return new Promise((resolve, reject) => {
     // Case-insensitive email lookup to avoid login issues due to casing
-    db.get('SELECT * FROM users WHERE lower(email) = lower(?)', [String(email)], (err, row) => {
+    db.get('SELECT * FROM users WHERE lower(email) = lower(?)', [normalizeEmail(email)], (err, row) => {
       if (err) reject(err)
       else resolve(row)
     })
@@ -191,7 +196,7 @@ export function findUserByEmail(email) {
 export function createUser({ email, name, password_hash }) {
   return new Promise((resolve, reject) => {
     const created_at = new Date().toISOString()
-    const normalizedEmail = String(email).trim().toLowerCase()
+    const normalizedEmail = normalizeEmail(email)
     db.run(
       'INSERT INTO users (email, name, is_admin, password_hash, created_at) VALUES (?, ?, 0, ?, ?)',
       [normalizedEmail, String(name), password_hash, created_at],

@@ -11,7 +11,7 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 import axios from 'axios'
 import { parseHtml, findAll, findFirst, text, attr } from './html.js'
-import { db, initDb, findUserByEmail, createUser, findUserById, findPasswordHash, createMaterial, listMaterialsByUser, listMaterialsFiltered, findMaterialById, deleteMaterialById, updateUserProfile, updateUserPassword, createMaterialFile, listFilesByMaterialIds, updateMaterial, findMaterialFileById, deleteMaterialFileById, addFavorite, removeFavorite, listFavoriteMaterialIds, incrementViews, incrementDownloads, getBasicStats, createForumThread, listForumThreads, getForumThread, createForumPost, addForumPostFile, listForumPosts, listForumFilesByPostIds, listForumReactionsByPostIds, toggleForumReaction, countThreadLikes, userLikedThread, toggleThreadLike, getForumPost } from './db.js'
+import { db, initDb, normalizeEmail, findUserByEmail, createUser, findUserById, findPasswordHash, createMaterial, listMaterialsByUser, listMaterialsFiltered, findMaterialById, deleteMaterialById, updateUserProfile, updateUserPassword, createMaterialFile, listFilesByMaterialIds, updateMaterial, findMaterialFileById, deleteMaterialFileById, addFavorite, removeFavorite, listFavoriteMaterialIds, incrementViews, incrementDownloads, getBasicStats, createForumThread, listForumThreads, getForumThread, createForumPost, addForumPostFile, listForumPosts, listForumFilesByPostIds, listForumReactionsByPostIds, toggleForumReaction, countThreadLikes, userLikedThread, toggleThreadLike, getForumPost } from './db.js'
 import { resolveJwtSecret, resolveCorsOrigins, corsOriginCheck } from './config.js'
 import catalog from '../shared/catalog.json' with { type: 'json' }
 
@@ -161,7 +161,8 @@ function optionalAuth(req, _res, next) {
 
 app.post('/api/auth/register', async (req, res) => {
   try {
-    const { email, name, password } = req.body
+    const { name, password } = req.body
+    const email = normalizeEmail(req.body.email)
     if (!email || !name || !password) return sendError(res, 400, 'missing_fields')
     if (String(password).length < MIN_PASSWORD_LENGTH) return sendError(res, 400, 'password_too_short')
     const existing = await findUserByEmail(email)
@@ -207,8 +208,7 @@ app.get('/api/auth/me', authMiddleware, async (req, res) => {
 app.put('/api/auth/profile', authMiddleware, async (req, res) => {
   try {
     const { name } = req.body
-    // Stored the same way as at registration
-    const email = String(req.body.email || '').trim().toLowerCase()
+    const email = normalizeEmail(req.body.email)
     if (!name || !email) return sendError(res, 400, 'missing_fields')
     // If email is changing, ensure uniqueness
     const existing = await findUserByEmail(email)

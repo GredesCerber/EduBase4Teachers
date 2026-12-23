@@ -34,7 +34,7 @@ async function main(args) {
     return
   }
 
-  const user = await findUserByEmail(email.trim())
+  const user = await findUserByEmail(email)
   if (!user) throw new Error(`No account with the e-mail ${email}. Register it first.`)
   console.log(describe(user))
   const grant = command === 'grant'

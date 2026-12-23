@@ -167,3 +167,24 @@ test('change-password works with the token issued before an email change', async
   assert.equal((await login('moved@example.com', 'another2')).status, 200)
   assert.equal((await login(oldEmail, 'stranger1')).status, 200)
 })
+
+test('spaces around an email do not matter at registration and sign-in', async () => {
+  const register = (email) =>
+    request(app).post('/api/auth/register').send({ email, name: 'Spaces', password: 'secret123' })
+  const first = await register('  spaced@example.com ')
+  assert.equal(first.status, 201)
+  assert.equal(first.body.user.email, 'spaced@example.com')
+
+  const again = await register(' Spaced@example.com  ')
+  assert.equal(again.status, 409)
+  assert.equal(again.body.code, 'email_in_use')
+
+  const login = await request(app)
+    .post('/api/auth/login')
+    .send({ email: ' spaced@example.com ', password: 'secret123' })
+  assert.equal(login.status, 200)
+
+  const blank = await register('   ')
+  assert.equal(blank.status, 400)
+  assert.equal(blank.body.code, 'missing_fields')
+})
