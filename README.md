@@ -109,7 +109,7 @@ Server settings live in `server/.env` (template: `server/.env.example`):
 | `UPLOADS_DIR` | `server/uploads` | where uploaded files are stored |
 | `CORS_ORIGINS` | `http://localhost:5173`, `http://127.0.0.1:5173` | comma-separated origins allowed to call the API from a browser |
 
-A variable set in the shell wins over `server/.env`. Earlier versions ignored `DB_PATH` in `server/.env` and kept the data in `server/auth.db`. If you had that line, stop the server and move `auth.db` to the new place (with `auth.db-wal` and `auth.db-shm`, if they exist), or delete the line; otherwise the app starts with an empty database.
+A variable set in the shell wins over `server/.env`. Earlier versions ignored `DB_PATH` in `server/.env` and kept the data in `server/auth.db`. If you had that line, stop the server and move `auth.db` to the new place (with `auth.db-wal` and `auth.db-shm`, if they exist), or delete the line; otherwise the app starts with an empty database (the server prints a notice when it creates one).
 
 To generate a secret: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
 
@@ -154,7 +154,7 @@ All routes are under `/api`. Authenticated routes need `Authorization: Bearer <t
 npm test
 ```
 
-- API: 40 tests with `node:test` and Supertest against an in-memory SQLite database (auth, materials, uploads, permissions, favorites, forum, security rules). The news source is mocked, so tests need no network.
+- API: 82 tests with `node:test` and Supertest against an in-memory SQLite database (auth, materials, uploads, permissions, favorites, forum, security rules). The news source is mocked, so tests need no network.
 - UI: Vitest and Testing Library (sign-in flow and logout on an expired token, materials list states, date formatting).
 - GitHub Actions runs lint, build, both test suites and a server start check on Ubuntu (Node 22) and Windows (Node 26).
 

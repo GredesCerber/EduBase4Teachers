@@ -37,6 +37,7 @@ Each step is its own branch and PR into `main`.
 - (nothing)
 
 ## Done recently
+- 2026-12-23 Seven small defects, each with a test ([PR #16](https://github.com/GredesCerber/EduBase4Teachers/pull/16)): `DB_PATH` from `server/.env` works for the server and `npm run admin`; the API listens on 127.0.0.1 unless `API_HOST` is set; "change password" works right after an e-mail change; spaces around an e-mail do not matter; `/materials/:id/files` and `/mains` store all files of a request or none; the forum file picker is empty after a post; a new `.env` keeps the client on the Vite proxy.
 - 2026-12-23 `domutils` alerts (5), [PR #13](https://github.com/GredesCerber/EduBase4Teachers/pull/13): the news parser uses parse5, css-select and domutils directly instead of cheerio.
 - 2026-12-22 Dependabot alerts (39), [PR #11](https://github.com/GredesCerber/EduBase4Teachers/pull/11): npm `overrides` for `cheerio` and `sqlite3`, Tailwind 4.3.5; `npm audit` 15 -> 0.
 - 2026-12-23 Security defaults ([PR #12](https://github.com/GredesCerber/EduBase4Teachers/pull/12)): the dev server is local and does not serve `server/` or databases; `npm run tunnel` publishes the build, not the dev server; placeholder JWT secrets are not accepted; admin rights come only from `npm run admin`.
@@ -60,14 +61,11 @@ Each step is its own branch and PR into `main`.
 - 2026-12-22 - Security fixes for `sqlite3` 5.1.7 go through `overrides` in package.json: sqlite3 6.0.1 needs GLIBC 2.38 and still pulls tar 7. `node-gyp` is 13.2 because older ones crash with tar 8 ("extract needs input or file"); it is an optional dependency, used only where sqlite3 has no prebuilt binary, and it needs Node >= 22.22.2.
 
 ## Next steps
-1. Small defects found while fixing the deferred ones, not fixed:
-   - `DB_PATH` in `server/.env` has no effect: `db.js` reads it before `app.js` loads the file (a `DB_PATH` set in the shell works);
-   - the API itself listens on all network interfaces;
-   - after an e-mail change, "change password" answers 404 until the next sign-in (it looks the user up by the e-mail in the token);
-   - registering an existing address with surrounding spaces answers 500 instead of 409;
-   - `/api/materials/:id/files` and `/mains` leave uploaded files on disk when they reject a request, and can store only part of a batch;
-   - the forum file picker still lists the files after a post is sent;
-   - the `.env` that `postinstall` creates makes the client call `http://localhost:4000` directly, not the Vite proxy, so `npm run preview` is blocked by CORS.
+1. Small defects found while fixing the previous seven, not fixed:
+   - `PUT /api/materials/:id` leaves the new file on disk when it answers 400 (bad id), 403 or 404; a forum post with a bad thread id does the same;
+   - `PUT /api/materials/:id` deletes the old main file before it updates the database, so a failed update leaves the material without its file;
+   - the Vite proxy always uses port 4000, so another `PORT` works only together with a change in `vite.config.ts`;
+   - two simultaneous registrations of the same new address: the second one answers 500 instead of 409.
 2. Later (each needs the user's go-ahead): demo deploy (needs the user's "да"), replacing `sqlite3` (unmaintained; `node:sqlite` is the candidate), the remaining deferred items in the Plan, a different news source.
 
 ## Open questions
@@ -80,7 +78,9 @@ Each step is its own branch and PR into `main`.
 - `sqlite3` 6.0.1's Linux prebuild needs GLIBC 2.38 (Debian 12 and Ubuntu 22.04 are older); 5.1.7 needs 2.4.
 - In Git Bash, `VITE_API_BASE_URL=/api npm run build` turns `/api` into a Windows path; set `MSYS_NO_PATHCONV=1`.
 - npm 12 (Node 26) runs dependency install scripts only for packages listed in `allowScripts` in package.json. A new native dependency must be added there.
-- `postinstall` creates `.env` files from the examples; never read or commit them.
+- `postinstall` creates `.env` files from the examples; never read or commit them. It never changes existing ones, so a `.env` made before 2026-12-23 still has `VITE_API_BASE_URL=http://localhost:4000/api` (what to change: README, "Frontend").
+- `server/env.js` loads `server/.env` and must stay the first import of `app.js`, `db.js` and `admin.js`: `db.js` opens the database while it is being imported.
+- Vite runs one preview per project: a second one exits with "Found another Vite preview process".
 - Screenshots: `C:\dev\work\EduBase4Teachers\shoot-i18n.mjs <repo> <workDir>` (not in the repo) with Vite running on 5173 and port 4000 free: for each language it starts the API on a fresh DB, runs `seed:demo --lang <lang>`, and saves 5 PNGs at 1366x860 to `docs/screenshots/<lang>/`.
 - A new UI string goes into the right `src/i18n/dict/<area>.ts` in both `ru` and `en`; the Cyrillic-scan test fails on hard-coded Russian in `src/`. A new subject or type goes into `shared/catalog.json` with its English label.
 - inform.kz blocks automated requests (403), so the news page is usually empty locally.
