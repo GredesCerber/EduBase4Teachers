@@ -124,7 +124,11 @@ npm run admin -- grant teacher@example.com --yes
 
 E-mail addresses are not verified, so check that the account belongs to the right person. The command uses the same database as the server, including `DB_PATH` from `server/.env`; if you set `DB_PATH` in the shell for the server, set it for this command too. `ADMIN_EMAILS` from earlier versions is ignored; accounts that are already admins stay admins.
 
-Frontend: `VITE_API_BASE_URL` in `.env` (default `/api`, served through the Vite proxy).
+### Frontend
+
+`VITE_API_BASE_URL` in `.env` is the address of the API. By default it is not set: the client uses `/api` on the address of the page, and Vite passes the requests on to the API (`npm run dev`, `npm run preview`).
+
+If your `.env` was created by an earlier version, it contains `VITE_API_BASE_URL=http://localhost:4000/api`. `npm run dev` keeps working with it, but `npm run preview` is blocked by CORS. To use the preview, delete that line and run `npm run build` again. `npm install` never changes an existing `.env`.
 
 ## Security
 
