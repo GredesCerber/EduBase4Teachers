@@ -11,7 +11,7 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 import axios from 'axios'
 import { parseHtml, findAll, findFirst, text, attr } from './html.js'
-import { db, initDb, normalizeEmail, findUserByEmail, createUser, findUserById, findPasswordHash, createMaterial, listMaterialsByUser, listMaterialsFiltered, findMaterialById, deleteMaterialById, updateUserProfile, updateUserPassword, createMaterialFile, listFilesByMaterialIds, updateMaterial, findMaterialFileById, deleteMaterialFileById, addFavorite, removeFavorite, listFavoriteMaterialIds, incrementViews, incrementDownloads, getBasicStats, createForumThread, listForumThreads, getForumThread, createForumPost, addForumPostFile, listForumPosts, listForumFilesByPostIds, listForumReactionsByPostIds, toggleForumReaction, countThreadLikes, userLikedThread, toggleThreadLike, getForumPost } from './db.js'
+import { db, initDb, normalizeEmail, findUserByEmail, createUser, findUserById, findPasswordHash, createMaterial, listMaterialsByUser, listMaterialsFiltered, findMaterialById, deleteMaterialById, updateUserProfile, updateUserPassword, createMaterialFile, createMaterialFiles, listFilesByMaterialIds, updateMaterial, findMaterialFileById, deleteMaterialFileById, addFavorite, removeFavorite, listFavoriteMaterialIds, incrementViews, incrementDownloads, getBasicStats, createForumThread, listForumThreads, getForumThread, createForumPost, addForumPostFile, listForumPosts, listForumFilesByPostIds, listForumReactionsByPostIds, toggleForumReaction, countThreadLikes, userLikedThread, toggleThreadLike, getForumPost } from './db.js'
 import { resolveJwtSecret, resolveCorsOrigins, corsOriginCheck } from './config.js'
 import catalog from '../shared/catalog.json' with { type: 'json' }
 
@@ -1038,68 +1038,49 @@ app.put('/api/materials/:id', authMiddleware, (req, res) => {
   })
 })
 
-// Upload additional files for a material (owner or admin)
-app.post('/api/materials/:id/files', authMiddleware, (req, res) => {
-  upload.array('files', 10)(req, res, async (err) => {
-    try {
-      if (err) return sendUploadError(res, err)
-      const id = parseId(req.params.id)
-      if (id === null) return sendError(res, 400, 'invalid_id')
-      const mat = await findMaterialById(id)
-      if (!mat) return sendError(res, 404, 'not_found')
-  if (mat.user_id !== req.user.sub && !(await isAdminUser(req.user.sub))) return sendError(res, 403, 'forbidden')
-      const base = `${req.protocol}://${req.get('host')}`
-      const result = []
-      for (const f of req.files || []) {
-        const originalName = decodeAndSanitizeOriginal(f.originalname)
-        const row = await createMaterialFile({
-          material_id: id,
-          file_url: `${base}/uploads/${f.filename}`,
-          file_name: originalName,
-          size: f.size,
-          mime_type: f.mimetype,
-        })
-        result.push(row)
+// Adds the uploaded files to a material (owner or admin). A request that is not carried out leaves nothing on disk.
+function addMaterialFiles(isMain) {
+  return (req, res) => {
+    upload.array('files', 10)(req, res, async (err) => {
+      let unrecorded = uploadedFiles(req)
+      const reject = async (status, code) => {
+        await removeUploads(unrecorded)
+        return sendError(res, status, code)
       }
-      return res.status(201).json({ files: result })
-    } catch (e) {
-      console.error(e)
-      return sendError(res, 500, 'server_error')
-    }
-  })
-})
+      try {
+        // Multer has already removed the files itself
+        if (err) return sendUploadError(res, err)
+        const id = parseId(req.params.id)
+        if (id === null) return await reject(400, 'invalid_id')
+        const mat = await findMaterialById(id)
+        if (!mat) return await reject(404, 'not_found')
+        if (mat.user_id !== req.user.sub && !(await isAdminUser(req.user.sub))) return await reject(403, 'forbidden')
+        const base = `${req.protocol}://${req.get('host')}`
+        const files = await createMaterialFiles(
+          id,
+          unrecorded.map((f) => ({
+            file_url: `${base}/uploads/${f.filename}`,
+            file_name: decodeAndSanitizeOriginal(f.originalname),
+            is_main: isMain ? 1 : 0,
+            size: f.size,
+            mime_type: f.mimetype,
+          }))
+        )
+        unrecorded = []
+        return res.status(201).json({ files })
+      } catch (e) {
+        console.error(e)
+        return reject(500, 'server_error')
+      }
+    })
+  }
+}
 
-// Upload additional MAIN files for a material (owner or admin) — does not replace existing main file
-app.post('/api/materials/:id/mains', authMiddleware, (req, res) => {
-  upload.array('files', 10)(req, res, async (err) => {
-    try {
-      if (err) return sendUploadError(res, err)
-      const id = parseId(req.params.id)
-      if (id === null) return sendError(res, 400, 'invalid_id')
-      const mat = await findMaterialById(id)
-      if (!mat) return sendError(res, 404, 'not_found')
-  if (mat.user_id !== req.user.sub && !(await isAdminUser(req.user.sub))) return sendError(res, 403, 'forbidden')
-      const base = `${req.protocol}://${req.get('host')}`
-      const result = []
-      for (const f of req.files || []) {
-        const originalName = decodeAndSanitizeOriginal(f.originalname)
-        const row = await createMaterialFile({
-          material_id: id,
-          file_url: `${base}/uploads/${f.filename}`,
-          file_name: originalName,
-          is_main: 1,
-          size: f.size,
-          mime_type: f.mimetype,
-        })
-        result.push(row)
-      }
-      return res.status(201).json({ files: result })
-    } catch (e) {
-      console.error(e)
-      return sendError(res, 500, 'server_error')
-    }
-  })
-})
+// Additional files
+app.post('/api/materials/:id/files', authMiddleware, addMaterialFiles(false))
+
+// Additional MAIN files: they do not replace the existing main file
+app.post('/api/materials/:id/mains', authMiddleware, addMaterialFiles(true))
 
 // Mark existing attachment as MAIN (owner or admin); does not demote others
 app.post('/api/files/:id/mark-main', authMiddleware, async (req, res) => {

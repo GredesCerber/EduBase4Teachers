@@ -339,3 +339,75 @@ test('a new material shows the current author name, not the one in the token', a
   assert.equal(res.status, 201)
   assert.equal(res.body.material.author_name, 'New Name')
 })
+
+const pdf = (name) => [Buffer.from('%PDF'), { filename: name, contentType: 'application/pdf' }]
+
+for (const route of ['files', 'mains']) {
+  test(`a rejected upload to /materials/:id/${route} leaves no files behind`, async () => {
+    const owner = await registerUser()
+    const other = await registerUser()
+    const m = (await createMaterial(owner)).body.material
+    const before = fs.readdirSync(uploadsDir).sort()
+    const upload = (user, id) =>
+      request(app)
+        .post(`/api/materials/${id}/${route}`)
+        .set('Authorization', user.auth)
+        .attach('files', ...pdf('one.pdf'))
+        .attach('files', ...pdf('two.pdf'))
+
+    for (const [user, id, status, code] of [
+      [other, m.id, 403, 'forbidden'],
+      [owner, 999999, 404, 'not_found'],
+      [owner, 'abc', 400, 'invalid_id'],
+    ]) {
+      const res = await upload(user, id)
+      assert.equal(res.status, status)
+      assert.equal(res.body.code, code)
+      assert.deepEqual(fs.readdirSync(uploadsDir).sort(), before, code)
+    }
+
+    const badType = await upload(owner, m.id).attach('files', Buffer.from('MZ'), {
+      filename: 'run.exe',
+      contentType: 'application/x-msdownload',
+    })
+    assert.equal(badType.body.code, 'unsupported_file_type')
+    assert.deepEqual(fs.readdirSync(uploadsDir).sort(), before, 'unsupported_file_type')
+  })
+
+  test(`/materials/:id/${route} stores all files of a request or none`, async () => {
+    const owner = await registerUser()
+    const m = (await createMaterial(owner)).body.material
+    const before = fs.readdirSync(uploadsDir).sort()
+    const upload = () =>
+      request(app)
+        .post(`/api/materials/${m.id}/${route}`)
+        .set('Authorization', owner.auth)
+        .attach('files', ...pdf('one.pdf'))
+        .attach('files', ...pdf('two.pdf'))
+    const stored = async () => (await request(app).get(`/api/materials/${m.id}/files`)).body.files
+    const run = (sql) =>
+      new Promise((resolve, reject) => db.run(sql, (err) => (err ? reject(err) : resolve())))
+
+    await run(
+      `CREATE TEMP TRIGGER fail_second BEFORE INSERT ON material_files WHEN new.file_name = 'two.pdf' BEGIN SELECT RAISE(ABORT, 'forced'); END`
+    )
+    try {
+      assert.equal((await upload()).status, 500)
+      assert.deepEqual(await stored(), [])
+      assert.deepEqual(fs.readdirSync(uploadsDir).sort(), before)
+    } finally {
+      await run('DROP TRIGGER fail_second')
+    }
+
+    const ok = await upload()
+    assert.equal(ok.status, 201)
+    assert.deepEqual(ok.body.files.map((f) => f.file_name), ['one.pdf', 'two.pdf'])
+    for (const f of ok.body.files) {
+      assert.equal(f.material_id, m.id)
+      assert.equal(f.is_main, route === 'mains' ? 1 : 0)
+      assert.ok(fs.existsSync(path.join(uploadsDir, path.basename(f.file_url))))
+    }
+    const byId = (a, b) => a.id - b.id
+    assert.deepEqual((await stored()).sort(byId), ok.body.files.sort(byId))
+  })
+}

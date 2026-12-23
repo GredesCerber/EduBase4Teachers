@@ -641,6 +641,19 @@ export function createMaterialFile({ material_id, file_url, file_name, is_main =
   })
 }
 
+// Records several files of one material with a single statement: either all of them are stored or none
+export async function createMaterialFiles(material_id, files) {
+  if (!files.length) return []
+  const created_at = new Date().toISOString()
+  const rows = await all(
+    `INSERT INTO material_files (material_id, file_url, file_name, is_main, size, mime_type, created_at)
+     VALUES ${files.map(() => '(?, ?, ?, ?, ?, ?, ?)').join(', ')}
+     RETURNING id, material_id, file_url, file_name, is_main, size, mime_type, created_at`,
+    files.flatMap((f) => [material_id, f.file_url, f.file_name, f.is_main, f.size, f.mime_type, created_at])
+  )
+  return rows.sort((a, b) => a.id - b.id)
+}
+
 export function listFilesByMaterialIds(ids) {
   if (!Array.isArray(ids) || !ids.length) return Promise.resolve([])
   const nums = ids.map(Number).filter(Number.isFinite)
