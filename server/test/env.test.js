@@ -63,3 +63,18 @@ test('tests do not read server/.env', () => {
   const list = admin({ env: { NODE_ENV: 'test' } })
   assert.ok(!list.output.includes('made-up.db'), list.output)
 })
+
+test('a new database is announced while the default one holds data', () => {
+  const env = { DB_PATH: path.join(root, 'another.db') }
+  const quiet = startServer({ env })
+  assert.ok(!quiet.output.includes('is not used'), quiet.output)
+
+  fs.rmSync(env.DB_PATH)
+  fs.writeFileSync(byDefault, '')
+  const first = startServer({ env })
+  assert.equal(first.status, 0, first.output)
+  assert.ok(first.output.includes(env.DB_PATH) && first.output.includes(`${byDefault} is not used`), first.output)
+  // Only when the new file is created, not at every start
+  const second = startServer({ env })
+  assert.ok(!second.output.includes('is not used'), second.output)
+})

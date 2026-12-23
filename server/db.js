@@ -6,6 +6,10 @@ import { resolveDbPath } from './config.js'
 
 const dbPath = resolveDbPath()
 if (dbPath !== ':memory:') {
+  const defaultPath = resolveDbPath({})
+  if (dbPath !== defaultPath && !fs.existsSync(dbPath) && fs.existsSync(defaultPath)) {
+    console.warn(`[db] DB_PATH is set: creating a new database at ${dbPath}. The existing ${defaultPath} is not used; to keep its data, see README.md, "Configuration".`)
+  }
   try {
     fs.mkdirSync(path.dirname(dbPath), { recursive: true })
   } catch {}
