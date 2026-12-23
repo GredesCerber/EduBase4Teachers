@@ -143,3 +143,48 @@ test('profile update stores the email trimmed and in lower case', async () => {
 
   assert.equal((await put({ name: 'Renamed', email: '   ' })).status, 400)
 })
+
+test('change-password works with the token issued before an email change', async () => {
+  const u = await registerUser({ password: 'secret123' })
+  const oldEmail = u.user.email
+  const upd = await request(app)
+    .put('/api/auth/profile')
+    .set('Authorization', u.auth)
+    .send({ name: u.user.name, email: 'moved@example.com' })
+  assert.equal(upd.status, 200)
+  const change = (currentPassword, newPassword) =>
+    request(app)
+      .post('/api/auth/change-password')
+      .set('Authorization', u.auth)
+      .send({ currentPassword, newPassword })
+  assert.equal((await change('secret123', 'another1')).status, 200)
+
+  // Somebody else takes the old address: their password must not count as the first user's
+  await registerUser({ email: oldEmail, password: 'stranger1' })
+  assert.equal((await change('stranger1', 'hijacked1')).status, 401)
+  assert.equal((await change('another1', 'another2')).status, 200)
+  const login = (email, password) => request(app).post('/api/auth/login').send({ email, password })
+  assert.equal((await login('moved@example.com', 'another2')).status, 200)
+  assert.equal((await login(oldEmail, 'stranger1')).status, 200)
+})
+
+test('spaces around an email do not matter at registration and sign-in', async () => {
+  const register = (email) =>
+    request(app).post('/api/auth/register').send({ email, name: 'Spaces', password: 'secret123' })
+  const first = await register('  spaced@example.com ')
+  assert.equal(first.status, 201)
+  assert.equal(first.body.user.email, 'spaced@example.com')
+
+  const again = await register(' Spaced@example.com  ')
+  assert.equal(again.status, 409)
+  assert.equal(again.body.code, 'email_in_use')
+
+  const login = await request(app)
+    .post('/api/auth/login')
+    .send({ email: ' spaced@example.com ', password: 'secret123' })
+  assert.equal(login.status, 200)
+
+  const blank = await register('   ')
+  assert.equal(blank.status, 400)
+  assert.equal(blank.body.code, 'missing_fields')
+})

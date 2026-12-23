@@ -1,3 +1,4 @@
+import './env.js' // first: DB_PATH may come from server/.env
 import sqlite3 from 'sqlite3'
 import path from 'node:path'
 import fs from 'node:fs'
@@ -5,6 +6,10 @@ import { resolveDbPath } from './config.js'
 
 const dbPath = resolveDbPath()
 if (dbPath !== ':memory:') {
+  const defaultPath = resolveDbPath({})
+  if (dbPath !== defaultPath && !fs.existsSync(dbPath) && fs.existsSync(defaultPath)) {
+    console.warn(`[db] DB_PATH is set: creating a new database at ${dbPath}. The existing ${defaultPath} is not used; to keep its data, see README.md, "Configuration".`)
+  }
   try {
     fs.mkdirSync(path.dirname(dbPath), { recursive: true })
   } catch {}
@@ -177,10 +182,15 @@ export async function initDb() {
   await run(`CREATE INDEX IF NOT EXISTS idx_forum_thread_likes_thread ON forum_thread_likes(thread_id)`)
 }
 
+// The form in which addresses are stored; look them up in the same form
+export function normalizeEmail(email) {
+  return String(email || '').trim().toLowerCase()
+}
+
 export function findUserByEmail(email) {
   return new Promise((resolve, reject) => {
     // Case-insensitive email lookup to avoid login issues due to casing
-    db.get('SELECT * FROM users WHERE lower(email) = lower(?)', [String(email)], (err, row) => {
+    db.get('SELECT * FROM users WHERE lower(email) = lower(?)', [normalizeEmail(email)], (err, row) => {
       if (err) reject(err)
       else resolve(row)
     })
@@ -190,7 +200,7 @@ export function findUserByEmail(email) {
 export function createUser({ email, name, password_hash }) {
   return new Promise((resolve, reject) => {
     const created_at = new Date().toISOString()
-    const normalizedEmail = String(email).trim().toLowerCase()
+    const normalizedEmail = normalizeEmail(email)
     db.run(
       'INSERT INTO users (email, name, is_admin, password_hash, created_at) VALUES (?, ?, 0, ?, ?)',
       [normalizedEmail, String(name), password_hash, created_at],
@@ -218,6 +228,10 @@ export function findUserById(id) {
       else resolve(row)
     })
   })
+}
+
+export async function findPasswordHash(id) {
+  return (await get('SELECT password_hash FROM users WHERE id = ?', [id]))?.password_hash
 }
 
 export function createMaterial(data) {
@@ -629,6 +643,19 @@ export function createMaterialFile({ material_id, file_url, file_name, is_main =
       }
     )
   })
+}
+
+// Records several files of one material with a single statement: either all of them are stored or none
+export async function createMaterialFiles(material_id, files) {
+  if (!files.length) return []
+  const created_at = new Date().toISOString()
+  const rows = await all(
+    `INSERT INTO material_files (material_id, file_url, file_name, is_main, size, mime_type, created_at)
+     VALUES ${files.map(() => '(?, ?, ?, ?, ?, ?, ?)').join(', ')}
+     RETURNING id, material_id, file_url, file_name, is_main, size, mime_type, created_at`,
+    files.flatMap((f) => [material_id, f.file_url, f.file_name, f.is_main, f.size, f.mime_type, created_at])
+  )
+  return rows.sort((a, b) => a.id - b.id)
 }
 
 export function listFilesByMaterialIds(ids) {

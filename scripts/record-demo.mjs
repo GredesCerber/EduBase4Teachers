@@ -7,7 +7,7 @@
 // Options: --lang en|ru (default: both), --keep (keep the temporary folder with the captured frames).
 //
 // Each language gets a temporary database and uploads folder; server/auth.db and server/uploads are not touched.
-// The API does not read a .env file, and the frontend is pointed at it whatever .env says.
+// The API runs with its default settings, whatever server/.env says, and the frontend is pointed at it whatever .env says.
 
 /* global document, window */
 import { spawn, spawnSync } from 'node:child_process'
@@ -314,10 +314,10 @@ async function recordLanguage(chromium, lang, dir) {
   }
   let server, vite, browser
   try {
-    // The API runs from the temporary folder, so it does not load a .env file from the repository.
+    // A temporary database, and none of the developer's settings: a variable set here, even empty, wins over server/.env
     server = start([path.join(REPO, 'server', 'index.js')], {
       cwd: dir,
-      env: { ...process.env, NODE_ENV: 'development', PORT: '4000', DB_PATH: path.join(dir, 'demo.db'), UPLOADS_DIR: path.join(dir, 'uploads'), ADMIN_EMAILS: '' },
+      env: { ...process.env, NODE_ENV: 'development', PORT: '4000', API_HOST: '', DB_PATH: path.join(dir, 'demo.db'), UPLOADS_DIR: path.join(dir, 'uploads'), JWT_SECRET: '', CORS_ORIGINS: '', ADMIN_EMAILS: '' },
     }, path.join(dir, 'api.log'))
     await waitFor(`${API}/health`, server)
     vite = start([path.join(REPO, 'node_modules', 'vite', 'bin', 'vite.js'), '--port', '5173', '--strictPort'], {

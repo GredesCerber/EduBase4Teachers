@@ -103,10 +103,13 @@ Server settings live in `server/.env` (template: `server/.env.example`):
 | Variable | Default | Purpose |
 |---|---|---|
 | `PORT` | `4000` | API port |
+| `API_HOST` | `127.0.0.1` | address the API listens on: only this computer by default. Set `0.0.0.0` to accept connections from the network (another device, a container, a hosting platform) |
 | `JWT_SECRET` | random, made by `npm install` | secret for signing tokens. At least 32 characters. A missing, short or placeholder value is replaced with a random one at each start (everyone signs in again); with `NODE_ENV=production` the server refuses to start |
-| `DB_PATH` | `server/auth.db` | SQLite file; `:memory:` for an in-memory database. Set it in the shell: a value in `server/.env` is read too late to have an effect |
+| `DB_PATH` | `server/auth.db` | SQLite file (a relative path starts in `server/`); `:memory:` for an in-memory database. See the note below if you already had it in `server/.env` |
 | `UPLOADS_DIR` | `server/uploads` | where uploaded files are stored |
 | `CORS_ORIGINS` | `http://localhost:5173`, `http://127.0.0.1:5173` | comma-separated origins allowed to call the API from a browser |
+
+A variable set in the shell wins over `server/.env`. Earlier versions ignored `DB_PATH` in `server/.env` and kept the data in `server/auth.db`. If you had that line, stop the server and move `auth.db` to the new place (with `auth.db-wal` and `auth.db-shm`, if they exist), or delete the line; otherwise the app starts with an empty database (the server prints a notice when it creates one).
 
 To generate a secret: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
 
@@ -119,13 +122,17 @@ npm run admin -- grant teacher@example.com        # shows the account, changes n
 npm run admin -- grant teacher@example.com --yes
 ```
 
-E-mail addresses are not verified, so check that the account belongs to the right person. If the server is started with `DB_PATH`, set the same value for this command. `ADMIN_EMAILS` from earlier versions is ignored; accounts that are already admins stay admins.
+E-mail addresses are not verified, so check that the account belongs to the right person. The command uses the same database as the server, including `DB_PATH` from `server/.env`; if you set `DB_PATH` in the shell for the server, set it for this command too. `ADMIN_EMAILS` from earlier versions is ignored; accounts that are already admins stay admins.
 
-Frontend: `VITE_API_BASE_URL` in `.env` (default `/api`, served through the Vite proxy).
+### Frontend
+
+`VITE_API_BASE_URL` in `.env` is the address of the API. By default it is not set: the client uses `/api` on the address of the page, and Vite passes the requests on to the API (`npm run dev`, `npm run preview`).
+
+If your `.env` was created by an earlier version, it contains `VITE_API_BASE_URL=http://localhost:4000/api`. `npm run dev` keeps working with it, but `npm run preview` is blocked by CORS. To use the preview, delete that line and run `npm run build` again. `npm install` never changes an existing `.env`.
 
 ## Security
 
-- The Vite dev server listens on localhost only (the API on port 4000 accepts connections from the network) and does not serve the API folder, databases or environment files. To show the app to someone, use `npm run tunnel` or deploy the build.
+- The API and the Vite dev server accept connections only from this computer (for the API, `API_HOST` changes it). The dev server does not serve the API folder, databases or environment files. To show the app to someone, use `npm run tunnel` or deploy the build.
 - Passwords are hashed with bcrypt. Tokens are signed JWTs; admin rights are given only by a command on the server and are checked against the database on every privileged action.
 - CORS allows only the configured origins.
 - Uploads are limited by MIME type and size. Files are served with `X-Content-Type-Options: nosniff`; anything other than images and PDF is sent as a download.
@@ -147,7 +154,7 @@ All routes are under `/api`. Authenticated routes need `Authorization: Bearer <t
 npm test
 ```
 
-- API: 40 tests with `node:test` and Supertest against an in-memory SQLite database (auth, materials, uploads, permissions, favorites, forum, security rules). The news source is mocked, so tests need no network.
+- API: 82 tests with `node:test` and Supertest against an in-memory SQLite database (auth, materials, uploads, permissions, favorites, forum, security rules). The news source is mocked, so tests need no network.
 - UI: Vitest and Testing Library (sign-in flow and logout on an expired token, materials list states, date formatting).
 - GitHub Actions runs lint, build, both test suites and a server start check on Ubuntu (Node 22) and Windows (Node 26).
 

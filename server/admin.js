@@ -2,7 +2,8 @@
 //   npm run admin -- list
 //   npm run admin -- grant <email> [--yes]
 //   npm run admin -- revoke <email> [--yes]
-// Works on the same database as the server; if you start the server with DB_PATH, set it here too.
+// Works on the same database as the server: DB_PATH from server/.env, or from the shell if you set it there for the server.
+import './env.js'
 import fs from 'node:fs'
 import { resolveDbPath } from './config.js'
 
@@ -33,7 +34,7 @@ async function main(args) {
     return
   }
 
-  const user = await findUserByEmail(email.trim())
+  const user = await findUserByEmail(email)
   if (!user) throw new Error(`No account with the e-mail ${email}. Register it first.`)
   console.log(describe(user))
   const grant = command === 'grant'

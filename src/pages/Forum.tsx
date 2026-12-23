@@ -266,7 +266,7 @@ export function ForumThreadPage() {
               <form className="space-y-3" onSubmit={send}>
                 {error && <div className="text-sm text-red-600">{error}</div>}
                 <textarea className="border rounded-md p-2 w-full min-h-[100px]" placeholder={t('forum.postPlaceholder')} value={content} onChange={(e) => setContent(e.target.value)} />
-                <FileInput buttonText={t('forum.attach')} multiple accept="*/*" onSelect={(fs) => setFiles(fs || [])} hint={t('forum.attachHint')} />
+                <FileInput buttonText={t('forum.attach')} multiple accept="*/*" files={files} onSelect={(fs) => setFiles(fs || [])} hint={t('forum.attachHint')} />
                 <div className="flex justify-end">
                   <button className="btn btn-primary" disabled={!content.trim() && files.length === 0}>{t('forum.send')}</button>
                 </div>
