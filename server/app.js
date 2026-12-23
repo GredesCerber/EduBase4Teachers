@@ -1,8 +1,8 @@
+import './env.js'
 import express from 'express'
 import morgan from 'morgan'
 import compression from 'compression'
 import cors from 'cors'
-import dotenv from 'dotenv'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import multer from 'multer'
@@ -15,8 +15,6 @@ import { db, initDb, findUserByEmail, createUser, findUserById, createMaterial, 
 import { resolveJwtSecret, resolveCorsOrigins, corsOriginCheck } from './config.js'
 import catalog from '../shared/catalog.json' with { type: 'json' }
 
-// Tests set their own environment; do not let a developer's .env leak into them
-if (process.env.NODE_ENV !== 'test') dotenv.config()
 export const app = express()
 const JWT_SECRET = resolveJwtSecret()
 const MIN_PASSWORD_LENGTH = 6

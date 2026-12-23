@@ -104,9 +104,11 @@ Server settings live in `server/.env` (template: `server/.env.example`):
 |---|---|---|
 | `PORT` | `4000` | API port |
 | `JWT_SECRET` | random, made by `npm install` | secret for signing tokens. At least 32 characters. A missing, short or placeholder value is replaced with a random one at each start (everyone signs in again); with `NODE_ENV=production` the server refuses to start |
-| `DB_PATH` | `server/auth.db` | SQLite file; `:memory:` for an in-memory database. Set it in the shell: a value in `server/.env` is read too late to have an effect |
+| `DB_PATH` | `server/auth.db` | SQLite file (a relative path starts in `server/`); `:memory:` for an in-memory database. See the note below if you already had it in `server/.env` |
 | `UPLOADS_DIR` | `server/uploads` | where uploaded files are stored |
 | `CORS_ORIGINS` | `http://localhost:5173`, `http://127.0.0.1:5173` | comma-separated origins allowed to call the API from a browser |
+
+A variable set in the shell wins over `server/.env`. Earlier versions ignored `DB_PATH` in `server/.env` and kept the data in `server/auth.db`. If you had that line, stop the server and move `auth.db` to the new place (with `auth.db-wal` and `auth.db-shm`, if they exist), or delete the line; otherwise the app starts with an empty database.
 
 To generate a secret: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
 
@@ -119,7 +121,7 @@ npm run admin -- grant teacher@example.com        # shows the account, changes n
 npm run admin -- grant teacher@example.com --yes
 ```
 
-E-mail addresses are not verified, so check that the account belongs to the right person. If the server is started with `DB_PATH`, set the same value for this command. `ADMIN_EMAILS` from earlier versions is ignored; accounts that are already admins stay admins.
+E-mail addresses are not verified, so check that the account belongs to the right person. The command uses the same database as the server, including `DB_PATH` from `server/.env`; if you set `DB_PATH` in the shell for the server, set it for this command too. `ADMIN_EMAILS` from earlier versions is ignored; accounts that are already admins stay admins.
 
 Frontend: `VITE_API_BASE_URL` in `.env` (default `/api`, served through the Vite proxy).
 

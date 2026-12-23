@@ -1,3 +1,4 @@
+import './env.js' // first: DB_PATH may come from server/.env
 import sqlite3 from 'sqlite3'
 import path from 'node:path'
 import fs from 'node:fs'
