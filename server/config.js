@@ -55,6 +55,12 @@ export function resolveDbPath(env = process.env) {
   return path.resolve(SERVER_DIR, out)
 }
 
+// Address the API listens on: this computer only, unless API_HOST says otherwise (0.0.0.0 for every network
+// interface). Not HOST: some shells set that one to the computer's name.
+export function resolveApiHost(env = process.env) {
+  return String(env.API_HOST || '').trim() || '127.0.0.1'
+}
+
 const DEV_CORS_ORIGINS = ['http://localhost:5173', 'http://127.0.0.1:5173']
 
 // CORS allowlist: CORS_ORIGINS (comma separated) wins; otherwise the Vite dev origins outside production

@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import { resolveJwtSecret, resolveCorsOrigins, corsOriginCheck } from '../config.js'
+import { resolveJwtSecret, resolveApiHost, resolveCorsOrigins, corsOriginCheck } from '../config.js'
 
 const configUrl = new URL('../config.js', import.meta.url).href
 
@@ -49,6 +49,13 @@ test('JWT secret: the value from the example file counts as not set', () => {
   assert.equal(resolveJwtSecret({ ...env, JWT_SECRET: REAL }, () => {}, example), REAL)
   assert.equal(resolveJwtSecret({ ...env, JWT_SECRET: REAL }, () => {}, path.join(dir, 'missing')), REAL)
   fs.rmSync(dir, { recursive: true, force: true })
+})
+
+test('API address: this computer only, unless API_HOST is set', () => {
+  assert.equal(resolveApiHost({}), '127.0.0.1')
+  assert.equal(resolveApiHost({ API_HOST: '  ' }), '127.0.0.1')
+  assert.equal(resolveApiHost({ HOST: 'my-computer' }), '127.0.0.1')
+  assert.equal(resolveApiHost({ API_HOST: '0.0.0.0' }), '0.0.0.0')
 })
 
 test('CORS origins: env list wins, trailing slashes and spaces are ignored', () => {

@@ -65,7 +65,7 @@ async function main() {
   const { result } = concurrently(
     [
       // production: the server refuses to start without a real JWT_SECRET. cwd: it reads server/.env
-      { name: 'server', command: 'node index.js', cwd: path.join(root, 'server'), env: { NODE_ENV: 'production', PORT: String(API_PORT) } },
+      { name: 'server', command: 'node index.js', cwd: path.join(root, 'server'), env: { NODE_ENV: 'production', PORT: String(API_PORT), API_HOST: '127.0.0.1' } },
       { name: 'web', command: `node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port ${WEB_PORT} --strictPort`, cwd: root },
       { name: 'ngrok', command: 'node scripts/tunnel.mjs --open', cwd: root },
     ],

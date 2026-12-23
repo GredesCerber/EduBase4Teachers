@@ -103,6 +103,7 @@ Server settings live in `server/.env` (template: `server/.env.example`):
 | Variable | Default | Purpose |
 |---|---|---|
 | `PORT` | `4000` | API port |
+| `API_HOST` | `127.0.0.1` | address the API listens on: only this computer by default. Set `0.0.0.0` to accept connections from the network (another device, a container, a hosting platform) |
 | `JWT_SECRET` | random, made by `npm install` | secret for signing tokens. At least 32 characters. A missing, short or placeholder value is replaced with a random one at each start (everyone signs in again); with `NODE_ENV=production` the server refuses to start |
 | `DB_PATH` | `server/auth.db` | SQLite file (a relative path starts in `server/`); `:memory:` for an in-memory database. See the note below if you already had it in `server/.env` |
 | `UPLOADS_DIR` | `server/uploads` | where uploaded files are stored |
@@ -127,7 +128,7 @@ Frontend: `VITE_API_BASE_URL` in `.env` (default `/api`, served through the Vite
 
 ## Security
 
-- The Vite dev server listens on localhost only (the API on port 4000 accepts connections from the network) and does not serve the API folder, databases or environment files. To show the app to someone, use `npm run tunnel` or deploy the build.
+- The API and the Vite dev server accept connections only from this computer (for the API, `API_HOST` changes it). The dev server does not serve the API folder, databases or environment files. To show the app to someone, use `npm run tunnel` or deploy the build.
 - Passwords are hashed with bcrypt. Tokens are signed JWTs; admin rights are given only by a command on the server and are checked against the database on every privileged action.
 - CORS allows only the configured origins.
 - Uploads are limited by MIME type and size. Files are served with `X-Content-Type-Options: nosniff`; anything other than images and PDF is sent as a download.

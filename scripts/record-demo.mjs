@@ -317,7 +317,7 @@ async function recordLanguage(chromium, lang, dir) {
     // A temporary database, and none of the developer's settings: a variable set here, even empty, wins over server/.env
     server = start([path.join(REPO, 'server', 'index.js')], {
       cwd: dir,
-      env: { ...process.env, NODE_ENV: 'development', PORT: '4000', DB_PATH: path.join(dir, 'demo.db'), UPLOADS_DIR: path.join(dir, 'uploads'), JWT_SECRET: '', CORS_ORIGINS: '', ADMIN_EMAILS: '' },
+      env: { ...process.env, NODE_ENV: 'development', PORT: '4000', API_HOST: '', DB_PATH: path.join(dir, 'demo.db'), UPLOADS_DIR: path.join(dir, 'uploads'), JWT_SECRET: '', CORS_ORIGINS: '', ADMIN_EMAILS: '' },
     }, path.join(dir, 'api.log'))
     await waitFor(`${API}/health`, server)
     vite = start([path.join(REPO, 'node_modules', 'vite', 'bin', 'vite.js'), '--port', '5173', '--strictPort'], {
