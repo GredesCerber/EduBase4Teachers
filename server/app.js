@@ -6,6 +6,7 @@ import cors from 'cors'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import multer from 'multer'
+import crypto from 'crypto'
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -703,9 +704,10 @@ const allowedMimes = new Set([
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, uploadsDir),
   filename: (_req, file, cb) => {
-    const stamp = Date.now()
+    // Random digits: files with the same name can arrive in the same millisecond
+    const stamp = `${Date.now()}${String(crypto.randomInt(1e9)).padStart(9, '0')}`
     const original = decodeAndSanitizeOriginal(file.originalname)
-    // Preserve (decoded) original name; prepend timestamp for uniqueness
+    // Preserve (decoded) original name; prepend the stamp for uniqueness
     cb(null, `${stamp}_____${original}`)
   },
 })

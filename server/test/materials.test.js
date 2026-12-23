@@ -411,3 +411,19 @@ for (const route of ['files', 'mains']) {
     assert.deepEqual((await stored()).sort(byId), ok.body.files.sort(byId))
   })
 }
+
+test('two files with the same name, uploaded in the same millisecond, are both kept', async (t) => {
+  const owner = await registerUser()
+  const m = (await createMaterial(owner)).body.material
+  const now = Date.now()
+  t.mock.method(Date, 'now', () => now)
+  const named = { filename: 'same.pdf', contentType: 'application/pdf' }
+  const res = await request(app)
+    .post(`/api/materials/${m.id}/files`)
+    .set('Authorization', owner.auth)
+    .attach('files', Buffer.from('first'), named)
+    .attach('files', Buffer.from('second'), named)
+  assert.equal(res.status, 201)
+  const contents = res.body.files.map((f) => fs.readFileSync(path.join(uploadsDir, path.basename(f.file_url)), 'utf8'))
+  assert.deepEqual(contents, ['first', 'second'])
+})
