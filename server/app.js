@@ -11,7 +11,7 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 import axios from 'axios'
 import { parseHtml, findAll, findFirst, text, attr } from './html.js'
-import { db, initDb, findUserByEmail, createUser, findUserById, createMaterial, listMaterialsByUser, listMaterialsFiltered, findMaterialById, deleteMaterialById, updateUserProfile, updateUserPassword, createMaterialFile, listFilesByMaterialIds, updateMaterial, findMaterialFileById, deleteMaterialFileById, addFavorite, removeFavorite, listFavoriteMaterialIds, incrementViews, incrementDownloads, getBasicStats, createForumThread, listForumThreads, getForumThread, createForumPost, addForumPostFile, listForumPosts, listForumFilesByPostIds, listForumReactionsByPostIds, toggleForumReaction, countThreadLikes, userLikedThread, toggleThreadLike, getForumPost } from './db.js'
+import { db, initDb, findUserByEmail, createUser, findUserById, findPasswordHash, createMaterial, listMaterialsByUser, listMaterialsFiltered, findMaterialById, deleteMaterialById, updateUserProfile, updateUserPassword, createMaterialFile, listFilesByMaterialIds, updateMaterial, findMaterialFileById, deleteMaterialFileById, addFavorite, removeFavorite, listFavoriteMaterialIds, incrementViews, incrementDownloads, getBasicStats, createForumThread, listForumThreads, getForumThread, createForumPost, addForumPostFile, listForumPosts, listForumFilesByPostIds, listForumReactionsByPostIds, toggleForumReaction, countThreadLikes, userLikedThread, toggleThreadLike, getForumPost } from './db.js'
 import { resolveJwtSecret, resolveCorsOrigins, corsOriginCheck } from './config.js'
 import catalog from '../shared/catalog.json' with { type: 'json' }
 
@@ -133,6 +133,7 @@ async function isAdminUser(userId) {
   return !!user?.is_admin
 }
 
+// req.user comes from the token: only `sub` (the id) is reliable, the e-mail and the name may have changed since
 function authMiddleware(req, res, next) {
   const auth = req.headers.authorization || ''
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : null
@@ -227,9 +228,9 @@ app.post('/api/auth/change-password', authMiddleware, async (req, res) => {
     const { currentPassword, newPassword } = req.body
     if (!currentPassword || !newPassword) return sendError(res, 400, 'missing_fields')
     if (String(newPassword).length < MIN_PASSWORD_LENGTH) return sendError(res, 400, 'password_too_short')
-    const userFull = await findUserByEmail(req.user.email)
-    if (!userFull) return sendError(res, 404, 'not_found')
-    const ok = await bcrypt.compare(String(currentPassword), userFull.password_hash)
+    const currentHash = await findPasswordHash(req.user.sub)
+    if (!currentHash) return sendError(res, 404, 'not_found')
+    const ok = await bcrypt.compare(String(currentPassword), currentHash)
     if (!ok) return sendError(res, 401, 'wrong_current_password')
     const password_hash = await bcrypt.hash(String(newPassword), 10)
     await updateUserPassword(req.user.sub, password_hash)
@@ -774,6 +775,7 @@ app.post('/api/materials', authMiddleware, (req, res) => {
       }
       if (!files.length) return sendError(res, 400, 'main_file_required')
 
+      const author = await findUserById(req.user.sub)
       const base = `${req.protocol}://${req.get('host')}`
       const main = files[0]
       const originalName = decodeAndSanitizeOriginal(main.originalname)
@@ -803,7 +805,7 @@ app.post('/api/materials', authMiddleware, (req, res) => {
         }
       }
       // Attach author for client convenience
-      return res.status(201).json({ material: { ...created, author_name: req.user.name, author_id: req.user.sub } })
+      return res.status(201).json({ material: { ...created, author_name: author.name, author_id: req.user.sub } })
     } catch (e) {
       console.error(e)
       if (!materialStored) await removeUploads(uploadedFiles(req))

@@ -143,3 +143,27 @@ test('profile update stores the email trimmed and in lower case', async () => {
 
   assert.equal((await put({ name: 'Renamed', email: '   ' })).status, 400)
 })
+
+test('change-password works with the token issued before an email change', async () => {
+  const u = await registerUser({ password: 'secret123' })
+  const oldEmail = u.user.email
+  const upd = await request(app)
+    .put('/api/auth/profile')
+    .set('Authorization', u.auth)
+    .send({ name: u.user.name, email: 'moved@example.com' })
+  assert.equal(upd.status, 200)
+  const change = (currentPassword, newPassword) =>
+    request(app)
+      .post('/api/auth/change-password')
+      .set('Authorization', u.auth)
+      .send({ currentPassword, newPassword })
+  assert.equal((await change('secret123', 'another1')).status, 200)
+
+  // Somebody else takes the old address: their password must not count as the first user's
+  await registerUser({ email: oldEmail, password: 'stranger1' })
+  assert.equal((await change('stranger1', 'hijacked1')).status, 401)
+  assert.equal((await change('another1', 'another2')).status, 200)
+  const login = (email, password) => request(app).post('/api/auth/login').send({ email, password })
+  assert.equal((await login('moved@example.com', 'another2')).status, 200)
+  assert.equal((await login(oldEmail, 'stranger1')).status, 200)
+})

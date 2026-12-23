@@ -328,3 +328,14 @@ test('an extra main file that cannot be recorded is removed from disk', async ()
     await run('DROP TRIGGER fail_file')
   }
 })
+
+test('a new material shows the current author name, not the one in the token', async () => {
+  const u = await registerUser({ name: 'Old Name' })
+  await request(app)
+    .put('/api/auth/profile')
+    .set('Authorization', u.auth)
+    .send({ name: 'New Name', email: u.user.email })
+  const res = await createMaterial(u)
+  assert.equal(res.status, 201)
+  assert.equal(res.body.material.author_name, 'New Name')
+})

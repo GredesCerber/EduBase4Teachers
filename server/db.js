@@ -221,6 +221,10 @@ export function findUserById(id) {
   })
 }
 
+export async function findPasswordHash(id) {
+  return (await get('SELECT password_hash FROM users WHERE id = ?', [id]))?.password_hash
+}
+
 export function createMaterial(data) {
   const {
     user_id,
