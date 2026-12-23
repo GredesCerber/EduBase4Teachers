@@ -7,6 +7,9 @@ const serverDir = fileURLToPath(new URL('./server', import.meta.url))
   .replaceAll('\\', '/')
   .replace(/[$^*+?()[\]{}!@|]/g, '\\$&')
 
+// The API listens on 127.0.0.1. With `localhost` Node may try ::1 first; on Windows that adds 250 ms to each request.
+const API = 'http://127.0.0.1:4000'
+
 // https://vitejs.dev/config/
 export default defineConfig({
   plugins: [react()],
@@ -42,13 +45,13 @@ export default defineConfig({
     watch: { usePolling: false, interval: 150 },
     proxy: {
       '/api': {
-        target: 'http://localhost:4000',
+        target: API,
         changeOrigin: true,
         secure: false,
       },
       // Proxy static uploads to avoid mixed content when app is opened via HTTPS tunnel
       '/uploads': {
-        target: 'http://localhost:4000',
+        target: API,
         changeOrigin: true,
         secure: false,
       },

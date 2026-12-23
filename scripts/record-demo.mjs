@@ -7,7 +7,7 @@
 // Options: --lang en|ru (default: both), --keep (keep the temporary folder with the captured frames).
 //
 // Each language gets a temporary database and uploads folder; server/auth.db and server/uploads are not touched.
-// The API does not read a .env file, and the frontend is pointed at it whatever .env says.
+// The API runs with its default settings, whatever server/.env says, and the frontend is pointed at it whatever .env says.
 
 /* global document, window */
 import { spawn, spawnSync } from 'node:child_process'

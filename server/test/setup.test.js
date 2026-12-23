@@ -6,6 +6,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { loadEnv, resolveConfig } from 'vite'
+import { resolveApiHost } from '../config.js'
 
 const script = fileURLToPath(new URL('../../scripts/setup.mjs', import.meta.url))
 
@@ -57,5 +58,9 @@ test('a fresh .env keeps the client on the address of the page; an existing .env
 
   // Both `npm run dev` and `npm run preview` pass these paths on to the API
   const config = await resolveConfig({ root: project, configFile: path.join(project, 'vite.config.ts'), logLevel: 'silent' }, 'serve')
-  for (const { proxy } of [config.server, config.preview]) assert.deepEqual(Object.keys(proxy), ['/api', '/uploads'])
+  for (const { proxy } of [config.server, config.preview]) {
+    assert.deepEqual(Object.keys(proxy), ['/api', '/uploads'])
+    // The address the API listens on, not `localhost`: that may mean ::1 first, where nothing answers
+    for (const { target } of Object.values(proxy)) assert.equal(new URL(target).hostname, resolveApiHost({}))
+  }
 })
