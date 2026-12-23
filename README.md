@@ -5,7 +5,7 @@
 [![CI](https://github.com/GredesCerber/EduBase4Teachers/actions/workflows/ci.yml/badge.svg)](https://github.com/GredesCerber/EduBase4Teachers/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A methodical online resource for school teachers, built for teachers in Kazakhstan. Teachers share lesson materials, find them through full-text search and filters, keep favorites, and discuss their practice on a forum. The interface is bilingual: English and Russian, switched with EN | RU in the header.
+A website where school teachers in Kazakhstan share lesson materials and find each other's. It has full-text search and filters, favorites, and a forum to discuss teaching practice. The interface is bilingual: English and Russian, switched with EN | RU in the header.
 
 ![Demo: a teacher signs in, searches and filters materials, previews and saves one, uploads a new one, reacts in a forum thread and switches the interface to Russian](docs/demo/demo-en.gif)
 
