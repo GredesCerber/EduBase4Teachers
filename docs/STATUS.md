@@ -81,6 +81,6 @@ Each step is its own branch and PR into `main`.
 - `postinstall` creates `.env` files from the examples; never read or commit them. It never changes existing ones, so a `.env` made before 2026-12-23 still has `VITE_API_BASE_URL=http://localhost:4000/api` (what to change: README, "Frontend").
 - `server/env.js` loads `server/.env` and must stay the first import of `app.js`, `db.js` and `admin.js`: `db.js` opens the database while it is being imported.
 - Vite runs one preview per project: a second one exits with "Found another Vite preview process".
-- Screenshots: `C:\dev\work\EduBase4Teachers\shoot-i18n.mjs <repo> <workDir>` (not in the repo) with Vite running on 5173 and port 4000 free: for each language it starts the API on a fresh DB, runs `seed:demo --lang <lang>`, and saves 5 PNGs at 1366x860 to `docs/screenshots/<lang>/`.
+- Screenshots: `shoot-i18n.mjs <repo> <workDir>` in the work folder (not in the repo) with Vite running on 5173 and port 4000 free: for each language it starts the API on a fresh DB, runs `seed:demo --lang <lang>`, and saves 5 PNGs at 1366x860 to `docs/screenshots/<lang>/`.
 - A new UI string goes into the right `src/i18n/dict/<area>.ts` in both `ru` and `en`; the Cyrillic-scan test fails on hard-coded Russian in `src/`. A new subject or type goes into `shared/catalog.json` with its English label.
 - inform.kz blocks automated requests (403), so the news page is usually empty locally.
