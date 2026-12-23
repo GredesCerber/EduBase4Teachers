@@ -23,7 +23,8 @@ describe('Forum post form', () => {
   })
 
   async function fillForm() {
-    const user = userEvent.setup()
+    // user-event does not know accept="*/*" and would drop the file
+    const user = userEvent.setup({ applyAccept: false })
     const { container } = renderWithProviders(
       <Routes>
         <Route path="/experience/forum/:id" element={<ForumThreadPage />} />
