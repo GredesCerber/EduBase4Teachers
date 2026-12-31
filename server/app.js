@@ -19,6 +19,10 @@ import catalog from '../shared/catalog.json' with { type: 'json' }
 export const app = express()
 const JWT_SECRET = resolveJwtSecret()
 const MIN_PASSWORD_LENGTH = 6
+const MAX_FILE_SIZE = 20 * 1024 * 1024 // 20MB
+const MAX_FILES = 10
+// The largest request with files: all of them at full size, and room for the text fields
+const MAX_UPLOAD_SIZE = MAX_FILES * MAX_FILE_SIZE + 10 * 1024 * 1024
 
 // API errors carry a stable `code` that the client translates; `message` is an English
 // description for API consumers and logs.
@@ -102,18 +106,50 @@ function hasNestedField(body) {
   return Object.values(body).some((v) => typeof v === 'object' && v !== null)
 }
 
+// Reads an upload up to the largest allowed size: `refuse` is called as soon as the request is known to be
+// above it, by its Content-Length or, without one, by the bytes received. Returns false when it already was.
+function limitUploadSize(req, refuse) {
+  if (Number(req.headers['content-length']) > MAX_UPLOAD_SIZE) {
+    refuse()
+    return false
+  }
+  let received = 0
+  req.on('data', function count(chunk) {
+    received += chunk.length
+    if (received <= MAX_UPLOAD_SIZE) return
+    req.off('data', count)
+    refuse()
+  })
+  return true
+}
+
+// Answers before the end of the request: the connection closes after it, and the rest is not read
+function sendErrorAndClose(req, res, status, code) {
+  res.set('Connection', 'close')
+  // Tells multer, which may still be storing a file, that the request is over
+  res.once('close', () => req.destroy())
+  return sendError(res, status, code)
+}
+
 // Runs a multer middleware and refuses the request when a field is not plain or any of its files is empty.
 // The size is known only after the file is stored, so fileFilter cannot check it.
 function receiveUpload(receive) {
-  return (req, res, done) =>
+  return (req, res, done) => {
+    // From here on the answer comes from the route
+    let handedOn = false
+    const fits = limitUploadSize(req, () => (handedOn ? req.destroy() : sendErrorAndClose(req, res, 400, 'file_too_large')))
+    if (!fits) return
     receive(req, res, async (err) => {
       const files = uploadedFiles(req)
+      if (res.headersSent) return removeUploads(files)
+      handedOn = true
       if (err) return done(err)
       const nested = hasNestedField(req.body)
       if (!nested && files.every((f) => f.size > 0)) return done()
       await removeUploads(files)
       done(nested ? Object.assign(new Error('Nested field'), { code: 'NESTED_FIELD' }) : Object.assign(new Error('Empty file'), { code: 'EMPTY_FILE' }))
     })
+  }
 }
 
 // Map multer / fileFilter errors to API error codes
@@ -184,13 +220,16 @@ async function isAdminUser(userId) {
   return !!user?.is_admin
 }
 
-// Refuses a request without a valid token. A file that is still on its way is read to the end first:
-// an answer in the middle of an upload closes the connection, and the client sees a broken
-// connection (502 through the Vite proxy) instead of 401.
+// Refuses a request without a valid token. An upload of an allowed size is read to the end first:
+// an answer in the middle of it closes the connection, and the client sees a broken
+// connection (502 through the Vite proxy) instead of 401. A larger one is answered at once.
 function refuseUnauthorized(req, res) {
   if (!req.is('multipart/form-data')) return sendError(res, 401, 'unauthorized')
-  req.once('end', () => sendError(res, 401, 'unauthorized'))
-  req.resume()
+  const fits = limitUploadSize(req, () => sendErrorAndClose(req, res, 401, 'unauthorized'))
+  if (!fits) return
+  req.once('end', () => {
+    if (!res.headersSent) sendError(res, 401, 'unauthorized')
+  })
 }
 
 // req.user comes from the token: only `sub` (the id) is reliable, the e-mail and the name may have changed since
@@ -429,7 +468,7 @@ app.post('/api/forum/threads/:id/like', authMiddleware, async (req, res) => {
 
 // Post a message with optional files (auth)
 app.post('/api/forum/threads/:id/posts', authMiddleware, (req, res) => {
-  receiveUpload(forumUpload.array('files', 10))(req, res, async (err) => {
+  receiveUpload(forumUpload.array('files', MAX_FILES))(req, res, async (err) => {
     const files = uploadedFiles(req)
     // The message exists from here on, and its files belong to it
     let posted = false
@@ -838,7 +877,7 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
-  limits: { fileSize: 20 * 1024 * 1024 }, // 20MB
+  limits: { fileSize: MAX_FILE_SIZE },
   fileFilter: (_req, file, cb) => {
     if (allowedMimes.has(file.mimetype)) cb(null, true)
     else cb(new Error('Unsupported file type'))
@@ -868,7 +907,7 @@ const allowedForumMimes = new Set([
 
 const forumUpload = multer({
   storage,
-  limits: { fileSize: 20 * 1024 * 1024 },
+  limits: { fileSize: MAX_FILE_SIZE },
   fileFilter: (_req, file, cb) => {
     if (allowedForumMimes.has(file.mimetype)) return cb(null, true)
     // Allow some files that come as octet-stream based on extension
@@ -883,7 +922,7 @@ const forumUpload = multer({
 
 // Create material with optional file upload (auth required)
 app.post('/api/materials', authMiddleware, (req, res) => {
-  receiveUpload(upload.array('file', 10))(req, res, async (err) => {
+  receiveUpload(upload.array('file', MAX_FILES))(req, res, async (err) => {
     let materialStored = false
     try {
       if (err) return sendUploadError(res, err)
@@ -1172,7 +1211,7 @@ app.put('/api/materials/:id', authMiddleware, (req, res) => {
 // Adds the uploaded files to a material (owner or admin). A request that is not carried out leaves nothing on disk.
 function addMaterialFiles(isMain) {
   return (req, res) => {
-    receiveUpload(upload.array('files', 10))(req, res, async (err) => {
+    receiveUpload(upload.array('files', MAX_FILES))(req, res, async (err) => {
       let unrecorded = uploadedFiles(req)
       const reject = async (status, code) => {
         await removeUploads(unrecorded)
