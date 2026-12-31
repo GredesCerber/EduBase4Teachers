@@ -3,6 +3,7 @@ import AccountNav from '@/components/AccountNav'
 import Section from '@/components/Section'
 import { createMaterial, getMyMaterials as apiGetMyMaterials, deleteMaterial as apiDeleteMaterial, editMaterial, uploadExtraFiles, getMaterialFiles, deleteAttachment, uploadMainFiles, markAttachmentAsMain, deleteMainFile, serverUrl } from '@/api/axios'
 import { useI18n } from '@/i18n/I18nContext'
+import { useDialog } from '@/utils/useDialog'
 import { externalUrl } from '@/utils/link'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import type { MaterialType, UserMaterial } from '@/types/material'
@@ -332,9 +333,9 @@ export default function MyMaterials() {
       }>
         <ul className="divide-y">
           {filtered.map((m) => (
-            <li key={m.id} className="p-4 flex items-start justify-between gap-4">
-              <div className="min-w-0">
-                <div className="font-medium truncate" title={m.title}>{m.title}</div>
+            <li key={m.id} className="py-4 sm:px-4 flex flex-col sm:flex-row items-start justify-between gap-2 sm:gap-4">
+              <div className="min-w-0 max-w-full">
+                <div className="font-medium break-words sm:truncate" title={m.title}>{m.title}</div>
                 <div className="text-sm text-slate-600">
                   {subjectLabel(m.subject)} · {t('common.grade', { n: m.grade })} · {typeLabel(m.type)}
                 </div>
@@ -352,13 +353,13 @@ export default function MyMaterials() {
                     <ul className="list-disc ml-5 space-y-1">
                       {m.fileUrl && (
                         <li>
-                          <a href={serverUrl(`/api/materials/${m.id}/download`)} className="underline">{m.fileName || t('account.file.download')}</a>
+                          <a href={serverUrl(`/api/materials/${m.id}/download`)} className="inline-flex underline break-all py-1.5 sm:py-0">{m.fileName || t('account.file.download')}</a>
                           {m.size ? <span className="text-slate-500"> ({t('account.file.sizeKb', { n: Math.round(m.size / 1024) })})</span> : null}
                         </li>
                       )}
                       {(m.attachments || []).filter((f: any) => f.is_main === 1).map((f: any) => (
                         <li key={f.id}>
-                          <a href={serverUrl(`/api/files/${f.id}/download`)} className="underline break-all">{f.file_name}</a>
+                          <a href={serverUrl(`/api/files/${f.id}/download`)} className="inline-flex underline break-all py-1.5 sm:py-0">{f.file_name}</a>
                           {f.size ? <span className="text-slate-500"> ({t('account.file.sizeKb', { n: Math.round((f.size || 0) / 1024) })})</span> : null}
                         </li>
                       ))}
@@ -395,10 +396,10 @@ export default function MyMaterials() {
                 {/* Adding files from the list was removed; it is only available in the edit dialog. */}
               </div>
               <div className="flex items-center gap-4 shrink-0">
-                <button className="text-blue-600 hover:underline" onClick={() => { setEditTarget(m); setEditOpen(true) }}>
+                <button className="py-2 sm:py-0 text-blue-600 hover:underline" onClick={() => { setEditTarget(m); setEditOpen(true) }}>
                   {t('common.edit')}
                 </button>
-                <button className="text-red-600 hover:underline" onClick={() => requestDelete(m.id)}>
+                <button className="py-2 sm:py-0 text-red-600 hover:underline" onClick={() => requestDelete(m.id)}>
                   {t('common.delete')}
                 </button>
               </div>
@@ -406,6 +407,7 @@ export default function MyMaterials() {
           ))}
           {loadError && <li role="alert" className="p-4 text-red-600">{errorText(loadError.error, 'materials.loadError')}</li>}
           {!loadError && items.length === 0 && <li className="p-4 text-slate-500">{t('account.list.empty')}</li>}
+          {!loadError && items.length > 0 && filtered.length === 0 && <li className="p-4 text-slate-500">{t('account.list.notFound')}</li>}
         </ul>
       </Section>
 
@@ -459,6 +461,9 @@ function EditMaterialDialog({ material, onClose, onSaved, onPartialSave }: { mat
   const [editUploadPct, setEditUploadPct] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
+  // Escape must not throw away typed changes or hide a save in progress
+  const [touched, setTouched] = useState(false)
+  const dialogRef = useDialog(true, () => { if (!touched && !saving) onClose() })
   const canSave = title && subject && grade && typeV
 
   const submit = async (e: React.FormEvent) => {
@@ -529,12 +534,12 @@ function EditMaterialDialog({ material, onClose, onSaved, onPartialSave }: { mat
   return (
   <div className="fixed inset-0 z-30 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40 z-0" onClick={onClose} />
-      <div className="relative z-10 bg-white w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-md shadow-lg">
+      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('account.edit.title')} className="outline-none relative z-10 bg-white w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-md shadow-lg">
         <div className="sticky top-0 bg-white border-b p-4 flex items-center justify-between">
           <h3 className="font-semibold">{t('account.edit.title')}</h3>
-          <button className="text-slate-600 hover:text-slate-900" onClick={onClose}>✕</button>
+          <button className="p-2 -m-2 text-slate-600 hover:text-slate-900" aria-label={t('common.close')} onClick={onClose}>✕</button>
         </div>
-        <form className="p-4 space-y-6" onSubmit={submit}>
+        <form className="p-4 space-y-6" onChange={() => setTouched(true)} onSubmit={submit}>
           <div>
             <h4 className="text-sm font-semibold text-slate-700 mb-3">{t('account.section.basic')}</h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -571,7 +576,7 @@ function EditMaterialDialog({ material, onClose, onSaved, onPartialSave }: { mat
               </label>
             </div>
           </div>
-          <div>
+          <div className="mt-6">
             <h4 className="text-sm font-semibold text-slate-700 mb-3">{t('account.section.files')}</h4>
             <div className="rounded-md border p-3 mb-3 bg-slate-50 text-sm space-y-2">
               <div>
@@ -580,7 +585,7 @@ function EditMaterialDialog({ material, onClose, onSaved, onPartialSave }: { mat
                   {mainName && (
                     <li className="flex items-center gap-2 break-all">
                       <span>{mainName} <span className="text-slate-500">{t('account.file.current')}</span></span>
-                      <button type="button" className="text-red-600 hover:underline" onClick={async () => {
+                      <button type="button" className="shrink-0 text-red-600 hover:underline" onClick={async () => {
                         try {
                           if (!confirm(t('account.file.confirmDeleteMain'))) return
                           const res = await deleteMainFile(material.id)

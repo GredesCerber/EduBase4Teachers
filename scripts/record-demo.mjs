@@ -210,9 +210,9 @@ async function scenario(page, t, uploadFile, skip) {
 
   // Sign in with the demo account
   await sleep(900)
-  await open(nav.getByRole('link', { name: t.signIn, exact: true }), page.getByPlaceholder('Email'), 400)
-  await type(page.getByPlaceholder('Email'), EMAIL)
-  await type(page.getByPlaceholder(t.password, { exact: true }), PASSWORD)
+  await open(nav.getByRole('link', { name: t.signIn, exact: true }), page.getByLabel('Email'), 400)
+  await type(page.getByLabel('Email'), EMAIL)
+  await type(page.getByLabel(t.password, { exact: true }), PASSWORD)
   await open(page.locator('main form button.btn'), field(t.fieldTitle))
 
   // Catalogue: search, filter, preview, save to favorites

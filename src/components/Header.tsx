@@ -20,7 +20,7 @@ export function LanguageSwitch() {
           type="button"
           onClick={() => setLang(l)}
           aria-pressed={lang === l}
-          className={`px-2 py-1 ${lang === l ? 'bg-primary-600 text-white' : 'text-slate-600 hover:bg-sky-100'}`}
+          className={`px-3 py-2.5 xl:px-2 xl:py-1 ${lang === l ? 'bg-primary-600 text-white' : 'text-slate-600 hover:bg-sky-100'}`}
         >
           {l.toUpperCase()}
         </button>
@@ -45,8 +45,9 @@ export default function Header() {
         <div className="xl:hidden flex items-center gap-1">
         <LanguageSwitch />
         <button
-          className="xl:hidden p-2 rounded hover:bg-sky-100"
+          className="xl:hidden px-3 py-2 rounded hover:bg-sky-100"
           aria-label={t('nav.menuOpen')}
+          aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
         >
           ☰

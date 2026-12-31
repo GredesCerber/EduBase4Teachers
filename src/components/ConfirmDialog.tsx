@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
 import { useI18n } from '@/i18n/I18nContext'
+import { useDialog } from '@/utils/useDialog'
 
 type Props = {
   open: boolean
@@ -23,21 +23,14 @@ export default function ConfirmDialog({
   loading = false,
 }: Props) {
   const { t } = useI18n()
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (!open) return
-      if (e.key === 'Escape') onCancel()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, onCancel])
+  const dialogRef = useDialog(open, onCancel)
 
   if (!open) return null
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div className="absolute inset-0 bg-black/40" onClick={loading ? undefined : onCancel} />
-      <div className="relative mx-4 w-full max-w-md rounded-lg bg-white shadow-lg">
+      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title ?? t('pages.confirm.title')} className="outline-none relative mx-4 w-full max-w-md rounded-lg bg-white shadow-lg">
         <div className="px-5 py-4 border-b">
           <h3 className="text-lg font-semibold">{title ?? t('pages.confirm.title')}</h3>
         </div>

@@ -130,7 +130,7 @@ export default function Settings() {
                 />
                 <button
                   type="button"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700"
+                  className="absolute right-0 top-1/2 -translate-y-1/2 p-2.5 text-slate-500 hover:text-slate-700"
                   aria-label={showCur ? t('account.settings.hidePassword') : t('account.settings.showPassword')}
                   onClick={() => setShowCur((v) => !v)}
                 >
@@ -153,7 +153,7 @@ export default function Settings() {
                 />
                 <button
                   type="button"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700"
+                  className="absolute right-0 top-1/2 -translate-y-1/2 p-2.5 text-slate-500 hover:text-slate-700"
                   aria-label={showNew ? t('account.settings.hidePassword') : t('account.settings.showPassword')}
                   onClick={() => setShowNew((v) => !v)}
                 >
@@ -176,7 +176,7 @@ export default function Settings() {
                 />
                 <button
                   type="button"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700"
+                  className="absolute right-0 top-1/2 -translate-y-1/2 p-2.5 text-slate-500 hover:text-slate-700"
                   aria-label={showRep ? t('account.settings.hidePassword') : t('account.settings.showPassword')}
                   onClick={() => setShowRep((v) => !v)}
                 >

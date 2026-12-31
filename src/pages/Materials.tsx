@@ -144,7 +144,7 @@ export default function Materials() {
             />
           </label>
 
-          <div className="grid gap-4 grid-cols-1 md:grid-cols-5 items-end">
+          <div className="grid gap-x-3 gap-y-4 md:gap-4 grid-cols-1 min-[24rem]:grid-cols-[4fr_3fr] md:grid-cols-5 items-end">
             <label className="block">
               <span className="block text-sm font-medium mb-1">{t('materials.subject')}</span>
               <select className="border rounded-md p-2 w-full" value={subject} onChange={(e) => setSubject(e.target.value)}>
@@ -180,7 +180,7 @@ export default function Materials() {
                 ))}
               </select>
             </label>
-            <div className="flex self-end md:justify-end md:justify-self-end">
+            <div className="min-[24rem]:col-span-2 md:col-span-1 flex self-end md:justify-end md:justify-self-end">
               <button
                 type="button"
                 className="px-4 py-2 rounded-md border hover:bg-slate-50 bg-white"
@@ -205,14 +205,14 @@ export default function Materials() {
       <Section title={t('materials.list')}>
         <ul className="divide-y">
           {list.map((m) => (
-            <li key={m.id} className="p-4 hover:bg-sky-50 flex items-start justify-between gap-4">
+            <li key={m.id} className="py-4 sm:px-4 hover:bg-sky-50 flex items-start justify-between gap-4">
               <div className="flex-1 min-w-0">
-                <div className="font-medium truncate" title={m.title}>{m.title}</div>
+                <div className="font-medium break-words sm:truncate" title={m.title}>{m.title}</div>
                 <div className="text-sm text-slate-600">{subjectLabel(m.subject)} · {t('common.grade', { n: m.grade })} · {typeLabel(m.type)}</div>
                 {m.authorName && (
                   <div className="text-sm text-slate-700">{t('common.author')}: {m.authorName}</div>
                 )}
-                <div className="text-xs text-slate-500 mt-1">{t('materials.views')}: {formatNumber(m.views ?? 0)} · {t('materials.downloads')}: {formatNumber(m.downloads ?? 0)}</div>
+                <div className="text-xs text-slate-500 mt-1">{t('materials.views')}: {formatNumber(m.views ?? 0)} · {t('materials.downloads')}: {formatNumber(m.downloads ?? 0)}<span className="sm:hidden"> · {formatDate(m.createdAt)}</span></div>
                 {m.link && (
                   <div className="text-sm mt-1">
                     {t('materials.link')}: <a href={externalUrl(m.link)} target="_blank" rel="noreferrer" className="underline">{t('materials.linkOpen')}</a>
@@ -232,28 +232,28 @@ export default function Materials() {
                           <ul className="list-disc ml-5">
                             {hasLegacyMain && (
                               <li>
-                                <div className="flex items-center gap-3">
-                                  <a href={serverUrl(`/api/materials/${m.id}/download`)} className="underline">
+                                <div className="flex flex-wrap items-center gap-x-3">
+                                  <a href={serverUrl(`/api/materials/${m.id}/download`)} className="underline break-all py-1.5 sm:py-0">
                                     {m.fileName || t('materials.downloadMain')}
                                   </a>
                                   {m.mimeType?.startsWith('image/') && m.fileUrl && (
-                                    <button className="text-primary-700 underline" onClick={() => openPreview(m.id, { url: m.fileUrl!, type: m.mimeType!, name: m.fileName })}>{t('materials.preview')}</button>
+                                    <button className="text-primary-700 underline py-1.5 sm:py-0" onClick={() => openPreview(m.id, { url: m.fileUrl!, type: m.mimeType!, name: m.fileName })}>{t('materials.preview')}</button>
                                   )}
                                   {m.mimeType === 'application/pdf' && m.fileUrl && (
-                                    <button className="text-primary-700 underline" onClick={() => openPreview(m.id, { url: m.fileUrl!, type: m.mimeType!, name: m.fileName })}>{t('materials.viewInBrowser')}</button>
+                                    <button className="text-primary-700 underline py-1.5 sm:py-0" onClick={() => openPreview(m.id, { url: m.fileUrl!, type: m.mimeType!, name: m.fileName })}>{t('materials.viewInBrowser')}</button>
                                   )}
                                 </div>
                               </li>
                             )}
                             {mainFiles.map((f: any) => (
                               <li key={f.id}>
-                                <div className="flex items-center gap-3">
-                                  <a href={serverUrl(`/api/files/${f.id}/download`)} className="underline">{f.file_name}</a>
+                                <div className="flex flex-wrap items-center gap-x-3">
+                                  <a href={serverUrl(`/api/files/${f.id}/download`)} className="underline break-all py-1.5 sm:py-0">{f.file_name}</a>
                                   {String(f.mime_type || '').startsWith('image/') && f.file_url && (
-                                    <button className="text-primary-700 underline" onClick={() => openPreview(m.id, { url: f.file_url, type: f.mime_type, name: f.file_name })}>{t('materials.preview')}</button>
+                                    <button className="text-primary-700 underline py-1.5 sm:py-0" onClick={() => openPreview(m.id, { url: f.file_url, type: f.mime_type, name: f.file_name })}>{t('materials.preview')}</button>
                                   )}
                                   {f.mime_type === 'application/pdf' && f.file_url && (
-                                    <button className="text-primary-700 underline" onClick={() => openPreview(m.id, { url: f.file_url, type: f.mime_type, name: f.file_name })}>{t('materials.viewInBrowser')}</button>
+                                    <button className="text-primary-700 underline py-1.5 sm:py-0" onClick={() => openPreview(m.id, { url: f.file_url, type: f.mime_type, name: f.file_name })}>{t('materials.viewInBrowser')}</button>
                                   )}
                                 </div>
                               </li>
@@ -267,13 +267,13 @@ export default function Materials() {
                           <ul className="list-disc ml-5">
                             {extraFiles.map((f: any) => (
                               <li key={f.id}>
-                                <div className="flex items-center gap-3">
-                                  <a href={serverUrl(`/api/files/${f.id}/download`)} className="underline">{f.file_name}</a>
+                                <div className="flex flex-wrap items-center gap-x-3">
+                                  <a href={serverUrl(`/api/files/${f.id}/download`)} className="underline break-all py-1.5 sm:py-0">{f.file_name}</a>
                                   {String(f.mime_type || '').startsWith('image/') && f.file_url && (
-                                    <button className="text-primary-700 underline" onClick={() => openPreview(m.id, { url: f.file_url, type: f.mime_type, name: f.file_name })}>{t('materials.preview')}</button>
+                                    <button className="text-primary-700 underline py-1.5 sm:py-0" onClick={() => openPreview(m.id, { url: f.file_url, type: f.mime_type, name: f.file_name })}>{t('materials.preview')}</button>
                                   )}
                                   {f.mime_type === 'application/pdf' && f.file_url && (
-                                    <button className="text-primary-700 underline" onClick={() => openPreview(m.id, { url: f.file_url, type: f.mime_type, name: f.file_name })}>{t('materials.viewInBrowser')}</button>
+                                    <button className="text-primary-700 underline py-1.5 sm:py-0" onClick={() => openPreview(m.id, { url: f.file_url, type: f.mime_type, name: f.file_name })}>{t('materials.viewInBrowser')}</button>
                                   )}
                                 </div>
                               </li>
@@ -289,7 +289,7 @@ export default function Materials() {
                 )}
               </div>
               <div className="flex items-center gap-3 shrink-0">
-                <div className="text-xs text-slate-500 whitespace-nowrap self-start">
+                <div className="hidden sm:block text-xs text-slate-500 whitespace-nowrap self-start">
                   {formatDate(m.createdAt)}
                 </div>
                 <StarButton
@@ -326,7 +326,7 @@ export default function Materials() {
           ))}
           {loadError && <li role="alert" className="p-4 text-red-600">{errorText(loadError.error, 'materials.loadError')}</li>}
           {!loadError && loading && list.length === 0 && <li className="p-4 text-slate-500">{t('common.loading')}</li>}
-          {!loadError && !loading && list.length === 0 && <li className="p-4 text-slate-500">{t('materials.empty')}</li>}
+          {!loadError && !loading && list.length === 0 && <li className="p-4 text-slate-500">{t(q || subject || type || grade ? 'materials.notFound' : 'materials.empty')}</li>}
         </ul>
       </Section>
       <div className="flex items-center justify-between">

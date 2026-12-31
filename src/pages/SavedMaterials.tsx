@@ -69,8 +69,8 @@ export default function SavedMaterials() {
           {all.map((m) => (
             <li key={m.id} className="p-4 hover:bg-sky-50 flex items-start justify-between gap-4">
               <div className="flex-1 min-w-0">
-                <div className="font-medium truncate" title={m.title}>{m.title}</div>
-                <div className="text-sm text-slate-600">{subjectLabel(m.subject)} · {t('common.grade', { n: m.grade })} · {typeLabel(m.type)}</div>
+                <div className="font-medium break-words sm:truncate" title={m.title}>{m.title}</div>
+                <div className="text-sm text-slate-600">{subjectLabel(m.subject)} · {t('common.grade', { n: m.grade })} · {typeLabel(m.type)}<span className="sm:hidden"> · {formatDate(m.createdAt)}</span></div>
                 {m.authorName && (
                   <div className="text-sm text-slate-700">{t('common.author')}: {m.authorName}</div>
                 )}
@@ -92,14 +92,14 @@ export default function SavedMaterials() {
                           <ul className="list-disc ml-5">
                             {hasLegacyMain && (
                               <li>
-                                <a href={serverUrl(`/api/materials/${m.id}/download`)} className="underline">
+                                <a href={serverUrl(`/api/materials/${m.id}/download`)} className="inline-flex underline break-all py-1.5 sm:py-0">
                                   {m.fileName || t('materials.downloadMain')}
                                 </a>
                               </li>
                             )}
                             {mainFiles.map((f: any) => (
                               <li key={f.id}>
-                                <a href={serverUrl(`/api/files/${f.id}/download`)} className="underline">{f.file_name}</a>
+                                <a href={serverUrl(`/api/files/${f.id}/download`)} className="inline-flex underline break-all py-1.5 sm:py-0">{f.file_name}</a>
                               </li>
                             ))}
                           </ul>
@@ -111,7 +111,7 @@ export default function SavedMaterials() {
                           <ul className="list-disc ml-5">
                             {extraFiles.map((f: any) => (
                               <li key={f.id}>
-                                <a href={serverUrl(`/api/files/${f.id}/download`)} className="underline">{f.file_name}</a>
+                                <a href={serverUrl(`/api/files/${f.id}/download`)} className="inline-flex underline break-all py-1.5 sm:py-0">{f.file_name}</a>
                               </li>
                             ))}
                           </ul>
@@ -125,7 +125,7 @@ export default function SavedMaterials() {
                 )}
               </div>
               <div className="flex items-center gap-3 shrink-0">
-                <div className="text-xs text-slate-500 whitespace-nowrap self-start">
+                <div className="hidden sm:block text-xs text-slate-500 whitespace-nowrap self-start">
                   {formatDate(m.createdAt)}
                 </div>
                 <StarButton

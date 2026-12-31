@@ -70,6 +70,28 @@ describe('MyMaterials list', () => {
   })
 })
 
+describe('MyMaterials edit dialog', () => {
+  it('closes with Escape only while nothing was typed, and keeps Tab inside', async () => {
+    vi.mocked(apiModule.getMyMaterials).mockResolvedValue({ materials: [material] })
+    const user = userEvent.setup()
+    renderWithProviders(<MyMaterials />, { lang: 'en' })
+    const edit = await screen.findByRole('button', { name: 'Edit' })
+    await user.click(edit)
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(edit).toHaveFocus()
+
+    await user.click(edit)
+    const dialog = screen.getByRole('dialog')
+    within(dialog).getByRole('button', { name: 'Save' }).focus()
+    await user.tab()
+    expect(within(dialog).getByRole('button', { name: 'Close' })).toHaveFocus()
+    await user.type(within(dialog).getByLabelText('Title'), '!')
+    await user.keyboard('{Escape}')
+    expect(within(dialog).getByLabelText('Title')).toHaveValue('Fractions quiz!')
+  }, 30_000)
+})
+
 const pdf = (name: string) => new File(['x'], name, { type: 'application/pdf' })
 
 async function fillCreateForm(mains: string[], extras: string[] = []) {
