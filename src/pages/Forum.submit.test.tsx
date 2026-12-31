@@ -39,6 +39,8 @@ describe('Forum: a second click while the first request is on its way', () => {
 
     finish()
     await waitFor(() => expect(text).toHaveValue(''))
+    // The page scrolls down a moment later; without this wait the timer can outlive the test
+    await waitFor(() => expect(window.scrollTo).toHaveBeenCalled())
     fireEvent.change(text, { target: { value: 'Again' } })
     await waitFor(() => expect(button).toBeEnabled())
     fireEvent.click(button)
