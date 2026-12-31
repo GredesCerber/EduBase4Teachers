@@ -12,7 +12,7 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 import axios from 'axios'
 import { parseHtml, findAll, findFirst, text, attr } from './html.js'
-import { db, initDb, normalizeEmail, findUserByEmail, createUser, findUserById, findPasswordHash, createMaterial, listMaterialsByUser, listMaterialsFiltered, findMaterialById, deleteMaterialById, updateUserProfile, updateUserPassword, createMaterialFile, createMaterialFiles, listFilesByMaterialIds, updateMaterial, findMaterialFileById, deleteMaterialFileById, addFavorite, removeFavorite, listFavoriteMaterialIds, incrementViews, incrementDownloads, getBasicStats, createForumThread, listForumThreads, getForumThread, createForumPost, addForumPostFile, listForumPosts, listForumFilesByPostIds, listForumReactionsByPostIds, toggleForumReaction, countThreadLikes, userLikedThread, toggleThreadLike, changeForumThread, deleteForumPost, deleteForumThread, getForumPost } from './db.js'
+import { db, initDb, composeLetters, normalizeEmail, findUserByEmail, createUser, findUserById, findPasswordHash, createMaterial, listMaterialsByUser, listMaterialsFiltered, findMaterialById, deleteMaterialById, updateUserProfile, updateUserPassword, createMaterialFile, createMaterialFiles, listFilesByMaterialIds, updateMaterial, changeMaterialFiles, findMaterialFileById, deleteMaterialFileById, addFavorite, removeFavorite, listFavoriteMaterialIds, incrementViews, incrementDownloads, getBasicStats, createForumThread, listForumThreads, getForumThread, createForumPost, addForumPostFile, listForumPosts, listForumFilesByPostIds, listForumReactionsByPostIds, toggleForumReaction, countThreadLikes, userLikedThread, toggleThreadLike, changeForumThread, deleteForumPost, deleteForumThread, getForumPost } from './db.js'
 import { resolveJwtSecret, resolveCorsOrigins, corsOriginCheck } from './config.js'
 import catalog from '../shared/catalog.json' with { type: 'json' }
 
@@ -21,6 +21,10 @@ const JWT_SECRET = resolveJwtSecret()
 const MIN_PASSWORD_LENGTH = 6
 const MAX_FILE_SIZE = 20 * 1024 * 1024 // 20MB
 const MAX_FILES = 10
+// The text fields sent with files: the largest form has six, and a long text takes much less than this
+const MAX_TEXT_FIELDS = 6
+const MAX_TEXT_SIZE = 256 * 1024
+const UPLOAD_LIMITS = { fileSize: MAX_FILE_SIZE, fields: MAX_TEXT_FIELDS, fieldSize: MAX_TEXT_SIZE }
 // The largest request with files: all of them at full size, and room for the text fields
 const MAX_UPLOAD_SIZE = MAX_FILES * MAX_FILE_SIZE + 10 * 1024 * 1024
 // A larger one gets this long, and as many bytes again, to come to its end before it is answered
@@ -438,7 +442,7 @@ app.post('/api/forum/threads', authMiddleware, async (req, res) => {
   try {
     const { title } = req.body
     if (!title || String(title).trim().length < 3) return sendError(res, 400, 'title_too_short')
-    const th = await createForumThread({ user_id: req.user.sub, title: String(title).trim() })
+    const th = await createForumThread({ user_id: req.user.sub, title: composeLetters(title).trim() })
     res.status(201).json({ thread: th })
   } catch (e) {
     console.error(e)
@@ -923,7 +927,7 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
-  limits: { fileSize: MAX_FILE_SIZE },
+  limits: UPLOAD_LIMITS,
   streamHandler: countFiles,
   fileFilter: (_req, file, cb) => {
     if (allowedMimes.has(file.mimetype)) cb(null, true)
@@ -954,7 +958,7 @@ const allowedForumMimes = new Set([
 
 const forumUpload = multer({
   storage,
-  limits: { fileSize: MAX_FILE_SIZE },
+  limits: UPLOAD_LIMITS,
   streamHandler: countFiles,
   fileFilter: (_req, file, cb) => {
     if (allowedForumMimes.has(file.mimetype)) return cb(null, true)
@@ -993,11 +997,11 @@ app.post('/api/materials', authMiddleware, (req, res) => {
       const originalName = decodeAndSanitizeOriginal(main.originalname)
       const created = await createMaterial({
         user_id: req.user.sub,
-        title: String(title),
+        title: composeLetters(title),
         subject: String(subject),
         grade: String(grade),
         type: String(type),
-        description: description ? String(description) : null,
+        description: description ? composeLetters(description) : null,
         link: link ? String(link) : null,
         file_url: `/uploads/${main.filename}`,
         file_name: originalName,
@@ -1215,11 +1219,11 @@ app.put('/api/materials/:id', authMiddleware, (req, res) => {
       const badCatalog = catalogError({ subject, type, grade })
       if (badCatalog) return await reject(400, badCatalog)
       const fields = {}
-      if (title !== undefined) fields.title = String(title)
+      if (title !== undefined) fields.title = composeLetters(title)
       if (subject !== undefined) fields.subject = String(subject)
       if (grade !== undefined) fields.grade = String(grade)
       if (type !== undefined) fields.type = String(type)
-      if (description !== undefined) fields.description = description === null ? null : String(description)
+      if (description !== undefined) fields.description = composeLetters(description)
       if (link !== undefined) fields.link = link === null ? null : String(link)
 
       // Handle replacing main file
@@ -1359,8 +1363,11 @@ app.get('/api/files/:id/download', async (req, res) => {
   }
 })
 
+// A route that takes files away from a material. Such requests are carried out one after another.
+const changesFiles = (handler) => (req, res) => changeMaterialFiles(() => handler(req, res))
+
 // Delete individual attachment file (owner or admin)
-app.delete('/api/files/:id', authMiddleware, async (req, res) => {
+app.delete('/api/files/:id', authMiddleware, changesFiles(async (req, res) => {
   try {
     const id = parseId(req.params.id)
     if (id === null) return sendError(res, 400, 'invalid_id')
@@ -1396,10 +1403,10 @@ app.delete('/api/files/:id', authMiddleware, async (req, res) => {
     console.error(e)
     return sendError(res, 500, 'server_error')
   }
-})
+}))
 
 // Delete legacy main file of a material (owner or admin); requires at least one other file to remain
-app.delete('/api/materials/:id/main', authMiddleware, async (req, res) => {
+app.delete('/api/materials/:id/main', authMiddleware, changesFiles(async (req, res) => {
   try {
     const id = parseId(req.params.id)
     if (id === null) return sendError(res, 400, 'invalid_id')
@@ -1435,10 +1442,10 @@ app.delete('/api/materials/:id/main', authMiddleware, async (req, res) => {
     console.error(e)
     return sendError(res, 500, 'server_error')
   }
-})
+}))
 
 // Promote an attachment to be the main file of a material (owner or admin)
-app.post('/api/materials/:id/files/:fileId/make-main', authMiddleware, async (req, res) => {
+app.post('/api/materials/:id/files/:fileId/make-main', authMiddleware, changesFiles(async (req, res) => {
   try {
     const id = parseId(req.params.id)
     const fileId = parseId(req.params.fileId)
@@ -1481,7 +1488,7 @@ app.post('/api/materials/:id/files/:fileId/make-main', authMiddleware, async (re
     console.error(e)
     return sendError(res, 500, 'server_error')
   }
-})
+}))
 
 // Download a material with the original filename
 app.get('/api/materials/:id/download', async (req, res) => {

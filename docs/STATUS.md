@@ -1,6 +1,6 @@
 # Status
 
-Updated: 2026-12-31, Claude
+Updated: 2027-01-01, Claude
 
 ## Goal
 Bring the old pet project to portfolio level for hh and freelance (user's decision, 2026-12-19). "Done" means:
@@ -34,12 +34,20 @@ Each step is its own branch and PR into `main`.
 - Screenshots need realistic but fake content (no real people's data).
 
 ## In progress
-- 2026-12-31 Two small server defects, each with a test, in a draft PR (branch `claude/project-thread-umn9ht`): what the server reads of an upload is limited. One above the largest allowed request (ten files of 20 MB and room for the text fields) has 3 seconds and as many bytes again to end, then it is answered and its connection closes a second later; an ended session still gets 401. The upload forms leave out files above 20 MB and refuse more files than one request can hold before anything is sent. The catalogue search finds titles with `№`, `²`, `½` and full-width letters the way they are written.
-- 2026-12-31 Deleting on the forum, the last point of issue #26, with tests: an author deletes own messages, an administrator any message or thread; the files go too, and the thread counters are counted again from the messages.
-- 2026-12-31 Small server defects, each with a test: a request the server cannot read (broken JSON or address, no body, too large, a list or an object in place of text) answers `bad_request` or the usual field error instead of 500; a fractional `limit` or `offset` is rounded down; a forum message that could not be saved leaves no file on disk. Three nested packages updated in the lock file, `npm audit` reports nothing.
-- 2026-12-31 Second round on issue #26, in a draft PR (branch `claude/project-thread-umn9ht`), with tests: the lists on "My materials" and on the admin page follow file changes made in the edit dialog, also after Cancel; every file deletion there asks first; "My materials" says when a file action failed; Save and the file buttons wait for each other; a saved edit on the admin page shows even when reading its files again fails. Its first three items were already fixed in PR #27; deleting forum threads and messages waits for a decision (Next steps, 2).
+- (none)
 
 ## Done recently
+- 2027-01-01 Last round of small defects, each with a test:
+  - while a save is running, the edit dialogs on "My materials" and the admin page and the form of a new material take no changes (they would not be saved), and the dialogs stay open until the result is known; Tab does not leave a dialog whose controls are disabled;
+  - simultaneous deletions of the files of a material always leave one;
+  - titles and descriptions are stored with composed letters (macOS pastes `й` as two characters), so they are found by a query typed as usual; the server corrects older rows when it starts;
+  - the forum search takes `%` and `_` as they are typed;
+  - a request with files may carry six text fields of up to 256 KB each, enough for every form.
+  - Checked: `npm run lint`, `npm run build`, `npm run test:server`, `npm run test:web` on Node 22.
+- 2026-12-31 Two small server defects, each with a test ([PR #36](https://github.com/GredesCerber/EduBase4Teachers/pull/36)): what the server reads of an upload is limited. One above the largest allowed request (ten files of 20 MB and room for the text fields) has 3 seconds and as many bytes again to end, then it is answered and its connection closes a second later; an ended session still gets 401. The upload forms leave out files above 20 MB and refuse more files than one request can hold before anything is sent. The catalogue search finds titles with `№`, `²`, `½` and full-width letters the way they are written.
+- 2026-12-31 Deleting on the forum, the last point of issue #26, with tests: an author deletes own messages, an administrator any message or thread; the files go too, and the thread counters are counted again from the messages.
+- 2026-12-31 Small server defects, each with a test: a request the server cannot read (broken JSON or address, no body, too large, a list or an object in place of text) answers `bad_request` or the usual field error instead of 500; a fractional `limit` or `offset` is rounded down; a forum message that could not be saved leaves no file on disk. Three nested packages updated in the lock file, `npm audit` reports nothing.
+- 2026-12-31 Second round on issue #26 ([PR #33](https://github.com/GredesCerber/EduBase4Teachers/pull/33)), with tests: the lists on "My materials" and on the admin page follow file changes made in the edit dialog, also after Cancel; every file deletion there asks first; "My materials" says when a file action failed; Save and the file buttons wait for each other; a saved edit on the admin page shows even when reading its files again fails. Its first three items were already fixed in PR #27, the last one is the entry above.
 - 2026-12-31 After sign-in or sign-up a guest returns to the page they came from ("My materials" when there is none); empty files are refused by the API (`empty_file`) and named in the file picker. Each with a test.
 - 2026-12-31 Usability pass, same look: material lists use the full width of a phone and no longer cut titles; larger touch targets; visible labels on sign-in and sign-up; dialogs close with Escape and take the focus; an empty search says "Nothing found"; file pickers no longer compete with Save. Second round: Save stays in view in the edit dialog on phones; "Add material" on the catalogue and "Ask a question" at the top of the forum; guests get links to sign in and sign up; catalogue file links say "Download". README pictures and GIFs were retaken on Linux, so their font differs from the earlier ones.
 - 2026-12-31 Defects from the review of 31 December, issues #18-#26, each with a test ([PR #27](https://github.com/GredesCerber/EduBase4Teachers/pull/27)):
@@ -49,7 +57,7 @@ Each step is its own branch and PR into `main`.
   - files: uploads have no client timeout; the database stores the path of a file, not the host, and links encode its name (older rows work without a migration); download links follow `VITE_API_BASE_URL`;
   - the view counter grows when a preview opens; "My materials" shows a load error.
   - Checked before the PR: `npm run ci` (lint, type check, build, API and UI tests) on Node 22.
-- 2026-12-31 Second review as a newcomer (README from scratch, browser on desktop and phone, both languages, direct API requests), each defect with a test, branch `claude/sweet-johnson-1aadjf`. It does not repeat issues #18-#26 and merges cleanly with their PR #27:
+- 2026-12-31 Second review as a newcomer (README from scratch, browser on desktop and phone, both languages, direct API requests), each defect with a test ([PR #28](https://github.com/GredesCerber/EduBase4Teachers/pull/28)); issues #18-#26 are in PR #27:
   - files: a refused update or forum post leaves no file on disk; the old main file is removed only after the database update; long Cyrillic file names are accepted; forum attachments download under their own names; a large upload with an ended session gets 401;
   - search finds words with punctuation inside (`Let's`, `1.5`, `Excel/Word`);
   - a double click in the forum sends one message and creates one thread; two simultaneous sign-ups with one address give 409, not 500; a blank material title is refused;
@@ -80,12 +88,7 @@ Each step is its own branch and PR into `main`.
 - 2026-12-22 - Security fixes for `sqlite3` 5.1.7 go through `overrides` in package.json: sqlite3 6.0.1 needs GLIBC 2.38 and still pulls tar 7. `node-gyp` is 13.2 because older ones crash with tar 8 ("extract needs input or file"); it is an optional dependency, used only where sqlite3 has no prebuilt binary, and it needs Node >= 22.22.2.
 
 ## Next steps
-1. Small defects found while fixing the previous seven, all four fixed on 2026-12-31:
-   - `PUT /api/materials/:id` leaves the new file on disk when it answers 400 (bad id), 403 or 404; a forum post with a bad thread id does the same;
-   - `PUT /api/materials/:id` deletes the old main file before it updates the database, so a failed update leaves the material without its file;
-   - the Vite proxy always uses port 4000, so another `PORT` works only together with a change in `vite.config.ts`;
-   - two simultaneous registrations of the same new address: the second one answers 500 instead of 409.
-2. Later (each needs the user's go-ahead): demo deploy (needs the user's "да"), replacing `sqlite3` (unmaintained; `node:sqlite` is the candidate), the remaining deferred items in the Plan, a different news source.
+The project is at its finish line: nothing is planned, only new real breakage gets fixed. Each of these waits for the user's go-ahead: demo deploy (needs the user's "да"), rate limiting (goes with the deploy), replacing `sqlite3` (unmaintained; `node:sqlite` is the candidate), a different news source.
 
 ## Open questions
 - (none)

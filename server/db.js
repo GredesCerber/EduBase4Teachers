@@ -31,6 +31,12 @@ async function ensureColumn(table, column, ddl) {
   if (!rows.some((r) => r.name === column)) await run(`ALTER TABLE ${table} ADD COLUMN ${ddl}`)
 }
 
+// Texts that are searched are stored with composed letters: macOS pastes й as и and a separate breve,
+// and a query typed as usual does not match that. Leaves null as it is.
+export function composeLetters(text) {
+  return text === null ? null : String(text).normalize('NFC')
+}
+
 // Creates the schema (idempotent). Resolves when every statement has finished.
 export async function initDb() {
   // Enforce foreign key constraints (needed for ON DELETE CASCADE)
@@ -113,11 +119,15 @@ export async function initDb() {
     INSERT INTO materials_fts(materials_fts, rowid, title, description) VALUES('delete', old.id, old.title, coalesce(old.description, ''));
     INSERT INTO materials_fts(rowid, title, description) VALUES (new.id, new.title, coalesce(new.description, ''));
   END`)
-  // Initial populate if empty
-  const fts = await get('SELECT COUNT(1) AS cnt FROM materials_fts')
-  if (fts && Number(fts.cnt) === 0) {
-    await run(`INSERT INTO materials_fts(rowid, title, description)
-               SELECT id, title, coalesce(description,'') FROM materials WHERE title IS NOT NULL`)
+  // Materials older than the index are not in it. materials_fts itself reads the rows of materials, _docsize has what is indexed
+  const { missing } = await get('SELECT (SELECT COUNT(1) FROM materials) - (SELECT COUNT(1) FROM materials_fts_docsize) AS missing')
+  if (missing) await run(`INSERT INTO materials_fts(materials_fts) VALUES('rebuild')`)
+  // Earlier versions stored a pasted text as it came, also with decomposed letters
+  for (const m of await all('SELECT id, title, description FROM materials')) {
+    const [title, description] = [composeLetters(m.title), composeLetters(m.description)]
+    if (title !== m.title || description !== m.description) {
+      await run('UPDATE materials SET title = ?, description = ? WHERE id = ?', [title, description, m.id])
+    }
   }
 
   // Forum tables
@@ -133,8 +143,10 @@ export async function initDb() {
   )`)
   // Lower-case copy of the title for search: lower() and LIKE in SQLite change only Latin letters
   await ensureColumn('forum_threads', 'title_lower', 'title_lower TEXT')
-  for (const t of await all('SELECT id, title FROM forum_threads WHERE title_lower IS NULL')) {
-    await run('UPDATE forum_threads SET title_lower = ? WHERE id = ?', [t.title.toLowerCase(), t.id])
+  for (const t of await all('SELECT id, title, title_lower FROM forum_threads')) {
+    const title = composeLetters(t.title)
+    if (t.title_lower !== null && title === t.title) continue
+    await run('UPDATE forum_threads SET title = ?, title_lower = ? WHERE id = ?', [title, title.toLowerCase(), t.id])
   }
   await run(`CREATE INDEX IF NOT EXISTS idx_forum_threads_last ON forum_threads(last_post_at DESC)`)
   await run(`CREATE INDEX IF NOT EXISTS idx_forum_threads_user ON forum_threads(user_id)`)
@@ -323,7 +335,7 @@ export function listForumThreads({ q = '', limit = 20, offset = 0, sort = 'new' 
   }
     limit = clamp(limit, 1, 50, 20)
     offset = clamp(offset, 0, 10000, 0)
-    const query = `%${String(q || '').toLowerCase()}%`
+    const query = composeLetters(q || '').toLowerCase()
     let orderBy = 'datetime(coalesce(t.last_post_at, t.created_at)) DESC'
     if (sort === 'top') orderBy = 'likes_count DESC, datetime(coalesce(t.last_post_at, t.created_at)) DESC'
     if (sort === 'active') orderBy = 'datetime(coalesce(t.last_post_at, t.created_at)) DESC'
@@ -337,7 +349,7 @@ export function listForumThreads({ q = '', limit = 20, offset = 0, sort = 'new' 
          FROM forum_thread_likes
          GROUP BY thread_id
        ) lc ON lc.thread_id = t.id
-       WHERE t.title_lower LIKE ?
+       WHERE instr(t.title_lower, ?) > 0
        ORDER BY ${orderBy}
        LIMIT ? OFFSET ?`,
       [query, limit, offset],
@@ -379,6 +391,12 @@ function serialized(key, task) {
     })
   pending.set(key, tail)
   return run
+}
+
+// Runs changes to which files a material has one after another. Deleting a file checks first that another one
+// remains: of two simultaneous deletions, the second must see what the first one left.
+export function changeMaterialFiles(task) {
+  return serialized('material-files', task)
 }
 
 export function toggleThreadLike({ thread_id, user_id }) {
@@ -575,7 +593,7 @@ export function listMaterialsFiltered({ q = '', subject = '', grade = '', type =
 
   // Sanitize FTS query to simple prefix matches on quoted words: "word"* AND "word"*
   // Unquoted, a hyphen is a syntax error and AND, OR, NOT are operators
-  // The index holds the titles as they are written, so each part of the query is searched for as typed,
+  // The index holds the titles as they are written, with composed letters, so each part of the query is searched for as typed,
   // or with composed letters (й typed as и + breve), or with plain ones (Ｅｘｃｅｌ -> Excel, м² -> м2)
   const sanitizeFtsQuery = (input) => {
     const s = String(input || '').replace(/[\u0000-\u001F\u007F]/g, ' ').slice(0, 200)

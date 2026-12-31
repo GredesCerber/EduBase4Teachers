@@ -83,7 +83,7 @@ export default function MyMaterials() {
   }, [form])
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase()
+    const q = search.trim().normalize('NFC').toLowerCase()
     let arr = q
       ? items.filter((m) =>
           m.title.toLowerCase().includes(q) ||
@@ -197,7 +197,8 @@ export default function MyMaterials() {
 
       <Section title={t('account.add.title')} description={t('account.add.description')}>
         <form onSubmit={onSubmit} className="space-y-6">
-          <div>
+          {/* Emptied after the save, so it takes no changes while the save is running */}
+          <fieldset disabled={uploading} className="min-w-0">
             <h3 className="text-sm font-semibold text-slate-700 mb-3">{t('account.section.basic')}</h3>
             <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
               <label className="block">
@@ -226,8 +227,8 @@ export default function MyMaterials() {
                 </select>
               </label>
             </div>
-          </div>
-          <div>
+          </fieldset>
+          <fieldset disabled={uploading} className="min-w-0">
             <h3 className="text-sm font-semibold text-slate-700 mb-3">{t('account.section.descLink')}</h3>
             <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
               <label className="block md:col-span-2">
@@ -239,8 +240,8 @@ export default function MyMaterials() {
                 <input className="border rounded-md p-2 w-full" placeholder="https://..." value={form.link} onChange={(e) => setForm((s) => ({ ...s, link: e.target.value }))} />
               </label>
             </div>
-          </div>
-          <div>
+          </fieldset>
+          <fieldset disabled={uploading} className="min-w-0">
             <h3 className="text-sm font-semibold text-slate-700 mb-3">{t('account.section.files')}</h3>
             <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
               <FileInput
@@ -302,7 +303,7 @@ export default function MyMaterials() {
                 )}
               </div>
             </div>
-          </div>
+          </fieldset>
           <div className="flex items-center gap-3">
             <button disabled={!canSubmit || uploading} className={`btn ${!canSubmit || uploading ? 'bg-slate-300' : 'btn-primary'}`}>
               {uploading ? t('account.uploading') : t('common.save')}
@@ -466,11 +467,13 @@ function EditMaterialDialog({ material, onClose, onSaved, onPartialSave, onFiles
   // Save and the file buttons wait for each other: Save would put a file deleted meanwhile back on the list
   const [filesBusy, setFilesBusy] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
-  // While a file is being deleted or made the main one, the dialog stays: closed, it could not take the change into account
-  const close = () => { if (!filesBusy) onClose() }
-  // Escape must not throw away typed changes or hide a save in progress
+  // While a save or a change of a file is running, the dialog stays: closed, it could not take the change into account or
+  // tell that a save failed, and the end of the save would close the dialog of another material opened meanwhile
+  const busy = saving || filesBusy
+  const close = () => { if (!busy) onClose() }
+  // Escape must not throw away typed changes
   const [touched, setTouched] = useState(false)
-  const dialogRef = useDialog(true, () => { if (!touched && !saving) close() })
+  const dialogRef = useDialog(true, () => { if (!touched) close() })
   const canSave = title && subject && grade && typeV
 
   const submit = async (e: React.FormEvent) => {
@@ -589,10 +592,11 @@ function EditMaterialDialog({ material, onClose, onSaved, onPartialSave, onFiles
       <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('account.edit.title')} className="outline-none relative z-10 bg-white w-full max-w-2xl max-h-[85vh] overflow-y-auto scroll-pt-16 scroll-pb-20 rounded-md shadow-lg">
         <div className="sticky top-0 z-10 bg-white border-b p-4 flex items-center justify-between">
           <h3 className="font-semibold">{t('account.edit.title')}</h3>
-          <button className="p-2 -m-2 text-slate-600 hover:text-slate-900 disabled:opacity-50" aria-label={t('common.close')} disabled={filesBusy} onClick={close}>✕</button>
+          <button className="p-2 -m-2 text-slate-600 hover:text-slate-900 disabled:opacity-50" aria-label={t('common.close')} disabled={busy} onClick={close}>✕</button>
         </div>
         <form className="p-4 space-y-6" onChange={() => setTouched(true)} onSubmit={submit}>
-          <div>
+          {/* What is changed during a save would not be in it */}
+          <fieldset disabled={saving} className="min-w-0">
             <h4 className="text-sm font-semibold text-slate-700 mb-3">{t('account.section.basic')}</h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <label className="block">
@@ -630,7 +634,7 @@ function EditMaterialDialog({ material, onClose, onSaved, onPartialSave, onFiles
           </div>
           <div className="mt-6">
             <h4 className="text-sm font-semibold text-slate-700 mb-3">{t('account.section.files')}</h4>
-            <fieldset disabled={saving || filesBusy} className="min-w-0 rounded-md border p-3 mb-3 bg-slate-50 text-sm space-y-2 disabled:opacity-60">
+            <fieldset disabled={busy} className="min-w-0 rounded-md border p-3 mb-3 bg-slate-50 text-sm space-y-2 disabled:opacity-60">
               <div>
                 <div className="font-medium">{t('account.file.mainList')}</div>
                 <ul className="list-disc ml-5 space-y-1">
@@ -689,13 +693,13 @@ function EditMaterialDialog({ material, onClose, onSaved, onPartialSave, onFiles
               />
             </div>
           </div>
-          </div>
+          </fieldset>
           {/* Always in view, also when the form is longer than a phone screen */}
           <div className="sticky bottom-0 z-10 -mx-4 -mb-4 px-4 py-3 bg-white border-t space-y-2">
             {saveError && <div role="alert" className="text-sm text-red-600">{saveError}</div>}
             <div className="flex items-center justify-end gap-2">
-              <button type="button" className="btn btn-outline" disabled={filesBusy} onClick={close}>{t('common.cancel')}</button>
-              <button disabled={!canSave || saving || filesBusy} className={`btn ${(!canSave || saving || filesBusy) ? 'bg-slate-300' : 'btn-primary'}`}>{saving ? t('common.saving') : t('common.save')}</button>
+              <button type="button" className="btn btn-outline" disabled={busy} onClick={close}>{t('common.cancel')}</button>
+              <button disabled={!canSave || busy} className={`btn ${(!canSave || busy) ? 'bg-slate-300' : 'btn-primary'}`}>{saving ? t('common.saving') : t('common.save')}</button>
               {editUploadPct !== null && (
                 <div className="h-2 bg-slate-200 rounded overflow-hidden w-40" role="progressbar" aria-valuenow={editUploadPct} aria-valuemin={0} aria-valuemax={100}>
                   <div className="h-full bg-primary-500 transition-[width] duration-200" style={{ width: `${editUploadPct}%` }} />
