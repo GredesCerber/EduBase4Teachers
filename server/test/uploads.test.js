@@ -103,6 +103,13 @@ test('a file with a long Cyrillic name is stored and keeps its name', async () =
   assert.ok(download.headers['content-disposition'].includes(encodeURIComponent(name)))
 })
 
+test('a long name without an extension is shortened at the end, not at the beginning', async () => {
+  const owner = await registerUser()
+  const res = await createMaterial(owner, {}, { name: `1. ${'Ж'.repeat(120)}`, content: 'x', type: 'application/pdf' })
+  assert.equal(res.status, 201)
+  assert.match(path.basename(diskPath(res.body.material.file_url)), /^\d+_____1\. Ж+$/)
+})
+
 test('a forum attachment is downloaded under its own name', async () => {
   const u = await registerUser()
   const thread = (

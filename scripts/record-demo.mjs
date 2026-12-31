@@ -322,7 +322,7 @@ async function recordLanguage(chromium, lang, dir) {
     await waitFor(`${API}/health`, server)
     vite = start([path.join(REPO, 'node_modules', 'vite', 'bin', 'vite.js'), '--port', '5173', '--strictPort'], {
       cwd: REPO,
-      env: { ...process.env, VITE_API_BASE_URL: '/api' }, // wins over the value in .env
+      env: { ...process.env, VITE_API_BASE_URL: '/api', PORT: '4000' }, // wins over the value in .env
     }, path.join(dir, 'vite.log'))
     await waitFor(WEB, vite)
     const seed = spawnSync(process.execPath, [path.join(REPO, 'scripts', 'seed-demo.mjs'), '--lang', lang], { env: { ...process.env, API_URL: API }, encoding: 'utf8' })

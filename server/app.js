@@ -724,7 +724,8 @@ const allowedMimes = new Set([
 // A file name on disk may take 255 bytes, and a Cyrillic letter takes two. Shortens the name
 // (not the extension) to leave room for the stamp; the database keeps the full name.
 function shortenForDisk(name, maxBytes = 200) {
-  const ext = path.extname(name)
+  // After the last dot of "1. Lesson plan" there is no extension
+  const ext = Buffer.byteLength(path.extname(name)) <= 16 ? path.extname(name) : ''
   const stem = [...path.basename(name, ext)]
   while (stem.length && Buffer.byteLength(stem.join('') + ext) > maxBytes) stem.pop()
   return stem.join('') + ext
