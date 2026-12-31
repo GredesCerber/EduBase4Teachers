@@ -1,9 +1,11 @@
+import { isAxiosError } from 'axios'
 import { useEffect, useRef, useState } from 'react'
 import LoginHint from '@/components/LoginHint'
 import Section from '@/components/Section'
+import ConfirmDialog from '@/components/ConfirmDialog'
 import FileInput from '@/components/FileInput'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { addForumPostApi, createForumThreadApi, getForumThreadApi, listForumThreads, reactToPost, serverUrl, toggleThreadLike, type ForumPost, type ForumThread } from '@/api/axios'
+import { addForumPostApi, createForumThreadApi, deleteForumPostApi, deleteForumThreadApi, getForumThreadApi, listForumThreads, reactToPost, serverUrl, toggleThreadLike, type ForumPost, type ForumThread } from '@/api/axios'
 import { useAuth } from '@/auth/AuthContext'
 import { useI18n } from '@/i18n/I18nContext'
 
@@ -156,6 +158,11 @@ function ForumList() {
   )
 }
 
+// Already deleted, e.g. in another tab: the result is the one asked for
+function ignoreGone(e: unknown) {
+  if (!isAxiosError(e) || e.response?.status !== 404) throw e
+}
+
 export function ForumThreadPage() {
   const { t, errorText, formatDateTime } = useI18n()
   const { id } = useParams()
@@ -171,6 +178,15 @@ export function ForumThreadPage() {
   const { user } = useAuth()
   const [liking, setLiking] = useState(false)
   const [sending, setSending] = useState(false)
+  const navigate = useNavigate()
+  // What the open question is about: the whole thread or one message
+  const [toDelete, setToDelete] = useState<'thread' | ForumPost | null>(null)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+  // Hidden rather than taken out of the feed: an answer that was on its way must not bring them back,
+  // and the first loaded message still marks where the earlier ones begin
+  const [deletedIds, setDeletedIds] = useState<number[]>([])
+  const shown = posts.filter((p) => !deletedIds.includes(p.id))
 
   async function load() {
     if (!id) return
@@ -253,6 +269,32 @@ export function ForumThreadPage() {
     }
   }
 
+  function closeDelete() {
+    if (deleting) return
+    setToDelete(null)
+    setDeleteError(null)
+  }
+
+  async function confirmDelete() {
+    if (!toDelete || !thread || deleting) return
+    setDeleteError(null)
+    setDeleting(true)
+    try {
+      if (toDelete === 'thread') {
+        await deleteForumThreadApi(thread.id).catch(ignoreGone)
+        navigate('/experience/forum', { replace: true })
+        return
+      }
+      await deleteForumPostApi(toDelete.id).catch(ignoreGone)
+      setDeletedIds((prev) => [...prev, toDelete.id])
+      setToDelete(null)
+    } catch (e) {
+      setDeleteError(errorText(e, 'forum.deleteFailed'))
+    } finally {
+      setDeleting(false)
+    }
+  }
+
   const canPost = !!user
 
   return (
@@ -276,6 +318,9 @@ export function ForumThreadPage() {
                   setLiking(false)
                 }
               }} className={`px-2 py-2 sm:py-1 rounded ${thread.my_like ? 'bg-blue-600 text-white' : 'bg-slate-100 hover:bg-slate-200'}`}>👍 {thread.likes_count ?? 0}</button>
+              {Boolean(user?.is_admin) && (
+                <button type="button" className="text-red-600 hover:underline px-2 py-2 sm:py-1" onClick={() => setToDelete('thread')}>{t('forum.deleteThread')}</button>
+              )}
             </div>
           </div>
           {error && <div role="alert" className="text-sm text-red-600">{error}</div>}
@@ -286,9 +331,14 @@ export function ForumThreadPage() {
               </div>
             )}
             <ul className="space-y-4">
-              {posts.map((p) => (
+              {shown.map((p) => (
                 <li key={p.id} className="border rounded-md p-3 bg-white">
-                  <div className="text-sm text-slate-600 mb-2">{p.author_name} · {formatDateTime(p.created_at)}</div>
+                  <div className="text-sm text-slate-600 mb-2 flex items-start justify-between gap-3">
+                    <span className="min-w-0 break-words">{p.author_name} · {formatDateTime(p.created_at)}</span>
+                    {user && (user.is_admin || user.id === p.user_id) && (
+                      <button type="button" className="shrink-0 text-red-600 hover:underline px-2 -mx-2 py-2 -my-2 sm:py-0 sm:my-0" onClick={() => setToDelete(p)}>{t('common.delete')}</button>
+                    )}
+                  </div>
                   {p.content && <div className="whitespace-pre-wrap text-slate-800">{p.content}</div>}
                   {Array.isArray(p.files) && p.files.length > 0 && (
                     <ul className="mt-2 space-y-1 text-sm">
@@ -309,7 +359,7 @@ export function ForumThreadPage() {
                   </div>
                 </li>
               ))}
-              {posts.length === 0 && <li className="text-slate-600">{t('forum.noPosts')}</li>}
+              {shown.length === 0 && !hasMore && <li className="text-slate-600">{t('forum.noPosts')}</li>}
             </ul>
           </Section>
           {canPost ? (
@@ -328,6 +378,15 @@ export function ForumThreadPage() {
               <LoginHint text={t('forum.loginToPost')} />
             </Section>
           )}
+          <ConfirmDialog
+            open={toDelete !== null}
+            title={t(toDelete === 'thread' ? 'forum.deleteThreadTitle' : 'forum.deletePostTitle')}
+            description={t(toDelete === 'thread' ? 'forum.deleteThreadText' : 'forum.deletePostText')}
+            onConfirm={confirmDelete}
+            onCancel={closeDelete}
+            loading={deleting}
+            error={deleteError}
+          />
         </>
       )}
     </div>

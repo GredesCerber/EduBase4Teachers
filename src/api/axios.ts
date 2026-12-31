@@ -269,3 +269,12 @@ export async function toggleThreadLike(threadId: number | string) {
   const res = await api.post(`/forum/threads/${threadId}/like`)
   return res.data as { likes_count: number; my_like: boolean }
 }
+
+export async function deleteForumPostApi(postId: number) {
+  await api.delete(`/forum/posts/${postId}`)
+}
+
+/** Deletes a thread with all its messages (administrators). */
+export async function deleteForumThreadApi(threadId: number) {
+  await api.delete(`/forum/threads/${threadId}`)
+}

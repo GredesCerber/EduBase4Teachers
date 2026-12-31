@@ -367,17 +367,17 @@ export function userLikedThread(thread_id, user_id) {
   })
 }
 
-// A toggle reads and then writes; run toggles with the same key one after another so two
-// simultaneous requests cannot both see the old state. One server process owns the database.
-const pendingToggles = new Map()
+// Runs tasks with the same key one after another. A toggle, for one, reads and then writes: two
+// simultaneous requests must not both see the old state. One server process owns the database.
+const pending = new Map()
 function serialized(key, task) {
-  const run = (pendingToggles.get(key) ?? Promise.resolve()).then(task)
+  const run = (pending.get(key) ?? Promise.resolve()).then(task)
   const tail = run
     .catch(() => {})
     .then(() => {
-      if (pendingToggles.get(key) === tail) pendingToggles.delete(key)
+      if (pending.get(key) === tail) pending.delete(key)
     })
-  pendingToggles.set(key, tail)
+  pending.set(key, tail)
   return run
 }
 
@@ -400,6 +400,55 @@ function flipThreadLike({ thread_id, user_id }) {
   })
 }
 
+// Counted from the messages, so posting and deleting at the same time cannot leave a wrong number
+function updateThreadCounters(thread_id) {
+  return new Promise((resolve, reject) => {
+    db.run(
+      `UPDATE forum_threads SET
+         posts_count = (SELECT COUNT(1) FROM forum_posts p WHERE p.thread_id = forum_threads.id),
+         last_post_at = COALESCE((SELECT MAX(p.created_at) FROM forum_posts p WHERE p.thread_id = forum_threads.id), created_at),
+         updated_at = ?
+       WHERE id = ?`,
+      [new Date().toISOString(), thread_id],
+      (err) => (err ? reject(err) : resolve())
+    )
+  })
+}
+
+// Runs changes to the messages of one thread one after another. A message is recorded in several steps
+// (the row, then its files); a deletion in between would leave files on disk with no row pointing to them.
+export function changeForumThread(thread_id, task) {
+  return serialized(`forum:${thread_id}`, task)
+}
+
+// Deletes a row with everything that hangs on it (ON DELETE CASCADE) and returns the files that went with it
+async function deleteWithFiles({ filesOf, table, id }) {
+  const files = await new Promise((resolve, reject) => {
+    db.all(`SELECT f.* FROM forum_post_files f JOIN forum_posts p ON p.id = f.post_id WHERE ${filesOf} = ?`, [id], (err, rows) =>
+      err ? reject(err) : resolve(rows)
+    )
+  })
+  await new Promise((resolve, reject) => {
+    db.run(`DELETE FROM ${table} WHERE id = ?`, [id], (err) => (err ? reject(err) : resolve()))
+  })
+  return files
+}
+
+// Deletes one message; returns its files
+export function deleteForumPost({ id, thread_id }) {
+  return changeForumThread(thread_id, async () => {
+    const files = await deleteWithFiles({ filesOf: 'p.id', table: 'forum_posts', id })
+    // The message is gone already: a wrong counter must not turn it into an error
+    await updateThreadCounters(thread_id).catch((e) => console.error('Failed to update the counters of forum thread', thread_id, e.message))
+    return files
+  })
+}
+
+// Deletes a thread with all its messages; returns their files
+export function deleteForumThread(id) {
+  return changeForumThread(id, () => deleteWithFiles({ filesOf: 'p.thread_id', table: 'forum_threads', id }))
+}
+
 export function createForumPost({ thread_id, user_id, content }) {
   return new Promise((resolve, reject) => {
     const now = new Date().toISOString()
@@ -409,10 +458,8 @@ export function createForumPost({ thread_id, user_id, content }) {
       function (err) {
         if (err) return reject(err)
         const postId = this.lastID
-        db.run(`UPDATE forum_threads SET posts_count = posts_count + 1, last_post_at = ?, updated_at = ? WHERE id = ?`, [now, now, thread_id], (e) => {
-          // The message is saved already: a wrong counter must not turn it into an error
-          if (e) console.error('Failed to update the counters of forum thread', thread_id, e.message)
-        })
+        // The message is saved already: a wrong counter must not turn it into an error
+        updateThreadCounters(thread_id).catch((e) => console.error('Failed to update the counters of forum thread', thread_id, e.message))
         resolve({ id: postId, thread_id, user_id, content: String(content || '').trim(), created_at: now })
       }
     )

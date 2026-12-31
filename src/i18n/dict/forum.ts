@@ -32,6 +32,12 @@ export const ru = {
   'forum.attachHint': 'До 10 файлов',
   'forum.send': 'Отправить',
   'forum.loginToPost': 'Чтобы отправлять сообщения, войдите в аккаунт.',
+  'forum.deleteThread': 'Удалить тему',
+  'forum.deletePostTitle': 'Удалить сообщение?',
+  'forum.deletePostText': 'Сообщение и его файлы исчезнут навсегда.',
+  'forum.deleteThreadTitle': 'Удалить тему?',
+  'forum.deleteThreadText': 'Тема, все сообщения в ней и их файлы исчезнут навсегда.',
+  'forum.deleteFailed': 'Не удалось удалить',
 }
 
 export const en: Record<keyof typeof ru, string> = {
@@ -66,4 +72,10 @@ export const en: Record<keyof typeof ru, string> = {
   'forum.attachHint': 'Up to 10 files',
   'forum.send': 'Send',
   'forum.loginToPost': 'Log in to post messages.',
+  'forum.deleteThread': 'Delete thread',
+  'forum.deletePostTitle': 'Delete this message?',
+  'forum.deletePostText': 'The message and its files will be gone for good.',
+  'forum.deleteThreadTitle': 'Delete this thread?',
+  'forum.deleteThreadText': 'The thread, all its messages and their files will be gone for good.',
+  'forum.deleteFailed': 'Could not delete',
 }
