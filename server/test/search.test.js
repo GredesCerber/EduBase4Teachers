@@ -95,11 +95,19 @@ test('materials stored before the search index existed are found after a start',
   const u = await registerUser()
   const run = (sql, params = []) => new Promise((resolve, reject) => db.run(sql, params, (e) => (e ? reject(e) : resolve())))
   const m = (await createMaterial(u)).body.material
+  const old = (await createMaterial(u, { title: 'Старый апрельский урок' })).body.material
   for (const t of ['materials_ai', 'materials_ad', 'materials_au']) await run(`DROP TRIGGER ${t}`)
   await run('DROP TABLE materials_fts')
   await run('UPDATE materials SET title = ? WHERE id = ?', [decomposed('Давний майский урок'), m.id])
+  // The first start made the index without these two, and a newer one was added since
+  await run(`CREATE VIRTUAL TABLE materials_fts USING fts5(title, description, content='materials', content_rowid='id', tokenize='unicode61')`)
+  const newer = (await createMaterial(u, { title: 'Новый июньский урок' })).body.material
+  await run('INSERT INTO materials_fts(rowid, title, description) SELECT id, title, description FROM materials WHERE id = ?', [newer.id])
   await initDb()
   assert.deepEqual(await search('materials', 'майский'), [m.id])
+  assert.deepEqual(await search('materials', 'апрельский'), [old.id])
+  assert.deepEqual(await search('materials', 'июньский'), [newer.id])
+  assert.equal((await request(app).delete(`/api/materials/${m.id}`).set('Authorization', u.auth)).status, 200)
 })
 
 test('the forum search takes % and _ as they are typed', async () => {
