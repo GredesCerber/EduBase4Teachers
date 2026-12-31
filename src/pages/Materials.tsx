@@ -144,7 +144,7 @@ export default function Materials() {
             />
           </label>
 
-          <div className="grid gap-4 grid-cols-2 md:grid-cols-5 items-end">
+          <div className="grid gap-x-3 gap-y-4 md:gap-4 grid-cols-1 min-[24rem]:grid-cols-[4fr_3fr] md:grid-cols-5 items-end">
             <label className="block">
               <span className="block text-sm font-medium mb-1">{t('materials.subject')}</span>
               <select className="border rounded-md p-2 w-full" value={subject} onChange={(e) => setSubject(e.target.value)}>
@@ -180,7 +180,7 @@ export default function Materials() {
                 ))}
               </select>
             </label>
-            <div className="col-span-2 md:col-span-1 flex self-end md:justify-end md:justify-self-end">
+            <div className="min-[24rem]:col-span-2 md:col-span-1 flex self-end md:justify-end md:justify-self-end">
               <button
                 type="button"
                 className="px-4 py-2 rounded-md border hover:bg-slate-50 bg-white"

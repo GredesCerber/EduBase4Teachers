@@ -3,6 +3,7 @@ import AccountNav from '@/components/AccountNav'
 import Section from '@/components/Section'
 import { createMaterial, getMyMaterials as apiGetMyMaterials, deleteMaterial as apiDeleteMaterial, editMaterial, uploadExtraFiles, getMaterialFiles, deleteAttachment, uploadMainFiles, markAttachmentAsMain, deleteMainFile, serverUrl } from '@/api/axios'
 import { useI18n } from '@/i18n/I18nContext'
+import { useDialog } from '@/utils/useDialog'
 import { externalUrl } from '@/utils/link'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import type { MaterialType, UserMaterial } from '@/types/material'
@@ -352,13 +353,13 @@ export default function MyMaterials() {
                     <ul className="list-disc ml-5 space-y-1">
                       {m.fileUrl && (
                         <li>
-                          <a href={serverUrl(`/api/materials/${m.id}/download`)} className="underline">{m.fileName || t('account.file.download')}</a>
+                          <a href={serverUrl(`/api/materials/${m.id}/download`)} className="inline-block underline break-all py-1.5 sm:py-0">{m.fileName || t('account.file.download')}</a>
                           {m.size ? <span className="text-slate-500"> ({t('account.file.sizeKb', { n: Math.round(m.size / 1024) })})</span> : null}
                         </li>
                       )}
                       {(m.attachments || []).filter((f: any) => f.is_main === 1).map((f: any) => (
                         <li key={f.id}>
-                          <a href={serverUrl(`/api/files/${f.id}/download`)} className="underline break-all">{f.file_name}</a>
+                          <a href={serverUrl(`/api/files/${f.id}/download`)} className="inline-block underline break-all py-1.5 sm:py-0">{f.file_name}</a>
                           {f.size ? <span className="text-slate-500"> ({t('account.file.sizeKb', { n: Math.round((f.size || 0) / 1024) })})</span> : null}
                         </li>
                       ))}
@@ -460,6 +461,7 @@ function EditMaterialDialog({ material, onClose, onSaved, onPartialSave }: { mat
   const [editUploadPct, setEditUploadPct] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
+  const dialogRef = useDialog(true, onClose)
   const canSave = title && subject && grade && typeV
 
   const submit = async (e: React.FormEvent) => {
@@ -530,10 +532,10 @@ function EditMaterialDialog({ material, onClose, onSaved, onPartialSave }: { mat
   return (
   <div className="fixed inset-0 z-30 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40 z-0" onClick={onClose} />
-      <div className="relative z-10 bg-white w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-md shadow-lg">
+      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('account.edit.title')} className="outline-none relative z-10 bg-white w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-md shadow-lg">
         <div className="sticky top-0 bg-white border-b p-4 flex items-center justify-between">
           <h3 className="font-semibold">{t('account.edit.title')}</h3>
-          <button className="text-slate-600 hover:text-slate-900" onClick={onClose}>✕</button>
+          <button className="p-2 -m-2 text-slate-600 hover:text-slate-900" aria-label={t('common.close')} onClick={onClose}>✕</button>
         </div>
         <form className="p-4 space-y-6" onSubmit={submit}>
           <div>

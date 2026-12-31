@@ -6,6 +6,7 @@ import type { MaterialType, UserMaterial } from '@/types/material'
 import { SUBJECTS_KZ as SUBJECTS, GRADES_KZ as GRADES } from '@/constants/subjects'
 import { MATERIAL_TYPES_KZ } from '@/constants/materialTypes'
 import { useI18n } from '@/i18n/I18nContext'
+import { useDialog } from '@/utils/useDialog'
 
 export default function AdminMaterials() {
   const { t, errorText, subjectLabel, typeLabel } = useI18n()
@@ -129,10 +130,10 @@ export default function AdminMaterials() {
                     <div className="font-medium">{t('admin.mainFiles')}</div>
                     <ul className="list-disc ml-5 space-y-1">
                       {m.fileUrl && (
-                        <li><a href={serverUrl(`/api/materials/${m.id}/download`)} className="underline">{m.fileName || t('admin.downloadFallback')}</a></li>
+                        <li><a href={serverUrl(`/api/materials/${m.id}/download`)} className="inline-block underline break-all py-1.5 sm:py-0">{m.fileName || t('admin.downloadFallback')}</a></li>
                       )}
                       {(m.attachments || []).filter((f: any) => f.is_main === 1).map((f: any) => (
-                        <li key={f.id}><a href={serverUrl(`/api/files/${f.id}/download`)} className="underline break-all">{f.file_name}</a></li>
+                        <li key={f.id}><a href={serverUrl(`/api/files/${f.id}/download`)} className="inline-block underline break-all py-1.5 sm:py-0">{f.file_name}</a></li>
                       ))}
                     </ul>
                   </div>
@@ -142,7 +143,7 @@ export default function AdminMaterials() {
                     <div className="font-medium">{t('admin.extraFiles')}</div>
                     <ul className="list-disc ml-5 space-y-1">
                       {m.attachments.filter((f: any) => f.is_main !== 1).map((f) => (
-                        <li key={f.id}><a href={serverUrl(`/api/files/${f.id}/download`)} className="underline break-all">{f.file_name}</a></li>
+                        <li key={f.id}><a href={serverUrl(`/api/files/${f.id}/download`)} className="inline-block underline break-all py-1.5 sm:py-0">{f.file_name}</a></li>
                       ))}
                     </ul>
                   </div>
@@ -198,6 +199,7 @@ function EditMaterialDialog({ material, onClose, onSaved }: { material: UserMate
   const [mainMeta, setMainMeta] = useState<{ fileUrl?: string; size?: number; mimeType?: string }>({ fileUrl: material.fileUrl, size: material.size, mimeType: material.mimeType })
   const [editUploadPct, _setEditUploadPct] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
+  const dialogRef = useDialog(true, onClose)
   const canSave = title && subject && grade && typeV
 
   const submit = async (e: React.FormEvent) => {
@@ -229,10 +231,10 @@ function EditMaterialDialog({ material, onClose, onSaved }: { material: UserMate
   return (
     <div className="fixed inset-0 z-30 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40 z-0" onClick={onClose} />
-      <div className="relative z-10 bg-white w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-md shadow-lg">
+      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('admin.editTitle')} className="outline-none relative z-10 bg-white w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-md shadow-lg">
         <div className="sticky top-0 bg-white border-b p-4 flex items-center justify-between">
           <h3 className="font-semibold">{t('admin.editTitle')}</h3>
-          <button className="text-slate-600 hover:text-slate-900" onClick={onClose}>✕</button>
+          <button className="p-2 -m-2 text-slate-600 hover:text-slate-900" aria-label={t('common.close')} onClick={onClose}>✕</button>
         </div>
         <form className="p-4 space-y-6" onSubmit={submit}>
           <div>

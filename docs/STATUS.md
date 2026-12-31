@@ -34,6 +34,7 @@ Each step is its own branch and PR into `main`.
 - Screenshots need realistic but fake content (no real people's data).
 
 ## In progress
+- 2026-12-31 Usability pass, same look: material lists use the full width of a phone and no longer cut titles; larger touch targets; visible labels on sign-in and sign-up; dialogs close with Escape and take the focus; an empty search says "Nothing found"; file pickers no longer compete with Save. README pictures and GIFs still show the earlier screens.
 - 2026-12-31 Defects from the review of 31 December, issues #18-#26, in a draft PR (branch `claude/project-thread-umn9ht`), each with a test:
   - search: materials accept hyphens and the words AND, OR, NOT; the forum finds Russian titles in any case (new column `title_lower`, filled in when the server starts);
   - accounts: a mistyped current password in Settings no longer signs the user out; passwords are used as typed, and older accounts keep working; a server or network error on page load no longer deletes the token;

@@ -25,10 +25,10 @@ describe('pages i18n', () => {
   it.each([
     ['en', 'Sign in', 'Password'],
     ['ru', 'Вход', 'Пароль'],
-  ] as const)('Login in %s', (lang, heading, placeholder) => {
+  ] as const)('Login in %s', (lang, heading, label) => {
     renderWithProviders(<Login />, { lang })
     expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument()
-    expect(screen.getByPlaceholderText(placeholder)).toBeInTheDocument()
+    expect(screen.getByLabelText(label)).toBeInTheDocument()
   })
 
   it.each([
@@ -53,8 +53,8 @@ describe('pages i18n', () => {
       response: { status: 401, data: { code: 'invalid_credentials' } },
     })
     renderWithProviders(<Login />, { lang: 'en' })
-    await userEvent.type(screen.getByPlaceholderText('Email'), 'a@b.c')
-    await userEvent.type(screen.getByPlaceholderText('Password'), 'secret1')
+    await userEvent.type(screen.getByLabelText('Email'), 'a@b.c')
+    await userEvent.type(screen.getByLabelText('Password'), 'secret1')
     await userEvent.click(screen.getByRole('button', { name: 'Sign in' }))
     await waitFor(() => expect(screen.getByText('Wrong email or password')).toBeInTheDocument())
   })
