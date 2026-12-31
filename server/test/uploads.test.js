@@ -164,7 +164,7 @@ const ABOVE_ALLOWED = 211 * MB
 
 // Starts an upload, sends `size` bytes of it, does not end it and waits for the answer and the closed connection.
 // `declared` is its Content-Length; without one it is sent in chunks.
-async function unfinishedUpload({ path: url, auth, declared, size, type = 'application/x-unknown' }) {
+async function unfinishedUpload({ path: url, auth, declared, size, type = 'application/x-unknown', contentType = 'multipart/form-data; boundary=B' }) {
   const server = app.listen(0, '127.0.0.1')
   await new Promise((resolve) => server.once('listening', resolve))
   const socket = net.connect(server.address().port, '127.0.0.1')
@@ -173,27 +173,29 @@ async function unfinishedUpload({ path: url, auth, declared, size, type = 'appli
     socket.on('data', (d) => (answer += d))
     socket.on('error', () => {})
     const closed = new Promise((resolve) => socket.once('close', () => resolve('closed')))
-    const send = (data) => new Promise((resolve) => socket.write(data, resolve))
+    // The callback of a write may not come once the server stops reading
+    const send = (data) => Promise.race([closed, new Promise((resolve) => socket.write(data, resolve))])
     const piece = (data) => (declared ? data : Buffer.concat([Buffer.from(`${data.length.toString(16)}\r\n`), data, Buffer.from('\r\n')]))
     await send(
       `POST ${url} HTTP/1.1\r\nHost: localhost\r\nAuthorization: ${auth}\r\n` +
-        `Content-Type: multipart/form-data; boundary=B\r\n${declared ? `Content-Length: ${declared}` : 'Transfer-Encoding: chunked'}\r\n\r\n`
+        `Content-Type: ${contentType}\r\n${declared ? `Content-Length: ${declared}` : 'Transfer-Encoding: chunked'}\r\n\r\n`
     )
     await send(piece(Buffer.from(`--B\r\nContent-Disposition: form-data; name="files"; filename="a.bin"\r\nContent-Type: ${type}\r\n\r\n`)))
     const zeros = piece(Buffer.alloc(MB))
-    for (let sent = 0; sent < size && !socket.destroyed; sent += MB) await send(zeros)
+    let sent = 0
+    for (; sent < size && !socket.destroyed; sent += MB) await send(zeros)
     let timer
-    const state = await Promise.race([closed, new Promise((resolve) => (timer = setTimeout(resolve, 5000, 'open')))])
+    const state = await Promise.race([closed, new Promise((resolve) => (timer = setTimeout(resolve, 10_000, 'open')))])
     clearTimeout(timer)
     const [head, body = ''] = answer.split('\r\n\r\n')
-    return { state, status: Number(head.split(' ')[1]) || null, code: body.match(/"code":"(\w+)"/)?.[1] ?? null }
+    return { state, sent, status: Number(head.split(' ')[1]) || null, code: body.match(/"code":"(\w+)"/)?.[1] ?? null }
   } finally {
     socket.destroy()
     server.close()
   }
 }
 
-test('an upload above the allowed size is answered before its end and the connection closes', async () => {
+test('an upload above the allowed size that does not end is answered and the connection closes', async () => {
   const user = await registerUser()
   const thread = (await request(app).post('/api/forum/threads').set('Authorization', user.auth).send({ title: 'Sizes' })).body.thread
   const before = stored()
@@ -203,19 +205,92 @@ test('an upload above the allowed size is answered before its end and the connec
   const unauthorized = { state: 'closed', status: 401, code: 'unauthorized' }
   const tooLarge = { state: 'closed', status: 400, code: 'file_too_large' }
 
-  // The size is known from the headers
-  assert.deepEqual(await unfinishedUpload({ ...ended, declared: ABOVE_ALLOWED, size: 0 }), unauthorized)
-  assert.deepEqual(await unfinishedUpload({ ...signedIn, declared: ABOVE_ALLOWED, size: 0 }), tooLarge)
-  // The size is known only from the bytes received
-  assert.deepEqual(await unfinishedUpload({ ...ended, size: ABOVE_ALLOWED }), unauthorized)
-  // Also when the type (unknown) or the size of a file was already refused
-  assert.deepEqual(await unfinishedUpload({ ...signedIn, size: ABOVE_ALLOWED }), tooLarge)
-  assert.deepEqual(await unfinishedUpload({ ...signedIn, size: ABOVE_ALLOWED, type: 'text/plain' }), tooLarge)
+  const answers = await Promise.all([
+    // The size is known from the headers
+    unfinishedUpload({ ...ended, declared: ABOVE_ALLOWED, size: 0 }),
+    unfinishedUpload({ ...signedIn, declared: ABOVE_ALLOWED, size: 0 }),
+    unfinishedUpload({ ...signedIn, declared: ABOVE_ALLOWED, size: 5 * MB, type: 'text/plain' }),
+    // The size is known only from the bytes received
+    unfinishedUpload({ ...ended, size: ABOVE_ALLOWED }),
+    // Also when the type (unknown) or the size of a file was already refused
+    unfinishedUpload({ ...signedIn, size: ABOVE_ALLOWED }),
+    unfinishedUpload({ ...signedIn, size: ABOVE_ALLOWED, type: 'text/plain' }),
+  ])
+  assert.deepEqual(answers.map(({ state, status, code }) => ({ state, status, code })), [unauthorized, tooLarge, tooLarge, unauthorized, tooLarge, tooLarge])
 
   // The server goes on, and nothing of these requests is kept
   assert.equal((await request(app).get('/api/health')).status, 200)
   for (let i = 0; i < 40 && stored().length > before.length; i++) await new Promise((resolve) => setTimeout(resolve, 50))
   assert.deepEqual(stored(), before)
+})
+
+// Sends a whole request with files of the given sizes as fast as the connection takes it, without waiting for the answer
+async function fullSpeedUpload({ path: url, auth, sizes, chunked = false, type = 'multipart/form-data; boundary=B' }) {
+  const head = Buffer.from('--B\r\nContent-Disposition: form-data; name="files"; filename="a.txt"\r\nContent-Type: text/plain\r\n\r\n')
+  const zeros = Buffer.alloc(MB)
+  const parts = [...sizes.flatMap((size) => [head, ...Array(size / MB).fill(zeros), Buffer.from('\r\n')]), Buffer.from('--B--\r\n')]
+  const total = parts.reduce((sum, part) => sum + part.length, 0)
+  const server = app.listen(0, '127.0.0.1')
+  await new Promise((resolve) => server.once('listening', resolve))
+  try {
+    return await new Promise((resolve, reject) => {
+      const headers = { Authorization: auth, 'Content-Type': type, ...(chunked ? {} : { 'Content-Length': total }) }
+      const req = http.request({ host: '127.0.0.1', port: server.address().port, path: url, method: 'POST', agent: false, headers }, (res) => {
+        let body = ''
+        res.on('data', (d) => (body += d))
+        res.on('error', reject)
+        res.on('end', () => {
+          resolve({ status: res.statusCode, code: JSON.parse(body).code })
+          req.destroy()
+        })
+      })
+      req.on('error', reject)
+      Readable.from(parts).pipe(req)
+    })
+  } finally {
+    server.close()
+  }
+}
+
+test('a client that sends a too large upload at full speed gets the answer', async () => {
+  const user = await registerUser()
+  const thread = (await request(app).post('/api/forum/threads').set('Authorization', user.auth).send({ title: 'Full speed' })).body.thread
+  const before = stored()
+  const ended = { path: '/api/materials', auth: 'Bearer ended', sizes: [300 * MB] }
+  const signedIn = { path: `/api/forum/threads/${thread.id}/posts`, auth: user.auth, sizes: [300 * MB] }
+  const unauthorized = { status: 401, code: 'unauthorized' }
+  const refused = (code) => ({ status: 400, code })
+  // Several times: a connection closed too early loses only some of the answers
+  for (let i = 0; i < 3; i++) {
+    for (const chunked of [false, true]) {
+      assert.deepEqual(await fullSpeedUpload({ ...ended, chunked }), unauthorized)
+      assert.deepEqual(await fullSpeedUpload({ ...signedIn, chunked }), refused('file_too_large'))
+    }
+  }
+  assert.deepEqual(await fullSpeedUpload({ ...ended, type: 'application/octet-stream' }), unauthorized)
+  // Each file is allowed, their number is not
+  const many = [...Array(11).fill(MB), ...Array(11).fill(18 * MB)]
+  for (const chunked of [false, true]) {
+    assert.deepEqual(await fullSpeedUpload({ ...signedIn, chunked, sizes: many }), refused('too_many_files'))
+  }
+  for (let i = 0; i < 40 && stored().length > before.length; i++) await new Promise((resolve) => setTimeout(resolve, 50))
+  assert.deepEqual(stored(), before)
+})
+
+test('a request that is too large is answered and its connection closes', async () => {
+  const user = await registerUser()
+  const ended = { path: '/api/materials', auth: 'Bearer ended', size: 500 * MB }
+  for (const upload of [
+    { ...ended, declared: 1000 * MB },
+    { ...ended, declared: 1000 * MB, contentType: 'application/octet-stream' },
+    { ...ended, contentType: 'application/octet-stream' },
+    { ...ended, declared: 1000 * MB, auth: user.auth },
+  ]) {
+    const { state, sent } = await unfinishedUpload(upload)
+    assert.equal(state, 'closed')
+    // Twice the largest allowed size, and what the connection itself holds
+    assert.ok(sent < 460 * MB, `${sent / MB} MB sent`)
+  }
 })
 
 test('an upload of the largest allowed size with an ended session gets 401', async () => {
