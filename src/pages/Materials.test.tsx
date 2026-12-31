@@ -7,7 +7,7 @@ import { renderWithProviders } from '@/test/render'
 
 vi.mock('@/api/axios', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/api/axios')>()
-  return { ...actual, getMaterials: vi.fn(), addFavorite: vi.fn(), getFavoriteMaterials: vi.fn().mockResolvedValue({ materials: [] }) }
+  return { ...actual, getMaterials: vi.fn(), addFavorite: vi.fn(), incrementView: vi.fn(), getFavoriteMaterials: vi.fn().mockResolvedValue({ materials: [] }) }
 })
 
 const getMaterials = vi.mocked(apiModule.getMaterials)
@@ -117,5 +117,33 @@ describe('Materials page', () => {
 
     reply({ ok: true })
     await waitFor(() => expect(star).toHaveAttribute('aria-pressed', 'true'))
+  })
+
+  it('counts a view of the material when a preview opens', async () => {
+    const incrementView = vi.mocked(apiModule.incrementView).mockReset().mockResolvedValue({ ok: true })
+    const file = { file_url: '/uploads/1_____plan.pdf', file_name: 'plan.pdf', mime_type: 'application/pdf' }
+    getMaterials.mockResolvedValue({ materials: [{ ...row(1, 'Fractions'), ...file }, row(2, 'Equations')] })
+    renderPage('en')
+    await screen.findByText('Fractions')
+    expect(screen.getAllByText(/Views: 3/)).toHaveLength(2)
+    expect(incrementView).not.toHaveBeenCalled()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }))
+
+    expect(screen.getByTitle('plan.pdf')).toHaveAttribute('src', '/uploads/1_____plan.pdf')
+    expect(await screen.findByText(/Views: 4/)).toBeInTheDocument()
+    expect(screen.getAllByText(/Views: 3/)).toHaveLength(1)
+    expect(incrementView).toHaveBeenCalledTimes(1)
+    expect(incrementView).toHaveBeenCalledWith('1')
+  })
+
+  it('opens the preview also when the view cannot be counted', async () => {
+    vi.mocked(apiModule.incrementView).mockReset().mockRejectedValue(new Error('Network Error'))
+    const file = { file_url: '/uploads/1_____plan.pdf', file_name: 'plan.pdf', mime_type: 'application/pdf' }
+    getMaterials.mockResolvedValue({ materials: [{ ...row(1, 'Fractions'), ...file }] })
+    renderPage('en')
+    await userEvent.click(await screen.findByRole('button', { name: 'Open' }))
+    expect(screen.getByTitle('plan.pdf')).toBeInTheDocument()
+    expect(screen.getByText(/Views: 3/)).toBeInTheDocument()
   })
 })
