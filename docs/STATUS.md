@@ -35,7 +35,7 @@ Each step is its own branch and PR into `main`.
 
 ## In progress
 - 2026-12-31 Usability pass, same look: material lists use the full width of a phone and no longer cut titles; larger touch targets; visible labels on sign-in and sign-up; dialogs close with Escape and take the focus; an empty search says "Nothing found"; file pickers no longer compete with Save. README pictures and GIFs still show the earlier screens.
-- 2026-12-31 Second round on issue #26, in a draft PR (branch `claude/project-thread-umn9ht`), with tests: the lists on "My materials" and on the admin page follow file changes made in the edit dialog, also after Cancel; every file deletion there asks first; "My materials" says when a file action failed. Its first three items were already fixed in PR #27; deleting forum threads and messages waits for a decision (Next steps, 2).
+- 2026-12-31 Second round on issue #26, in a draft PR (branch `claude/project-thread-umn9ht`), with tests: the lists on "My materials" and on the admin page follow file changes made in the edit dialog, also after Cancel; every file deletion there asks first; "My materials" says when a file action failed; Save and the file buttons wait for each other; a saved edit on the admin page shows even when reading its files again fails. Its first three items were already fixed in PR #27; deleting forum threads and messages waits for a decision (Next steps, 2).
 
 ## Done recently
 - 2026-12-31 Defects from the review of 31 December, issues #18-#26, each with a test ([PR #27](https://github.com/GredesCerber/EduBase4Teachers/pull/27)):
