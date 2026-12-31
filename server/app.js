@@ -12,7 +12,7 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 import axios from 'axios'
 import { parseHtml, findAll, findFirst, text, attr } from './html.js'
-import { db, initDb, normalizeEmail, findUserByEmail, createUser, findUserById, findPasswordHash, createMaterial, listMaterialsByUser, listMaterialsFiltered, findMaterialById, deleteMaterialById, updateUserProfile, updateUserPassword, createMaterialFile, createMaterialFiles, listFilesByMaterialIds, updateMaterial, changeMaterialFiles, findMaterialFileById, deleteMaterialFileById, addFavorite, removeFavorite, listFavoriteMaterialIds, incrementViews, incrementDownloads, getBasicStats, createForumThread, listForumThreads, getForumThread, createForumPost, addForumPostFile, listForumPosts, listForumFilesByPostIds, listForumReactionsByPostIds, toggleForumReaction, countThreadLikes, userLikedThread, toggleThreadLike, changeForumThread, deleteForumPost, deleteForumThread, getForumPost } from './db.js'
+import { db, initDb, composeLetters, normalizeEmail, findUserByEmail, createUser, findUserById, findPasswordHash, createMaterial, listMaterialsByUser, listMaterialsFiltered, findMaterialById, deleteMaterialById, updateUserProfile, updateUserPassword, createMaterialFile, createMaterialFiles, listFilesByMaterialIds, updateMaterial, changeMaterialFiles, findMaterialFileById, deleteMaterialFileById, addFavorite, removeFavorite, listFavoriteMaterialIds, incrementViews, incrementDownloads, getBasicStats, createForumThread, listForumThreads, getForumThread, createForumPost, addForumPostFile, listForumPosts, listForumFilesByPostIds, listForumReactionsByPostIds, toggleForumReaction, countThreadLikes, userLikedThread, toggleThreadLike, changeForumThread, deleteForumPost, deleteForumThread, getForumPost } from './db.js'
 import { resolveJwtSecret, resolveCorsOrigins, corsOriginCheck } from './config.js'
 import catalog from '../shared/catalog.json' with { type: 'json' }
 
@@ -438,7 +438,7 @@ app.post('/api/forum/threads', authMiddleware, async (req, res) => {
   try {
     const { title } = req.body
     if (!title || String(title).trim().length < 3) return sendError(res, 400, 'title_too_short')
-    const th = await createForumThread({ user_id: req.user.sub, title: String(title).trim() })
+    const th = await createForumThread({ user_id: req.user.sub, title: composeLetters(title).trim() })
     res.status(201).json({ thread: th })
   } catch (e) {
     console.error(e)
@@ -993,11 +993,11 @@ app.post('/api/materials', authMiddleware, (req, res) => {
       const originalName = decodeAndSanitizeOriginal(main.originalname)
       const created = await createMaterial({
         user_id: req.user.sub,
-        title: String(title),
+        title: composeLetters(title),
         subject: String(subject),
         grade: String(grade),
         type: String(type),
-        description: description ? String(description) : null,
+        description: description ? composeLetters(description) : null,
         link: link ? String(link) : null,
         file_url: `/uploads/${main.filename}`,
         file_name: originalName,
@@ -1215,11 +1215,11 @@ app.put('/api/materials/:id', authMiddleware, (req, res) => {
       const badCatalog = catalogError({ subject, type, grade })
       if (badCatalog) return await reject(400, badCatalog)
       const fields = {}
-      if (title !== undefined) fields.title = String(title)
+      if (title !== undefined) fields.title = composeLetters(title)
       if (subject !== undefined) fields.subject = String(subject)
       if (grade !== undefined) fields.grade = String(grade)
       if (type !== undefined) fields.type = String(type)
-      if (description !== undefined) fields.description = description === null ? null : String(description)
+      if (description !== undefined) fields.description = composeLetters(description)
       if (link !== undefined) fields.link = link === null ? null : String(link)
 
       // Handle replacing main file
