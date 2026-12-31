@@ -40,7 +40,7 @@ Each step is its own branch and PR into `main`.
   - forum: a thread shows its latest 100 messages, with a button for the earlier ones (`?before=<id>`);
   - files: uploads have no client timeout; the database stores the path of a file, not the host, and links encode its name (older rows work without a migration); download links follow `VITE_API_BASE_URL`;
   - the view counter grows when a preview opens; "My materials" shows a load error.
-  - Checked before the PR: the API tests on local stand-ins for `sqlite3`, `multer`, `bcryptjs` and other packages that were not installed. The UI tests, the type check, lint and build were not run; CI runs them.
+  - Checked before the PR: `npm run ci` (lint, type check, build, API and UI tests) on Node 22.
 
 ## Done recently
 - 2026-12-23 Seven small defects, each with a test ([PR #16](https://github.com/GredesCerber/EduBase4Teachers/pull/16)): `DB_PATH` from `server/.env` works for the server and `npm run admin`; the API listens on 127.0.0.1 unless `API_HOST` is set; "change password" works right after an e-mail change; spaces around an e-mail do not matter; `/materials/:id/files` and `/mains` store all files of a request or none; the forum file picker is empty after a post; a new `.env` keeps the client on the Vite proxy.
