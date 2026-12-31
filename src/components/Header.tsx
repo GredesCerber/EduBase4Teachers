@@ -14,7 +14,7 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
 export function LanguageSwitch() {
   const { lang, setLang, t } = useI18n()
   return (
-    <div role="group" aria-label={t('nav.language')} className="flex items-center rounded-md border border-slate-200 overflow-hidden text-xs font-semibold">
+    <div role="group" aria-label={t('nav.language')} className="shrink-0 flex items-center rounded-md border border-slate-200 overflow-hidden text-xs font-semibold">
       {LANGS.map((l) => (
         <button
           key={l}
@@ -54,7 +54,7 @@ export default function Header() {
           ☰
         </button>
         </div>
-  <nav className="hidden xl:flex gap-2 items-center">
+  <nav className="hidden xl:flex gap-2 items-center min-w-0">
           <NavLink to="/" className={navLinkClass}>{t('nav.home')}</NavLink>
           <NavLink to="/materials" className={navLinkClass}>
             {t('nav.materials')}
@@ -111,7 +111,7 @@ export default function Header() {
             {t('nav.about')}
           </NavLink>
           <LanguageSwitch />
-          <div className="ml-3 pl-3 border-l">
+          <div className="ml-3 pl-3 border-l min-w-0">
             {!user ? (
               <div className="flex gap-1">
                 <NavLink to="/login" state={authLinkState(location)} className={navLinkClass}>{t('nav.login')}</NavLink>
@@ -119,7 +119,8 @@ export default function Header() {
               </div>
             ) : (
               <div className="flex items-center gap-2">
-                <span className="text-sm text-slate-700">{user.name}</span>
+                {/* The name gives way first: a long one must not push "Log out" off the screen */}
+                <span className="text-sm text-slate-700 truncate" title={user.name}>{user.name}</span>
                 {user.is_admin ? (
                   <span
                     className="px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-medium bg-primary-100 text-primary-800 border border-primary-200"
@@ -130,7 +131,7 @@ export default function Header() {
                 ) : null}
                 <button
                   onClick={logout}
-                  className="btn btn-primary"
+                  className="btn btn-primary shrink-0 whitespace-nowrap"
                 >
                   {t('nav.logout')}
                 </button>
