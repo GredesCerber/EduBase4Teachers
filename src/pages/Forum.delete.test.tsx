@@ -17,7 +17,8 @@ const post = (id: number, user_id: number) => ({
 })
 const item = (text: string) => screen.getByText(text).closest('li')!
 
-async function open(user: { id: number; is_admin?: boolean } | null, has_more = false) {
+// The server sends is_admin as 0 or 1 when the page is loaded
+async function open(user: { id: number; is_admin?: number } | null, has_more = false) {
   if (user) localStorage.setItem('token', 'test-token')
   vi.spyOn(apiModule.api, 'get').mockResolvedValue({ data: { user: { email: 'a@example.com', name: 'Ann', ...user } } })
   vi.mocked(apiModule.getForumThreadApi).mockReset().mockResolvedValue({ thread: { id: 1, user_id: 1, title: 'Thread' }, posts: [post(1, 1), post(2, 2)], has_more } as never)
@@ -43,8 +44,10 @@ describe('Deleting on the forum', () => {
   })
 
   it('lets a user delete only an own message, after a question', async () => {
-    await open({ id: 1 })
+    await open({ id: 1, is_admin: 0 })
     expect(screen.queryByRole('button', { name: 'Delete thread' })).not.toBeInTheDocument()
+    // Only the like is beside the title, no stray "0"
+    expect(screen.getByRole('heading', { name: 'Thread' }).parentElement).toHaveTextContent(/^Thread👍 0$/)
     expect(within(item('Message 2')).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
 
     await userEvent.click(within(item('Message 1')).getByRole('button', { name: 'Delete' }))
@@ -60,7 +63,7 @@ describe('Deleting on the forum', () => {
   })
 
   it('keeps the message and says so when the server refuses', async () => {
-    await open({ id: 1 })
+    await open({ id: 1, is_admin: 0 })
     vi.mocked(apiModule.deleteForumPostApi).mockRejectedValue(new Error('Network Error'))
     await userEvent.click(within(item('Message 1')).getByRole('button', { name: 'Delete' }))
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
@@ -69,7 +72,7 @@ describe('Deleting on the forum', () => {
   })
 
   it('lets an administrator delete any message and the thread', async () => {
-    await open({ id: 9, is_admin: true })
+    await open({ id: 9, is_admin: 1 })
     expect(within(item('Message 2')).getByRole('button', { name: 'Delete' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Delete thread' }))
     await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
