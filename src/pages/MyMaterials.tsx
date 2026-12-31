@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import AccountNav from '@/components/AccountNav'
 import Section from '@/components/Section'
-import { createMaterial, getMyMaterials as apiGetMyMaterials, deleteMaterial as apiDeleteMaterial, editMaterial, uploadExtraFiles, getMaterialFiles, deleteAttachment, uploadMainFiles, markAttachmentAsMain, deleteMainFile } from '@/api/axios'
+import { createMaterial, getMyMaterials as apiGetMyMaterials, deleteMaterial as apiDeleteMaterial, editMaterial, uploadExtraFiles, getMaterialFiles, deleteAttachment, uploadMainFiles, markAttachmentAsMain, deleteMainFile, serverUrl } from '@/api/axios'
 import { useI18n } from '@/i18n/I18nContext'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import type { MaterialType, UserMaterial } from '@/types/material'
@@ -27,6 +27,7 @@ export default function MyMaterials() {
   const { t, locale, errorText, subjectLabel, typeLabel } = useI18n()
   const [form, setForm] = useState<FormState>({ title: '', subject: '', grade: '', type: '', link: '', description: '', file: null, files: [], extraFiles: [] })
   const [items, setItems] = useState<UserMaterial[]>([])
+  const [loadError, setLoadError] = useState<{ error: unknown } | null>(null)
   const [uploading, setUploading] = useState(false)
   const [uploadPct, setUploadPct] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -66,7 +67,7 @@ export default function MyMaterials() {
           setItems(list)
         }
       } catch (e) {
-        console.error(e)
+        if (!ignore) setLoadError({ error: e })
       }
     })()
     return () => {
@@ -350,13 +351,13 @@ export default function MyMaterials() {
                     <ul className="list-disc ml-5 space-y-1">
                       {m.fileUrl && (
                         <li>
-                          <a href={`/api/materials/${m.id}/download`} className="underline">{m.fileName || t('account.file.download')}</a>
+                          <a href={serverUrl(`/api/materials/${m.id}/download`)} className="underline">{m.fileName || t('account.file.download')}</a>
                           {m.size ? <span className="text-slate-500"> ({t('account.file.sizeKb', { n: Math.round(m.size / 1024) })})</span> : null}
                         </li>
                       )}
                       {(m.attachments || []).filter((f: any) => f.is_main === 1).map((f: any) => (
                         <li key={f.id}>
-                          <a href={`/api/files/${f.id}/download`} className="underline break-all">{f.file_name}</a>
+                          <a href={serverUrl(`/api/files/${f.id}/download`)} className="underline break-all">{f.file_name}</a>
                           {f.size ? <span className="text-slate-500"> ({t('account.file.sizeKb', { n: Math.round((f.size || 0) / 1024) })})</span> : null}
                         </li>
                       ))}
@@ -369,7 +370,7 @@ export default function MyMaterials() {
                     <ul className="list-disc ml-5 space-y-1">
                       {m.attachments.filter((f: any) => f.is_main !== 1).map((f) => (
                         <li key={f.id} className="flex items-center gap-2">
-                          <a href={`/api/files/${f.id}/download`} className="underline break-all">{f.file_name}</a>
+                          <a href={serverUrl(`/api/files/${f.id}/download`)} className="underline break-all">{f.file_name}</a>
                           {f.size ? <span className="text-slate-500"> ({t('account.file.sizeKb', { n: Math.round((f.size || 0) / 1024) })})</span> : null}
                           <button
                             type="button"
@@ -402,7 +403,8 @@ export default function MyMaterials() {
               </div>
             </li>
           ))}
-          {items.length === 0 && <li className="p-4 text-slate-500">{t('account.list.empty')}</li>}
+          {loadError && <li role="alert" className="p-4 text-red-600">{errorText(loadError.error, 'materials.loadError')}</li>}
+          {!loadError && items.length === 0 && <li className="p-4 text-slate-500">{t('account.list.empty')}</li>}
         </ul>
       </Section>
 
@@ -592,7 +594,7 @@ function EditMaterialDialog({ material, onClose, onSaved, onPartialSave }: { mat
                   )}
                   {attachments.filter((f: any) => f.is_main === 1).map((f: any) => (
                     <li key={f.id} className="flex items-center gap-2">
-                      <a href={`/api/files/${f.id}/download`} className="underline break-all">{f.file_name}</a>
+                      <a href={serverUrl(`/api/files/${f.id}/download`)} className="underline break-all">{f.file_name}</a>
                       <button type="button" className="text-red-600 hover:underline" onClick={async () => {
                         try {
                           await deleteAttachment(f.id)
@@ -612,7 +614,7 @@ function EditMaterialDialog({ material, onClose, onSaved, onPartialSave }: { mat
                   <ul className="list-disc ml-5 space-y-1">
                     {attachments.filter((f: any) => f.is_main !== 1).map((f: any) => (
                       <li key={f.id} className="flex items-center gap-2">
-                        <a href={`/api/files/${f.id}/download`} className="underline break-all">{f.file_name}</a>
+                        <a href={serverUrl(`/api/files/${f.id}/download`)} className="underline break-all">{f.file_name}</a>
                         <button type="button" className="text-blue-600 hover:underline" onClick={async () => {
                           try {
                             const res = await markAttachmentAsMain(f.id)

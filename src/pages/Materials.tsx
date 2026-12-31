@@ -232,7 +232,7 @@ export default function Materials() {
                             {hasLegacyMain && (
                               <li>
                                 <div className="flex items-center gap-3">
-                                  <a href={`/api/materials/${m.id}/download`} className="underline">
+                                  <a href={serverUrl(`/api/materials/${m.id}/download`)} className="underline">
                                     {m.fileName || t('materials.downloadMain')}
                                   </a>
                                   {m.mimeType?.startsWith('image/') && m.fileUrl && (
@@ -247,7 +247,7 @@ export default function Materials() {
                             {mainFiles.map((f: any) => (
                               <li key={f.id}>
                                 <div className="flex items-center gap-3">
-                                  <a href={`/api/files/${f.id}/download`} className="underline">{f.file_name}</a>
+                                  <a href={serverUrl(`/api/files/${f.id}/download`)} className="underline">{f.file_name}</a>
                                   {String(f.mime_type || '').startsWith('image/') && f.file_url && (
                                     <button className="text-primary-700 underline" onClick={() => openPreview(m.id, { url: f.file_url, type: f.mime_type, name: f.file_name })}>{t('materials.preview')}</button>
                                   )}
@@ -267,7 +267,7 @@ export default function Materials() {
                             {extraFiles.map((f: any) => (
                               <li key={f.id}>
                                 <div className="flex items-center gap-3">
-                                  <a href={`/api/files/${f.id}/download`} className="underline">{f.file_name}</a>
+                                  <a href={serverUrl(`/api/files/${f.id}/download`)} className="underline">{f.file_name}</a>
                                   {String(f.mime_type || '').startsWith('image/') && f.file_url && (
                                     <button className="text-primary-700 underline" onClick={() => openPreview(m.id, { url: f.file_url, type: f.mime_type, name: f.file_name })}>{t('materials.preview')}</button>
                                   )}

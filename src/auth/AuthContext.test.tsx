@@ -112,6 +112,27 @@ describe('AuthContext', () => {
     expect(localStorage.getItem('token')).toBeNull()
   })
 
+  it('drops the token when its account no longer exists', async () => {
+    localStorage.setItem('token', 'deleted-account')
+    mockServer(() => ({ status: 404 }))
+    renderAuth()
+    await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('anonymous'))
+    expect(localStorage.getItem('token')).toBeNull()
+  })
+
+  it('keeps the token when /auth/me fails for another reason, so the next load restores the session', async () => {
+    localStorage.setItem('token', 'tok-4')
+    mockServer(() => ({ status: 500 }))
+    const first = renderAuth()
+    await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('anonymous'))
+    expect(localStorage.getItem('token')).toBe('tok-4')
+    first.unmount()
+
+    mockServer(() => ({ status: 200, data: { user: alice } }))
+    renderAuth()
+    await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('user:Alice Test'))
+  })
+
   it('logs the user out when any authorised request gets 401', async () => {
     mockServer((c) => (c.url === '/auth/login' ? { status: 200, data: { user: alice, token: 'tok-3' } } : { status: 401 }))
     renderAuth()

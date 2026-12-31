@@ -49,6 +49,27 @@ describe('MyMaterials create form', () => {
   }, 30_000) // typing into the form is slow on a busy machine
 })
 
+describe('MyMaterials list', () => {
+  it('says that the list could not be loaded instead of showing it as empty', async () => {
+    vi.mocked(apiModule.getMyMaterials).mockRejectedValue(new Error('boom'))
+    renderWithProviders(<MyMaterials />, { lang: 'en' })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load materials')
+    expect(screen.queryByText('No materials added yet')).not.toBeInTheDocument()
+  })
+
+  it('links downloads to the API when it is on another address', async () => {
+    const baseURL = apiModule.api.defaults.baseURL
+    apiModule.api.defaults.baseURL = 'https://api.example.com/api'
+    try {
+      vi.mocked(apiModule.getMyMaterials).mockResolvedValue({ materials: [{ ...material, file_url: '/uploads/1_____a.pdf', file_name: 'a.pdf' }] })
+      renderWithProviders(<MyMaterials />, { lang: 'en' })
+      expect(await screen.findByRole('link', { name: 'a.pdf' })).toHaveAttribute('href', 'https://api.example.com/api/materials/7/download')
+    } finally {
+      apiModule.api.defaults.baseURL = baseURL
+    }
+  })
+})
+
 const pdf = (name: string) => new File(['x'], name, { type: 'application/pdf' })
 
 async function fillCreateForm(mains: string[], extras: string[] = []) {
