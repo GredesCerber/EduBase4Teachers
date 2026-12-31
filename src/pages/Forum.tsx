@@ -25,6 +25,8 @@ function ForumList() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
+  // True when the shown list is the answer to a search, not to the text now in the box
+  const [searched, setSearched] = useState(false)
   const { user } = useAuth()
   const navigate = useNavigate()
 
@@ -34,6 +36,7 @@ function ForumList() {
     try {
       const res = await listForumThreads({ q: q.trim(), limit: 50, offset: 0, sort })
       setThreads(res.threads || [])
+      setSearched(Boolean(q.trim()))
     } catch (e) {
       setError(errorText(e, 'forum.loadFailed'))
     } finally {
@@ -105,7 +108,7 @@ function ForumList() {
           {error && <div role="alert" className="text-sm text-red-600">{error}</div>}
           {threads.map((th) => (
             <div key={th.id} className="border rounded-md p-3 hover:bg-slate-50 flex items-start justify-between gap-3">
-              <Link className="flex-1" to={`/experience/forum/${th.id}`}>
+              <Link className="flex-1 min-w-0 break-words" to={`/experience/forum/${th.id}`}>
                 <div className="font-medium">{th.title}</div>
                 <div className="text-xs text-slate-600">{t('forum.meta', { author: th.author_name, count: th.posts_count, date: formatDateTime(th.last_post_at || th.created_at) })}</div>
               </Link>
@@ -121,7 +124,7 @@ function ForumList() {
               }} className={`px-2 py-2 sm:py-1 rounded text-sm whitespace-nowrap ${th.my_like ? 'bg-blue-600 text-white' : 'bg-slate-100 hover:bg-slate-200'}`}>👍 {th.likes_count ?? 0}</button>
             </div>
           ))}
-          {threads.length === 0 && !error && <div className="text-slate-600">{t(q.trim() ? 'forum.notFound' : 'forum.noThreads')}</div>}
+          {threads.length === 0 && !error && <div className="text-slate-600">{t(searched ? 'forum.notFound' : 'forum.noThreads')}</div>}
         </div>
       </Section>
       {!user && (
@@ -246,7 +249,7 @@ export function ForumThreadPage() {
       {thread && (
         <>
           <div className="flex items-center justify-between gap-3 flex-wrap">
-            <h1 className="text-2xl font-bold">{thread.title}</h1>
+            <h1 className="text-2xl font-bold min-w-0 break-words">{thread.title}</h1>
             <div className="flex items-center gap-2 text-sm">
               <button disabled={liking || !user} onClick={async () => {
                 if (!id || !user) return

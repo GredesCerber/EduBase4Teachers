@@ -92,14 +92,14 @@ export default function SavedMaterials() {
                           <ul className="list-disc ml-5">
                             {hasLegacyMain && (
                               <li>
-                                <a href={serverUrl(`/api/materials/${m.id}/download`)} className="inline-block underline break-all py-1.5 sm:py-0">
+                                <a href={serverUrl(`/api/materials/${m.id}/download`)} className="inline-flex underline break-all py-1.5 sm:py-0">
                                   {m.fileName || t('materials.downloadMain')}
                                 </a>
                               </li>
                             )}
                             {mainFiles.map((f: any) => (
                               <li key={f.id}>
-                                <a href={serverUrl(`/api/files/${f.id}/download`)} className="inline-block underline break-all py-1.5 sm:py-0">{f.file_name}</a>
+                                <a href={serverUrl(`/api/files/${f.id}/download`)} className="inline-flex underline break-all py-1.5 sm:py-0">{f.file_name}</a>
                               </li>
                             ))}
                           </ul>
@@ -111,7 +111,7 @@ export default function SavedMaterials() {
                           <ul className="list-disc ml-5">
                             {extraFiles.map((f: any) => (
                               <li key={f.id}>
-                                <a href={serverUrl(`/api/files/${f.id}/download`)} className="inline-block underline break-all py-1.5 sm:py-0">{f.file_name}</a>
+                                <a href={serverUrl(`/api/files/${f.id}/download`)} className="inline-flex underline break-all py-1.5 sm:py-0">{f.file_name}</a>
                               </li>
                             ))}
                           </ul>

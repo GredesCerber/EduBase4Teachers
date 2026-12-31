@@ -353,13 +353,13 @@ export default function MyMaterials() {
                     <ul className="list-disc ml-5 space-y-1">
                       {m.fileUrl && (
                         <li>
-                          <a href={serverUrl(`/api/materials/${m.id}/download`)} className="inline-block underline break-all py-1.5 sm:py-0">{m.fileName || t('account.file.download')}</a>
+                          <a href={serverUrl(`/api/materials/${m.id}/download`)} className="inline-flex underline break-all py-1.5 sm:py-0">{m.fileName || t('account.file.download')}</a>
                           {m.size ? <span className="text-slate-500"> ({t('account.file.sizeKb', { n: Math.round(m.size / 1024) })})</span> : null}
                         </li>
                       )}
                       {(m.attachments || []).filter((f: any) => f.is_main === 1).map((f: any) => (
                         <li key={f.id}>
-                          <a href={serverUrl(`/api/files/${f.id}/download`)} className="inline-block underline break-all py-1.5 sm:py-0">{f.file_name}</a>
+                          <a href={serverUrl(`/api/files/${f.id}/download`)} className="inline-flex underline break-all py-1.5 sm:py-0">{f.file_name}</a>
                           {f.size ? <span className="text-slate-500"> ({t('account.file.sizeKb', { n: Math.round((f.size || 0) / 1024) })})</span> : null}
                         </li>
                       ))}
@@ -461,7 +461,9 @@ function EditMaterialDialog({ material, onClose, onSaved, onPartialSave }: { mat
   const [editUploadPct, setEditUploadPct] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
-  const dialogRef = useDialog(true, onClose)
+  // Escape must not throw away typed changes or hide a save in progress
+  const [touched, setTouched] = useState(false)
+  const dialogRef = useDialog(true, () => { if (!touched && !saving) onClose() })
   const canSave = title && subject && grade && typeV
 
   const submit = async (e: React.FormEvent) => {
@@ -537,7 +539,7 @@ function EditMaterialDialog({ material, onClose, onSaved, onPartialSave }: { mat
           <h3 className="font-semibold">{t('account.edit.title')}</h3>
           <button className="p-2 -m-2 text-slate-600 hover:text-slate-900" aria-label={t('common.close')} onClick={onClose}>✕</button>
         </div>
-        <form className="p-4 space-y-6" onSubmit={submit}>
+        <form className="p-4 space-y-6" onChange={() => setTouched(true)} onSubmit={submit}>
           <div>
             <h4 className="text-sm font-semibold text-slate-700 mb-3">{t('account.section.basic')}</h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -583,7 +585,7 @@ function EditMaterialDialog({ material, onClose, onSaved, onPartialSave }: { mat
                   {mainName && (
                     <li className="flex items-center gap-2 break-all">
                       <span>{mainName} <span className="text-slate-500">{t('account.file.current')}</span></span>
-                      <button type="button" className="text-red-600 hover:underline" onClick={async () => {
+                      <button type="button" className="shrink-0 text-red-600 hover:underline" onClick={async () => {
                         try {
                           if (!confirm(t('account.file.confirmDeleteMain'))) return
                           const res = await deleteMainFile(material.id)

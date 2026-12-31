@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 
 /**
- * Keyboard support for a dialog: Escape closes it, focus moves into it when it opens
+ * Keyboard support for a dialog: Escape closes it, Tab stays inside, focus moves into it when it opens
  * and returns to the control that opened it when it closes.
  */
 export function useDialog(open: boolean, onClose: () => void) {
@@ -11,6 +11,15 @@ export function useDialog(open: boolean, onClose: () => void) {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
+      if (e.key !== 'Tab' || !ref.current) return
+      // Tab goes round inside the dialog instead of the page behind it
+      const items = ref.current.querySelectorAll<HTMLElement>('a[href], button:not(:disabled), input:not(:disabled), select, textarea, iframe')
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (e.shiftKey ? document.activeElement === first || document.activeElement === ref.current : document.activeElement === last) {
+        e.preventDefault()
+        ;(e.shiftKey ? last : first)?.focus()
+      }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
