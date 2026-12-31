@@ -43,6 +43,13 @@ Each step is its own branch and PR into `main`.
   - Checked before the PR: `npm run ci` (lint, type check, build, API and UI tests) on Node 22.
 
 ## Done recently
+- 2026-12-31 Second review as a newcomer (README from scratch, browser on desktop and phone, both languages, direct API requests), each defect with a test, branch `claude/sweet-johnson-1aadjf`. It does not repeat issues #18-#26 and merges cleanly with their PR #27:
+  - files: a refused update or forum post leaves no file on disk; the old main file is removed only after the database update; long Cyrillic file names are accepted; forum attachments download under their own names; a large upload with an ended session gets 401;
+  - search finds words with punctuation inside (`Let's`, `1.5`, `Excel/Word`);
+  - a double click in the forum sends one message and creates one thread; two simultaneous sign-ups with one address give 409, not 500; a blank material title is refused;
+  - links typed without `https://` open their own site; "My materials" fits a phone screen; "Saved" shows load and removal errors;
+  - the header menu no longer runs off the screen between 768 and 1280 px (tablets, small laptops): the menu button is shown there;
+  - the Vite proxy uses `PORT` from the shell or `server/.env`.
 - 2026-12-23 Seven small defects, each with a test ([PR #16](https://github.com/GredesCerber/EduBase4Teachers/pull/16)): `DB_PATH` from `server/.env` works for the server and `npm run admin`; the API listens on 127.0.0.1 unless `API_HOST` is set; "change password" works right after an e-mail change; spaces around an e-mail do not matter; `/materials/:id/files` and `/mains` store all files of a request or none; the forum file picker is empty after a post; a new `.env` keeps the client on the Vite proxy.
 - 2026-12-23 `domutils` alerts (5), [PR #13](https://github.com/GredesCerber/EduBase4Teachers/pull/13): the news parser uses parse5, css-select and domutils directly instead of cheerio.
 - 2026-12-22 Dependabot alerts (39), [PR #11](https://github.com/GredesCerber/EduBase4Teachers/pull/11): npm `overrides` for `cheerio` and `sqlite3`, Tailwind 4.3.5; `npm audit` 15 -> 0.
@@ -67,7 +74,7 @@ Each step is its own branch and PR into `main`.
 - 2026-12-22 - Security fixes for `sqlite3` 5.1.7 go through `overrides` in package.json: sqlite3 6.0.1 needs GLIBC 2.38 and still pulls tar 7. `node-gyp` is 13.2 because older ones crash with tar 8 ("extract needs input or file"); it is an optional dependency, used only where sqlite3 has no prebuilt binary, and it needs Node >= 22.22.2.
 
 ## Next steps
-1. Small defects found while fixing the previous seven, not fixed:
+1. Small defects found while fixing the previous seven, all four fixed on 2026-12-31:
    - `PUT /api/materials/:id` leaves the new file on disk when it answers 400 (bad id), 403 or 404; a forum post with a bad thread id does the same;
    - `PUT /api/materials/:id` deletes the old main file before it updates the database, so a failed update leaves the material without its file;
    - the Vite proxy always uses port 4000, so another `PORT` works only together with a change in `vite.config.ts`;

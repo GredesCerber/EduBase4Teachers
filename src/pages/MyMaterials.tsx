@@ -3,6 +3,7 @@ import AccountNav from '@/components/AccountNav'
 import Section from '@/components/Section'
 import { createMaterial, getMyMaterials as apiGetMyMaterials, deleteMaterial as apiDeleteMaterial, editMaterial, uploadExtraFiles, getMaterialFiles, deleteAttachment, uploadMainFiles, markAttachmentAsMain, deleteMainFile, serverUrl } from '@/api/axios'
 import { useI18n } from '@/i18n/I18nContext'
+import { externalUrl } from '@/utils/link'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import type { MaterialType, UserMaterial } from '@/types/material'
 import { SUBJECTS_KZ as SUBJECTS, GRADES_KZ as GRADES } from '@/constants/subjects'
@@ -314,7 +315,7 @@ export default function MyMaterials() {
       </Section>
 
       <Section title={t('account.list.title')} headerRight={
-        <div className="flex items-end gap-2">
+        <div className="flex flex-wrap items-end gap-2">
           <label className="block">
             <span className="block text-xs text-slate-600">{t('account.list.search')}</span>
             <input className="border rounded-md p-1.5" placeholder={t('account.list.searchPlaceholder')} value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -341,7 +342,7 @@ export default function MyMaterials() {
                   <div className="text-sm text-slate-700 mt-1 whitespace-pre-wrap">{m.description}</div>
                 )}
                 {m.link && (
-                  <a href={m.link} target="_blank" rel="noreferrer" className="text-sm underline">
+                  <a href={externalUrl(m.link)} target="_blank" rel="noreferrer" className="text-sm underline">
                     {t('account.list.openLink')}
                   </a>
                 )}

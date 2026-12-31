@@ -10,6 +10,7 @@ import StarButton from '@/components/StarButton'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import Modal from '../components/Modal'
 import { useI18n } from '@/i18n/I18nContext'
+import { externalUrl } from '@/utils/link'
 
 // Use centralized MaterialType
 
@@ -214,7 +215,7 @@ export default function Materials() {
                 <div className="text-xs text-slate-500 mt-1">{t('materials.views')}: {formatNumber(m.views ?? 0)} · {t('materials.downloads')}: {formatNumber(m.downloads ?? 0)}</div>
                 {m.link && (
                   <div className="text-sm mt-1">
-                    {t('materials.link')}: <a href={m.link} target="_blank" rel="noreferrer" className="underline">{t('materials.linkOpen')}</a>
+                    {t('materials.link')}: <a href={externalUrl(m.link)} target="_blank" rel="noreferrer" className="underline">{t('materials.linkOpen')}</a>
                   </div>
                 )}
                 {/* Main and additional files */}

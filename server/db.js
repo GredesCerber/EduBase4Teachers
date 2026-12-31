@@ -521,7 +521,7 @@ export function listMaterialsFiltered({ q = '', subject = '', grade = '', type =
   const sanitizeFtsQuery = (input) => {
     const s = String(input || '').normalize('NFKC').replace(/[\u0000-\u001F\u007F]/g, ' ').slice(0, 200)
     const tokens = s
-      .split(/\s+/)
+      .split(/[^\p{L}\p{N}\p{M}_-]+/u) // like the index, which splits words at punctuation: "Excel/Word", "Let's", "1.5"
       .map(t => t.replace(/[^\p{L}\p{N}_-]+/gu, '')) // keep letters/numbers/_/-
       .filter(t => /[\p{L}\p{N}]/u.test(t)) // a lone dash is not a word
       .slice(0, 6)

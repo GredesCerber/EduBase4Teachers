@@ -24,6 +24,7 @@ function ForumList() {
   const [sort, setSort] = useState<'new' | 'top' | 'active'>('new')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [creating, setCreating] = useState(false)
   const { user } = useAuth()
   const navigate = useNavigate()
 
@@ -60,14 +61,17 @@ function ForumList() {
 
   async function createThread(e: React.FormEvent) {
     e.preventDefault()
-    if (!title.trim()) return
+    if (!title.trim() || creating) return
     setError(null)
+    setCreating(true)
     try {
       const res = await createForumThreadApi(title.trim())
       setTitle('')
       navigate(`/experience/forum/${res.thread.id}`)
     } catch (e) {
       setError(errorText(e, 'forum.createFailed'))
+    } finally {
+      setCreating(false)
     }
   }
 
@@ -125,7 +129,7 @@ function ForumList() {
           <form onSubmit={createThread} className="space-y-3">
             <input className="border rounded-md p-2 w-full" placeholder={t('forum.titlePlaceholder')} value={title} onChange={(e) => setTitle(e.target.value)} />
             <div className="flex justify-end">
-              <button className="btn btn-primary" disabled={!title.trim()}>{t('forum.create')}</button>
+              <button className="btn btn-primary" disabled={!title.trim() || creating}>{t('forum.create')}</button>
             </div>
           </form>
         </Section>
@@ -146,6 +150,7 @@ export function ForumThreadPage() {
   const [error, setError] = useState<string | null>(null)
   const { user } = useAuth()
   const [liking, setLiking] = useState(false)
+  const [sending, setSending] = useState(false)
 
   async function load() {
     if (!id) return
@@ -201,8 +206,9 @@ export function ForumThreadPage() {
   async function send(e: React.FormEvent) {
     e.preventDefault()
     if (!id) return
-    if (!content.trim() && files.length === 0) return
+    if (sending || (!content.trim() && files.length === 0)) return
     setError(null)
+    setSending(true)
     try {
       await addForumPostApi(id, { content: content.trim(), files })
       setContent('')
@@ -212,6 +218,8 @@ export function ForumThreadPage() {
       setTimeout(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }), 50)
     } catch (e) {
       setError(errorText(e, 'forum.sendFailed'))
+    } finally {
+      setSending(false)
     }
   }
 
@@ -290,7 +298,7 @@ export function ForumThreadPage() {
                 <textarea className="border rounded-md p-2 w-full min-h-[100px]" placeholder={t('forum.postPlaceholder')} value={content} onChange={(e) => setContent(e.target.value)} />
                 <FileInput buttonText={t('forum.attach')} multiple accept="*/*" files={files} onSelect={(fs) => setFiles(fs || [])} hint={t('forum.attachHint')} />
                 <div className="flex justify-end">
-                  <button className="btn btn-primary" disabled={!content.trim() && files.length === 0}>{t('forum.send')}</button>
+                  <button className="btn btn-primary" disabled={sending || (!content.trim() && files.length === 0)}>{t('forum.send')}</button>
                 </div>
               </form>
             </Section>

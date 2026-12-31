@@ -75,6 +75,11 @@ async function removeUploads(files) {
   await Promise.all(files.map((f) => fs.promises.unlink(f.path).catch(() => {})))
 }
 
+// The address was taken after the check for it and before the write
+function isEmailTaken(e) {
+  return e?.code === 'SQLITE_CONSTRAINT' && String(e.message).includes('users.email')
+}
+
 function sendError(res, status, code) {
   const body = { code, message: ERROR_MESSAGES[code] || code }
   if (code === 'password_too_short') body.min = MIN_PASSWORD_LENGTH
@@ -141,17 +146,26 @@ async function isAdminUser(userId) {
   return !!user?.is_admin
 }
 
+// Refuses a request without a valid token. A file that is still on its way is read to the end first:
+// an answer in the middle of an upload closes the connection, and the client sees a broken
+// connection (502 through the Vite proxy) instead of 401.
+function refuseUnauthorized(req, res) {
+  if (!req.is('multipart/form-data')) return sendError(res, 401, 'unauthorized')
+  req.once('end', () => sendError(res, 401, 'unauthorized'))
+  req.resume()
+}
+
 // req.user comes from the token: only `sub` (the id) is reliable, the e-mail and the name may have changed since
 function authMiddleware(req, res, next) {
   const auth = req.headers.authorization || ''
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : null
-  if (!token) return sendError(res, 401, 'unauthorized')
+  if (!token) return refuseUnauthorized(req, res)
   try {
     const payload = jwt.verify(token, JWT_SECRET)
     req.user = payload
     next()
   } catch {
-    return sendError(res, 401, 'unauthorized')
+    return refuseUnauthorized(req, res)
   }
 }
 
@@ -189,6 +203,7 @@ app.post('/api/auth/register', async (req, res) => {
     const token = signToken(user)
     return res.status(201).json({ token, user: { id: user.id, email: user.email, name: user.name, is_admin: !!user.is_admin } })
   } catch (e) {
+    if (isEmailTaken(e)) return sendError(res, 409, 'email_in_use')
     console.error(e)
     return sendError(res, 500, 'server_error')
   }
@@ -234,6 +249,7 @@ app.put('/api/auth/profile', authMiddleware, async (req, res) => {
     const user = await findUserById(req.user.sub)
     return res.json({ user })
   } catch (e) {
+    if (isEmailTaken(e)) return sendError(res, 409, 'email_in_use')
     console.error(e)
     return sendError(res, 500, 'server_error')
   }
@@ -379,7 +395,10 @@ app.post('/api/forum/threads/:id/posts', authMiddleware, (req, res) => {
     try {
       if (err) return sendUploadError(res, err)
       const id = parseId(req.params.id)
-      if (id === null) return sendError(res, 400, 'invalid_id')
+      if (id === null) {
+        await removeUploads(uploadedFiles(req))
+        return sendError(res, 400, 'invalid_id')
+      }
       const content = String(req.body.content || '').trim()
       if (!content && (!req.files || !Array.isArray(req.files) || req.files.length === 0)) {
         return sendError(res, 400, 'empty_message')
@@ -693,7 +712,8 @@ app.use('/uploads', express.static(uploadsDir, {
   setHeaders: (res, filePath) => {
     res.setHeader('X-Content-Type-Options', 'nosniff')
     if (!INLINE_UPLOAD_EXTENSIONS.has(path.extname(filePath).toLowerCase())) {
-      res.setHeader('Content-Disposition', 'attachment')
+      // The name the file was uploaded with, without the stamp that makes it unique on disk
+      res.attachment(path.basename(filePath).replace(/^\d+_____/, ''))
     }
   },
 }))
@@ -720,6 +740,16 @@ const allowedMimes = new Set([
   'image/png',
 ])
 
+// A file name on disk may take 255 bytes, and a Cyrillic letter takes two. Shortens the name
+// (not the extension) to leave room for the stamp; the database keeps the full name.
+function shortenForDisk(name, maxBytes = 200) {
+  // After the last dot of "1. Lesson plan" there is no extension
+  const ext = Buffer.byteLength(path.extname(name)) <= 16 ? path.extname(name) : ''
+  const stem = [...path.basename(name, ext)]
+  while (stem.length && Buffer.byteLength(stem.join('') + ext) > maxBytes) stem.pop()
+  return stem.join('') + ext
+}
+
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, uploadsDir),
   filename: (_req, file, cb) => {
@@ -727,7 +757,7 @@ const storage = multer.diskStorage({
     const stamp = `${Date.now()}${String(crypto.randomInt(1e9)).padStart(9, '0')}`
     const original = decodeAndSanitizeOriginal(file.originalname)
     // Preserve (decoded) original name; prepend the stamp for uniqueness
-    cb(null, `${stamp}_____${original}`)
+    cb(null, `${stamp}_____${shortenForDisk(original)}`)
   },
 })
 
@@ -784,7 +814,7 @@ app.post('/api/materials', authMiddleware, (req, res) => {
       if (err) return sendUploadError(res, err)
       const files = Array.isArray(req.files) ? req.files : []
       const { title, subject, grade, type, link, description } = req.body
-      if (!title || !subject || !grade || !type) {
+      if (!String(title ?? '').trim() || !subject || !grade || !type) {
         await removeUploads(files)
         return sendError(res, 400, 'missing_fields')
       }
@@ -1004,21 +1034,24 @@ app.delete('/api/materials/:id', authMiddleware, async (req, res) => {
 // Edit material fields (owner or admin)
 app.put('/api/materials/:id', authMiddleware, (req, res) => {
   upload.single('file')(req, res, async (err) => {
+    let unrecorded = uploadedFiles(req)
+    // A request that is not carried out leaves nothing on disk
+    const reject = async (status, code) => {
+      await removeUploads(unrecorded)
+      return sendError(res, status, code)
+    }
     try {
       if (err) return sendUploadError(res, err)
       const id = parseId(req.params.id)
-      if (id === null) return sendError(res, 400, 'invalid_id')
+      if (id === null) return await reject(400, 'invalid_id')
       const mat = await findMaterialById(id)
-      if (!mat) return sendError(res, 404, 'not_found')
-  if (mat.user_id !== req.user.sub && !(await isAdminUser(req.user.sub))) return sendError(res, 403, 'forbidden')
+      if (!mat) return await reject(404, 'not_found')
+      if (mat.user_id !== req.user.sub && !(await isAdminUser(req.user.sub))) return await reject(403, 'forbidden')
 
       const { title, subject, grade, type, description, link } = req.body
+      if (title !== undefined && !String(title ?? '').trim()) return await reject(400, 'missing_fields')
       const badCatalog = catalogError({ subject, type, grade })
-      if (badCatalog) {
-        // Do not leave the rejected upload behind
-        for (const f of uploadedFiles(req)) fs.promises.unlink(f.path).catch(() => {})
-        return sendError(res, 400, badCatalog)
-      }
+      if (badCatalog) return await reject(400, badCatalog)
       const fields = {}
       if (title !== undefined) fields.title = String(title)
       if (subject !== undefined) fields.subject = String(subject)
@@ -1029,15 +1062,14 @@ app.put('/api/materials/:id', authMiddleware, (req, res) => {
 
       // Handle replacing main file
       const file = req.file
+      let replacedPath = null
       if (file) {
-        // Remove previous file from disk if existed
         if (mat.file_url) {
           const idx = String(mat.file_url).lastIndexOf('/uploads/')
           if (idx !== -1) {
             const rel = String(mat.file_url).slice(idx + '/uploads/'.length)
             const safeRel = path.basename(rel)
-            const prevPath = path.join(uploadsDir, safeRel)
-            try { if (fs.existsSync(prevPath)) fs.unlinkSync(prevPath) } catch (e) { console.warn('Failed to delete old file:', prevPath, e?.message) }
+            replacedPath = path.join(uploadsDir, safeRel)
           }
         }
         const originalName = decodeAndSanitizeOriginal(file.originalname)
@@ -1048,11 +1080,16 @@ app.put('/api/materials/:id', authMiddleware, (req, res) => {
       }
 
       await updateMaterial(id, fields)
+      unrecorded = []
+      // The previous file goes only after the database points to the new one
+      if (replacedPath) {
+        try { if (fs.existsSync(replacedPath)) fs.unlinkSync(replacedPath) } catch (e) { console.warn('Failed to delete old file:', replacedPath, e?.message) }
+      }
       const after = await findMaterialById(id)
       return res.json({ material: after })
     } catch (e) {
       console.error(e)
-      return sendError(res, 500, 'server_error')
+      return reject(500, 'server_error')
     }
   })
 })

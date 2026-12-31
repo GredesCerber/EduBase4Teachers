@@ -42,17 +42,17 @@ export default function Header() {
         <Link to="/" className="font-bold text-primary-700 text-lg">
           EduBase4Teachers
         </Link>
-        <div className="md:hidden flex items-center gap-1">
+        <div className="xl:hidden flex items-center gap-1">
         <LanguageSwitch />
         <button
-          className="md:hidden p-2 rounded hover:bg-sky-100"
+          className="xl:hidden p-2 rounded hover:bg-sky-100"
           aria-label={t('nav.menuOpen')}
           onClick={() => setOpen((v) => !v)}
         >
           ☰
         </button>
         </div>
-  <nav className="hidden md:flex gap-2 items-center">
+  <nav className="hidden xl:flex gap-2 items-center">
           <NavLink to="/" className={navLinkClass}>{t('nav.home')}</NavLink>
           <NavLink to="/materials" className={navLinkClass}>
             {t('nav.materials')}
@@ -137,7 +137,7 @@ export default function Header() {
           </div>
         </nav>
         {open && (
-          <div className="md:hidden absolute left-0 right-0 top-16 bg-white border-b shadow-sm">
+          <div className="xl:hidden absolute left-0 right-0 top-16 bg-white border-b shadow-sm">
             <div className="container py-2 flex flex-col gap-1">
               <NavLink to="/" className={`${navLinkClass({ isActive: false })} whitespace-nowrap`} onClick={() => setOpen(false)}>{t('nav.home')}</NavLink>
               <NavLink to="/materials" className={`${navLinkClass({ isActive: false })} whitespace-nowrap`} onClick={() => setOpen(false)}>{t('nav.materials')}</NavLink>
