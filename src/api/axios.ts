@@ -29,7 +29,9 @@ api.interceptors.response.use(
     const sentToken = Boolean(error?.config?.headers?.Authorization)
     // Login/register legitimately answer 401 on wrong credentials; do not treat them as a dead session.
     const isAuthForm = url.endsWith('/auth/login') || url.endsWith('/auth/register')
-    if (status === 401 && sentToken && !isAuthForm && typeof localStorage !== 'undefined') {
+    // The change-password form answers 401 on a mistyped current password; the session itself is fine.
+    const isWrongPassword = error?.response?.data?.code === 'wrong_current_password'
+    if (status === 401 && sentToken && !isAuthForm && !isWrongPassword && typeof localStorage !== 'undefined') {
       localStorage.removeItem('token')
       if (typeof window !== 'undefined') window.dispatchEvent(new Event(AUTH_UNAUTHORIZED_EVENT))
     }
