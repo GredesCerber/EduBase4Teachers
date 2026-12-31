@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { fileURLToPath } from 'node:url'
 
@@ -8,7 +8,9 @@ const serverDir = fileURLToPath(new URL('./server', import.meta.url))
   .replace(/[$^*+?()[\]{}!@|]/g, '\\$&')
 
 // The API listens on 127.0.0.1. With `localhost` Node may try ::1 first; on Windows that adds 250 ms to each request.
-const API = 'http://127.0.0.1:4000'
+// The port is the API's own setting: PORT from the shell or from server/.env.
+const { PORT } = loadEnv('', fileURLToPath(new URL('./server', import.meta.url)), 'PORT')
+const API = `http://127.0.0.1:${PORT || 4000}`
 
 // https://vitejs.dev/config/
 export default defineConfig({
