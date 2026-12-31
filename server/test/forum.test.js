@@ -1,11 +1,11 @@
 import { test, after } from 'node:test'
 import assert from 'node:assert/strict'
 import request from 'supertest'
-import { app, registerUser, cleanupUploads } from './helpers.js'
+import { app, db, registerUser, cleanupUploads } from './helpers.js'
 
 after(cleanupUploads)
 
-const { toggleThreadLike, countThreadLikes, toggleForumReaction, listForumReactionsByPostIds } =
+const { initDb, toggleThreadLike, countThreadLikes, toggleForumReaction, listForumReactionsByPostIds } =
   await import('../db.js')
 
 async function newThread(user, title = 'How to teach fractions?') {
@@ -56,6 +56,24 @@ test('list threads with search, my_like for a logged-in user', async () => {
     .set('Authorization', u.auth)
   assert.equal(mine.body.threads[0].my_like, true)
   assert.equal(mine.body.threads[0].likes_count, 1)
+})
+
+test('search finds Russian titles in any case, also those stored by earlier versions', async () => {
+  const u = await registerUser()
+  const fresh = await newThread(u, 'Урок математики')
+  const old = await newThread(u, 'Открытый УРОК физики')
+  await new Promise((resolve, reject) =>
+    db.run('UPDATE forum_threads SET title_lower = NULL WHERE id = ?', [old.id], (e) => (e ? reject(e) : resolve()))
+  )
+  await initDb() // the next start of the server
+
+  const find = async (q) => (await request(app).get('/api/forum/threads').query({ q })).body.threads
+  for (const q of ['урок', 'Урок', 'УРОК']) {
+    assert.deepEqual((await find(q)).map((t) => t.id).sort((a, b) => a - b), [fresh.id, old.id], q)
+  }
+  const [exact] = await find('Урок математики')
+  assert.equal(exact.title, 'Урок математики')
+  assert.equal(exact.title_lower, undefined)
 })
 
 test('get thread: 404 for unknown, 400 for a non-numeric id, posts included', async () => {

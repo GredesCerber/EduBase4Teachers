@@ -131,6 +131,11 @@ export async function initDb() {
     updated_at TEXT NOT NULL,
     FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
   )`)
+  // Lower-case copy of the title for search: lower() and LIKE in SQLite change only Latin letters
+  await ensureColumn('forum_threads', 'title_lower', 'title_lower TEXT')
+  for (const t of await all('SELECT id, title FROM forum_threads WHERE title_lower IS NULL')) {
+    await run('UPDATE forum_threads SET title_lower = ? WHERE id = ?', [t.title.toLowerCase(), t.id])
+  }
   await run(`CREATE INDEX IF NOT EXISTS idx_forum_threads_last ON forum_threads(last_post_at DESC)`)
   await run(`CREATE INDEX IF NOT EXISTS idx_forum_threads_user ON forum_threads(user_id)`)
 
@@ -277,13 +282,15 @@ export function createMaterial(data) {
 }
 
 // Forum helpers
+const THREAD_COLUMNS = 't.id, t.user_id, t.title, t.posts_count, t.last_post_at, t.created_at, t.updated_at'
+
 export function createForumThread({ user_id, title }) {
   return new Promise((resolve, reject) => {
     const now = new Date().toISOString()
     db.run(
-      `INSERT INTO forum_threads (user_id, title, posts_count, last_post_at, created_at, updated_at)
-       VALUES (?, ?, 0, ?, ?, ?)`,
-      [user_id, String(title), now, now, now],
+      `INSERT INTO forum_threads (user_id, title, title_lower, posts_count, last_post_at, created_at, updated_at)
+       VALUES (?, ?, ?, 0, ?, ?, ?)`,
+      [user_id, String(title), String(title).toLowerCase(), now, now, now],
       function (err) {
         if (err) return reject(err)
         resolve({ id: this.lastID, user_id, title: String(title), posts_count: 0, last_post_at: now, created_at: now, updated_at: now })
@@ -294,7 +301,7 @@ export function createForumThread({ user_id, title }) {
 
 export function getForumThread(id) {
   return new Promise((resolve, reject) => {
-    db.get(`SELECT t.*, u.name AS author_name,
+    db.get(`SELECT ${THREAD_COLUMNS}, u.name AS author_name,
                    (SELECT COUNT(1) FROM forum_thread_likes l WHERE l.thread_id = t.id) AS likes_count
             FROM forum_threads t JOIN users u ON u.id = t.user_id WHERE t.id = ?`, [id], (err, row) => {
       if (err) reject(err)
@@ -322,7 +329,7 @@ export function listForumThreads({ q = '', limit = 20, offset = 0, sort = 'new' 
     if (sort === 'active') orderBy = 'datetime(coalesce(t.last_post_at, t.created_at)) DESC'
   return new Promise((resolve, reject) => {
     db.all(
-      `SELECT t.*, u.name AS author_name, COALESCE(lc.likes_count, 0) AS likes_count
+      `SELECT ${THREAD_COLUMNS}, u.name AS author_name, COALESCE(lc.likes_count, 0) AS likes_count
        FROM forum_threads t
        JOIN users u ON u.id = t.user_id
        LEFT JOIN (
@@ -330,7 +337,7 @@ export function listForumThreads({ q = '', limit = 20, offset = 0, sort = 'new' 
          FROM forum_thread_likes
          GROUP BY thread_id
        ) lc ON lc.thread_id = t.id
-       WHERE lower(t.title) LIKE ?
+       WHERE t.title_lower LIKE ?
        ORDER BY ${orderBy}
        LIMIT ? OFFSET ?`,
       [query, limit, offset],
