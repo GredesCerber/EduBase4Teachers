@@ -145,7 +145,7 @@ npm run admin -- grant teacher@example.com --yes
 |---|---|
 | Авторизация | `POST /auth/register`, `POST /auth/login`, `GET /auth/me`, `PUT /auth/profile`, `POST /auth/change-password` |
 | Материалы | `GET /materials` (поиск и фильтры), `POST /materials` (multipart), `PUT`/`DELETE /materials/:id`, `GET /materials/mine`, `GET /materials/favorites`, `POST`/`DELETE /materials/:id/favorite`, работа с файлами в `/materials/:id/files` и `/files/:id` |
-| Форум | `GET`/`POST /forum/threads`, `GET /forum/threads/:id`, `POST /forum/threads/:id/posts`, `POST /forum/threads/:id/like`, `POST /forum/posts/:id/react` |
+| Форум | `GET`/`POST /forum/threads`, `GET /forum/threads/:id` (последние 100 сообщений, более ранние через `?before=<id сообщения>`), `POST /forum/threads/:id/posts`, `POST /forum/threads/:id/like`, `POST /forum/posts/:id/react` |
 | Прочее | `GET /health`, `GET /stats`, `GET /news/inform` |
 
 ## Тесты и CI

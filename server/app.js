@@ -300,14 +300,18 @@ app.post('/api/forum/threads', authMiddleware, async (req, res) => {
   }
 })
 
-// Get a thread with posts (optional auth to include my reactions)
+// Get a thread with its latest posts (optional auth to include my reactions).
+// `has_more` tells that there are earlier ones: ask for them with ?before=<id of the first post received>
 app.get('/api/forum/threads/:id', optionalAuth, async (req, res) => {
   try {
     const id = parseId(req.params.id)
     if (id === null) return sendError(res, 400, 'invalid_id')
     const thread = await getForumThread(id)
     if (!thread) return sendError(res, 404, 'not_found')
-  const posts = await listForumPosts(id, { limit: 200, offset: 0 })
+    const before = req.query.before === undefined ? null : parseId(req.query.before)
+    if (req.query.before !== undefined && before === null) return sendError(res, 400, 'invalid_id')
+    const posts = await listForumPosts(id, { limit: 100, before })
+    const has_more = posts.length > 0 && (await listForumPosts(id, { limit: 1, before: posts[0].id })).length > 0
     const postIds = posts.map((p) => p.id)
     const files = await listForumFilesByPostIds(postIds)
     const reactions = await listForumReactionsByPostIds(postIds)
@@ -339,7 +343,7 @@ app.get('/api/forum/threads/:id', optionalAuth, async (req, res) => {
     // Add likes meta for thread
     const likes = await countThreadLikes(id)
     const my_like = req.user?.sub ? await userLikedThread(id, req.user.sub) : false
-    res.json({ thread: { ...thread, likes_count: likes, my_like }, posts: enriched })
+    res.json({ thread: { ...thread, likes_count: likes, my_like }, posts: enriched, has_more })
   } catch (e) {
     console.error(e)
     sendError(res, 500, 'server_error')

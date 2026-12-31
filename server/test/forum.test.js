@@ -5,7 +5,7 @@ import { app, db, registerUser, cleanupUploads } from './helpers.js'
 
 after(cleanupUploads)
 
-const { initDb, toggleThreadLike, countThreadLikes, toggleForumReaction, listForumReactionsByPostIds } =
+const { initDb, createForumPost, toggleThreadLike, countThreadLikes, toggleForumReaction, listForumReactionsByPostIds } =
   await import('../db.js')
 
 async function newThread(user, title = 'How to teach fractions?') {
@@ -97,6 +97,36 @@ test('get thread: 404 for unknown, 400 for a non-numeric id, posts included', as
   assert.equal(got.body.posts.length, 1)
   assert.equal(got.body.posts[0].content, 'First post')
   assert.deepEqual(got.body.posts[0].reactions, { likes: 0, dislikes: 0, emojis: {}, my: [] })
+})
+
+test('a long thread shows its latest 100 messages; earlier ones come with ?before', async () => {
+  const u = await registerUser()
+  const th = await newThread(u)
+  const other = await newThread(u)
+  await createForumPost({ thread_id: other.id, user_id: u.user.id, content: 'another thread' })
+  for (let i = 1; i <= 205; i++) {
+    await createForumPost({ thread_id: th.id, user_id: u.user.id, content: `m${i}` })
+  }
+  const page = async (query = {}) => {
+    const res = await request(app).get(`/api/forum/threads/${th.id}`).query(query)
+    assert.equal(res.status, 200)
+    const { posts, has_more } = res.body
+    return { first: posts[0], range: `${posts[0].content}-${posts.at(-1).content}`, count: posts.length, has_more }
+  }
+
+  const latest = await page()
+  assert.deepEqual([latest.range, latest.count, latest.has_more], ['m106-m205', 100, true])
+  const middle = await page({ before: latest.first.id })
+  assert.deepEqual([middle.range, middle.count, middle.has_more], ['m6-m105', 100, true])
+  const oldest = await page({ before: middle.first.id })
+  assert.deepEqual([oldest.range, oldest.count, oldest.has_more], ['m1-m5', 5, false])
+
+  const short = await request(app).get(`/api/forum/threads/${other.id}`)
+  assert.deepEqual([short.body.posts.length, short.body.has_more], [1, false])
+  const past = await request(app).get(`/api/forum/threads/${th.id}`).query({ before: oldest.first.id })
+  assert.deepEqual([past.body.posts, past.body.has_more], [[], false])
+  const bad = await request(app).get(`/api/forum/threads/${th.id}`).query({ before: 'abc' })
+  assert.deepEqual([bad.status, bad.body.code], [400, 'invalid_id'])
 })
 
 test('posting needs auth and non-empty content; files are attached', async () => {

@@ -431,20 +431,20 @@ export function addForumPostFile({ post_id, file_url, file_name, size, mime_type
   })
 }
 
-export function listForumPosts(thread_id, { limit = 50, offset = 0 } = {}) {
+// The latest messages of a thread in the order they were written; with `before` (a message id), the ones just before it
+export function listForumPosts(thread_id, { limit = 50, before = null } = {}) {
   const clamp = (n, min, max, d) => {
     const v = Number.isFinite(Number(n)) ? Number(n) : d
     return Math.min(Math.max(v, min), max)
   }
   limit = clamp(limit, 1, 100, 50)
-  offset = clamp(offset, 0, 10000, 0)
   return new Promise((resolve, reject) => {
     db.all(
-      `SELECT p.*, u.name AS author_name FROM forum_posts p JOIN users u ON u.id = p.user_id WHERE p.thread_id = ? ORDER BY datetime(p.created_at) ASC LIMIT ? OFFSET ?`,
-      [thread_id, limit, offset],
+      `SELECT p.*, u.name AS author_name FROM forum_posts p JOIN users u ON u.id = p.user_id WHERE p.thread_id = ? AND (? IS NULL OR p.id < ?) ORDER BY p.id DESC LIMIT ?`,
+      [thread_id, before, before, limit],
       (err, rows) => {
         if (err) reject(err)
-        else resolve(rows || [])
+        else resolve((rows || []).reverse())
       }
     )
   })

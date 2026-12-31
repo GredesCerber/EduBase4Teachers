@@ -145,7 +145,7 @@ All routes are under `/api`. Authenticated routes need `Authorization: Bearer <t
 |---|---|
 | Auth | `POST /auth/register`, `POST /auth/login`, `GET /auth/me`, `PUT /auth/profile`, `POST /auth/change-password` |
 | Materials | `GET /materials` (search and filters), `POST /materials` (multipart), `PUT`/`DELETE /materials/:id`, `GET /materials/mine`, `GET /materials/favorites`, `POST`/`DELETE /materials/:id/favorite`, file management under `/materials/:id/files` and `/files/:id` |
-| Forum | `GET`/`POST /forum/threads`, `GET /forum/threads/:id`, `POST /forum/threads/:id/posts`, `POST /forum/threads/:id/like`, `POST /forum/posts/:id/react` |
+| Forum | `GET`/`POST /forum/threads`, `GET /forum/threads/:id` (the latest 100 messages; `?before=<message id>` for earlier ones), `POST /forum/threads/:id/posts`, `POST /forum/threads/:id/like`, `POST /forum/posts/:id/react` |
 | Other | `GET /health`, `GET /stats`, `GET /news/inform` |
 
 ## Tests and CI

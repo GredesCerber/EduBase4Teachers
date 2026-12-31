@@ -224,9 +224,10 @@ export async function createForumThreadApi(title: string) {
   return res.data as { thread: ForumThread }
 }
 
-export async function getForumThreadApi(id: number | string) {
-  const res = await api.get(`/forum/threads/${id}`)
-  return res.data as { thread: ForumThread; posts: ForumPost[] }
+/** The latest messages of a thread, or the ones just before the message with the id `before`. */
+export async function getForumThreadApi(id: number | string, params?: { before?: number }) {
+  const res = await api.get(`/forum/threads/${id}`, { params })
+  return res.data as { thread: ForumThread; posts: ForumPost[]; has_more?: boolean }
 }
 
 export async function addForumPostApi(id: number | string, data: { content: string; files?: File[] }, onProgress?: (percent: number) => void) {
