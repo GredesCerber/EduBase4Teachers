@@ -50,7 +50,7 @@ test('/uploads: nosniff everywhere, inline only for images and PDF', async () =>
   const dl = await get(docx)
   assert.equal(dl.status, 200)
   assert.equal(dl.headers['x-content-type-options'], 'nosniff')
-  assert.equal(dl.headers['content-disposition'], 'attachment')
+  assert.equal(dl.headers['content-disposition'], 'attachment; filename="a.docx"')
 
   // Forum uploads can be text/plain: forced to download as well
   const th = (
@@ -66,7 +66,7 @@ test('/uploads: nosniff everywhere, inline only for images and PDF', async () =>
     .attach('files', Buffer.from('hi'), { filename: 'n.txt', contentType: 'text/plain' })
   const files = (await request(app).get(`/api/forum/threads/${th.id}`)).body.posts[0].files
   const txt = await request(app).get('/uploads/' + path.basename(files[0].file_url))
-  assert.equal(txt.headers['content-disposition'], 'attachment')
+  assert.equal(txt.headers['content-disposition'], 'attachment; filename="n.txt"')
 })
 
 test('forum: posting, liking and reacting on a missing target is 404, not 500', async () => {
