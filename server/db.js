@@ -319,7 +319,7 @@ export function getForumPost(id) {
 export function listForumThreads({ q = '', limit = 20, offset = 0, sort = 'new' } = {}) {
   const clamp = (n, min, max, d) => {
     const v = Number.isFinite(Number(n)) ? Number(n) : d
-    return Math.min(Math.max(v, min), max)
+    return Math.trunc(Math.min(Math.max(v, min), max))
   }
     limit = clamp(limit, 1, 50, 20)
     offset = clamp(offset, 0, 10000, 0)
@@ -409,7 +409,10 @@ export function createForumPost({ thread_id, user_id, content }) {
       function (err) {
         if (err) return reject(err)
         const postId = this.lastID
-        db.run(`UPDATE forum_threads SET posts_count = posts_count + 1, last_post_at = ?, updated_at = ? WHERE id = ?`, [now, now, thread_id])
+        db.run(`UPDATE forum_threads SET posts_count = posts_count + 1, last_post_at = ?, updated_at = ? WHERE id = ?`, [now, now, thread_id], (e) => {
+          // The message is saved already: a wrong counter must not turn it into an error
+          if (e) console.error('Failed to update the counters of forum thread', thread_id, e.message)
+        })
         resolve({ id: postId, thread_id, user_id, content: String(content || '').trim(), created_at: now })
       }
     )
@@ -435,7 +438,7 @@ export function addForumPostFile({ post_id, file_url, file_name, size, mime_type
 export function listForumPosts(thread_id, { limit = 50, before = null } = {}) {
   const clamp = (n, min, max, d) => {
     const v = Number.isFinite(Number(n)) ? Number(n) : d
-    return Math.min(Math.max(v, min), max)
+    return Math.trunc(Math.min(Math.max(v, min), max))
   }
   limit = clamp(limit, 1, 100, 50)
   return new Promise((resolve, reject) => {
@@ -507,7 +510,7 @@ export function listMaterialsFiltered({ q = '', subject = '', grade = '', type =
   // Defensive coercion and clamping
   const clamp = (n, min, max, d) => {
     const v = Number.isFinite(Number(n)) ? Number(n) : d
-    return Math.min(Math.max(v, min), max)
+    return Math.trunc(Math.min(Math.max(v, min), max))
   }
   const safeLimit = clamp(limit, 1, 100, 20)
   const safeOffset = clamp(offset, 0, 10000, 0)

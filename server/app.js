@@ -31,6 +31,7 @@ const ERROR_MESSAGES = {
   invalid_credentials: 'Invalid email or password',
   wrong_current_password: 'Current password is incorrect',
   server_error: 'Server error',
+  bad_request: 'The request could not be read',
   not_found: 'Not found',
   invalid_id: 'Invalid id',
   title_too_short: 'Title is too short',
@@ -87,21 +88,29 @@ function sendError(res, status, code) {
   return res.status(status).json(body)
 }
 
-// Runs a multer middleware and refuses the request when any of its files is empty.
+// Every field of the API is plain text, a number or a flag
+function hasNestedField(body) {
+  return Object.values(body).some((v) => typeof v === 'object' && v !== null)
+}
+
+// Runs a multer middleware and refuses the request when a field is not plain or any of its files is empty.
 // The size is known only after the file is stored, so fileFilter cannot check it.
-function refuseEmptyFiles(receive) {
+function receiveUpload(receive) {
   return (req, res, done) =>
     receive(req, res, async (err) => {
       const files = uploadedFiles(req)
-      if (err || files.every((f) => f.size > 0)) return done(err)
+      if (err) return done(err)
+      const nested = hasNestedField(req.body)
+      if (!nested && files.every((f) => f.size > 0)) return done()
       await removeUploads(files)
-      done(Object.assign(new Error('Empty file'), { code: 'EMPTY_FILE' }))
+      done(nested ? Object.assign(new Error('Nested field'), { code: 'NESTED_FIELD' }) : Object.assign(new Error('Empty file'), { code: 'EMPTY_FILE' }))
     })
 }
 
 // Map multer / fileFilter errors to API error codes
 function sendUploadError(res, err) {
   if (err?.code === 'LIMIT_FILE_SIZE') return sendError(res, 400, 'file_too_large')
+  if (err?.code === 'NESTED_FIELD') return sendError(res, 400, 'bad_request')
   if (err?.code === 'EMPTY_FILE') return sendError(res, 400, 'empty_file')
   if (err?.code === 'LIMIT_FILE_COUNT' || err?.code === 'LIMIT_UNEXPECTED_FILE') return sendError(res, 400, 'too_many_files')
   if (err?.message === 'Unsupported file type') return sendError(res, 400, 'unsupported_file_type')
@@ -115,6 +124,12 @@ app.set('trust proxy', true)
 
 app.use(cors({ origin: corsOriginCheck(resolveCorsOrigins()), credentials: true }))
 app.use(express.json())
+// Express leaves the body undefined when a request has none; the routes check its fields
+app.use((req, res, next) => {
+  req.body ??= {}
+  if (hasNestedField(req.body)) return sendError(res, 400, 'bad_request')
+  next()
+})
 if (process.env.NODE_ENV !== 'production' && process.env.NODE_ENV !== 'test') {
   app.use(morgan('dev'))
 }
@@ -405,35 +420,37 @@ app.post('/api/forum/threads/:id/like', authMiddleware, async (req, res) => {
 
 // Post a message with optional files (auth)
 app.post('/api/forum/threads/:id/posts', authMiddleware, (req, res) => {
-  refuseEmptyFiles(forumUpload.array('files', 10))(req, res, async (err) => {
+  receiveUpload(forumUpload.array('files', 10))(req, res, async (err) => {
+    const files = uploadedFiles(req)
+    // The message exists from here on, and its files belong to it
+    let posted = false
+    // A message that is not saved leaves nothing on disk
+    const reject = async (status, code) => {
+      if (!posted) await removeUploads(files)
+      return sendError(res, status, code)
+    }
     try {
       if (err) return sendUploadError(res, err)
       const id = parseId(req.params.id)
-      if (id === null) {
-        await removeUploads(uploadedFiles(req))
-        return sendError(res, 400, 'invalid_id')
-      }
+      if (id === null) return await reject(400, 'invalid_id')
       const content = String(req.body.content || '').trim()
-      if (!content && (!req.files || !Array.isArray(req.files) || req.files.length === 0)) {
-        return sendError(res, 400, 'empty_message')
-      }
-      if (!(await getForumThread(id))) {
-        // Do not leave orphaned uploads behind
-        for (const f of Array.isArray(req.files) ? req.files : []) fs.promises.unlink(f.path).catch(() => {})
-        return sendError(res, 404, 'not_found')
-      }
+      if (!content && files.length === 0) return sendError(res, 400, 'empty_message')
+      if (!(await getForumThread(id))) return await reject(404, 'not_found')
       const post = await createForumPost({ thread_id: id, user_id: req.user.sub, content })
-      const files = Array.isArray(req.files) ? req.files : []
+      posted = true
       for (const f of files) {
         try {
           const name = decodeAndSanitizeOriginal(f.originalname)
           await addForumPostFile({ post_id: post.id, file_url: `/uploads/${f.filename}`, file_name: name, size: f.size, mime_type: f.mimetype })
-        } catch {}
+        } catch (e) {
+          console.warn('Failed to record a file of forum post', post.id, e?.message)
+          await removeUploads([f])
+        }
       }
       return res.status(201).json({ postId: post.id })
     } catch (e) {
       console.error(e)
-      return sendError(res, 500, 'server_error')
+      return reject(500, 'server_error')
     }
   })
 })
@@ -822,7 +839,7 @@ const forumUpload = multer({
 
 // Create material with optional file upload (auth required)
 app.post('/api/materials', authMiddleware, (req, res) => {
-  refuseEmptyFiles(upload.array('file', 10))(req, res, async (err) => {
+  receiveUpload(upload.array('file', 10))(req, res, async (err) => {
     let materialStored = false
     try {
       if (err) return sendUploadError(res, err)
@@ -883,7 +900,7 @@ app.get('/api/materials', async (req, res) => {
   try {
     const { q = '', subject = '', grade = '', type = '', limit = '20', offset = '0', sort = 'new', favorite } = req.query || {}
     // Normalize and clamp inputs to prevent abuse and reduce SQL injection surface
-    const clamp = (n, min, max, d) => { const v = Number.isFinite(Number(n)) ? Number(n) : d; return Math.min(Math.max(v, min), max) }
+    const clamp = (n, min, max, d) => { const v = Number.isFinite(Number(n)) ? Number(n) : d; return Math.trunc(Math.min(Math.max(v, min), max)) }
     const norm = {
       q: String(q || '').slice(0, 200),
       subject: String(subject || '').slice(0, 100),
@@ -1047,7 +1064,7 @@ app.delete('/api/materials/:id', authMiddleware, async (req, res) => {
 
 // Edit material fields (owner or admin)
 app.put('/api/materials/:id', authMiddleware, (req, res) => {
-  refuseEmptyFiles(upload.single('file'))(req, res, async (err) => {
+  receiveUpload(upload.single('file'))(req, res, async (err) => {
     let unrecorded = uploadedFiles(req)
     // A request that is not carried out leaves nothing on disk
     const reject = async (status, code) => {
@@ -1111,7 +1128,7 @@ app.put('/api/materials/:id', authMiddleware, (req, res) => {
 // Adds the uploaded files to a material (owner or admin). A request that is not carried out leaves nothing on disk.
 function addMaterialFiles(isMain) {
   return (req, res) => {
-    refuseEmptyFiles(upload.array('files', 10))(req, res, async (err) => {
+    receiveUpload(upload.array('files', 10))(req, res, async (err) => {
       let unrecorded = uploadedFiles(req)
       const reject = async (status, code) => {
         await removeUploads(unrecorded)
@@ -1369,6 +1386,8 @@ app.use('/api', (_req, res) => {
 // Central error handler (keeps logs cleaner)
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 app.use((err, _req, res, _next) => {
+  // Broken JSON, a body that is too large, a broken address: the request is wrong, not the server
+  if (err?.status >= 400 && err.status < 500) return sendError(res, err.status, 'bad_request')
   console.error(err)
   sendError(res, 500, 'server_error')
 })
