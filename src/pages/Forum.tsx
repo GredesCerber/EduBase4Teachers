@@ -26,6 +26,8 @@ function ForumList() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
+  // Shown by the form: the list above it can be a screen away on a phone
+  const [createError, setCreateError] = useState<string | null>(null)
   const titleInput = useRef<HTMLInputElement | null>(null)
   // True when the shown list is the answer to a search, not to the text now in the box
   const [searched, setSearched] = useState(false)
@@ -67,14 +69,14 @@ function ForumList() {
   async function createThread(e: React.FormEvent) {
     e.preventDefault()
     if (!title.trim() || creating) return
-    setError(null)
+    setCreateError(null)
     setCreating(true)
     try {
       const res = await createForumThreadApi(title.trim())
       setTitle('')
       navigate(`/experience/forum/${res.thread.id}`)
     } catch (e) {
-      setError(errorText(e, 'forum.createFailed'))
+      setCreateError(errorText(e, 'forum.createFailed'))
     } finally {
       setCreating(false)
     }
@@ -139,6 +141,7 @@ function ForumList() {
       {user && (
         <Section title={t('forum.newThread')} description={t('forum.newThreadHint')}>
           <form onSubmit={createThread} className="space-y-3">
+            {createError && <div role="alert" className="text-sm text-red-600">{createError}</div>}
             <label className="block">
               <span className="block text-sm font-medium mb-1">{t('forum.titleLabel')}</span>
               <input ref={titleInput} className="border rounded-md p-2 w-full" value={title} onChange={(e) => setTitle(e.target.value)} />

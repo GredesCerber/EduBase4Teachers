@@ -160,7 +160,7 @@ export default function Header() {
                   ) : null}
                   <button
                     onClick={() => { logout(); setOpen(false) }}
-                    className="btn btn-outline mt-3 mb-1 py-2.5"
+                    className="btn btn-outline mt-3 mb-1 min-h-11"
                   >
                     {t('nav.logout')}
                   </button>
