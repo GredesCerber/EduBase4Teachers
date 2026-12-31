@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import AccountNav from '@/components/AccountNav'
 import type { UserMaterial } from '@/types/material'
@@ -139,7 +140,10 @@ export default function SavedMaterials() {
           ))}
           {loadError && <li role="alert" className="p-4 text-red-600">{errorText(loadError.error, 'materials.loadError')}</li>}
           {!loadError && all.length === 0 && (
-            <li className="p-4 text-slate-500">{t('materials.savedEmpty')}</li>
+            <li className="p-4 text-slate-500">
+              <p>{t('materials.savedEmpty')}</p>
+              <Link to="/materials" className="btn btn-outline mt-3">{t('pages.home.toMaterials')}</Link>
+            </li>
           )}
         </ul>
       </section>

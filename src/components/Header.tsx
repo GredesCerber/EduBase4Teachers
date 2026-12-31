@@ -1,4 +1,5 @@
 import { Link, NavLink, useLocation } from 'react-router-dom'
+import { authLinkState } from '@/auth/returnTo'
 import { useState } from 'react'
 import { useAuth } from '@/auth/AuthContext'
 import { useI18n } from '@/i18n/I18nContext'
@@ -113,8 +114,8 @@ export default function Header() {
           <div className="ml-3 pl-3 border-l">
             {!user ? (
               <div className="flex gap-1">
-                <NavLink to="/login" className={navLinkClass}>{t('nav.login')}</NavLink>
-                <NavLink to="/register" className={navLinkClass}>{t('nav.register')}</NavLink>
+                <NavLink to="/login" state={authLinkState(location)} className={navLinkClass}>{t('nav.login')}</NavLink>
+                <NavLink to="/register" state={authLinkState(location)} className={navLinkClass}>{t('nav.register')}</NavLink>
               </div>
             ) : (
               <div className="flex items-center gap-2">
@@ -138,8 +139,8 @@ export default function Header() {
           </div>
         </nav>
         {open && (
-          <div className="xl:hidden absolute left-0 right-0 top-16 bg-white border-b shadow-sm">
-            <div className="container py-2 flex flex-col gap-1">
+          <div className="xl:hidden absolute left-0 right-0 top-16 max-h-[calc(100dvh-4rem)] overflow-y-auto bg-white border-b shadow-sm">
+            <div className="container py-2 flex flex-col gap-1 [&>a]:py-3">
               <NavLink to="/" className={`${navLinkClass({ isActive: false })} whitespace-nowrap`} onClick={() => setOpen(false)}>{t('nav.home')}</NavLink>
               <NavLink to="/materials" className={`${navLinkClass({ isActive: false })} whitespace-nowrap`} onClick={() => setOpen(false)}>{t('nav.materials')}</NavLink>
               <NavLink to="/experience/forum" className={`${navLinkClass({ isActive: false })} whitespace-nowrap`} onClick={() => setOpen(false)}>{t('nav.experience')}</NavLink>
@@ -147,8 +148,8 @@ export default function Header() {
               <NavLink to="/about" className={`${navLinkClass({ isActive: false })} whitespace-nowrap`} onClick={() => setOpen(false)}>{t('nav.about')}</NavLink>
               {!user ? (
                 <>
-                  <NavLink to="/login" className={navLinkClass} onClick={() => setOpen(false)}>{t('nav.login')}</NavLink>
-                  <NavLink to="/register" className={navLinkClass} onClick={() => setOpen(false)}>{t('nav.register')}</NavLink>
+                  <NavLink to="/login" state={authLinkState(location)} className={navLinkClass} onClick={() => setOpen(false)}>{t('nav.login')}</NavLink>
+                  <NavLink to="/register" state={authLinkState(location)} className={navLinkClass} onClick={() => setOpen(false)}>{t('nav.register')}</NavLink>
                 </>
               ) : (
                 <>
@@ -160,7 +161,7 @@ export default function Header() {
                   ) : null}
                   <button
                     onClick={() => { logout(); setOpen(false) }}
-                    className="btn btn-primary text-left"
+                    className="btn btn-outline mt-3 mb-1 min-h-11"
                   >
                     {t('nav.logout')}
                   </button>

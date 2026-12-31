@@ -1,12 +1,14 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthContext'
+import { authLinkState, pageAfterAuth } from '@/auth/returnTo'
 import { useI18n } from '@/i18n/I18nContext'
 
 export default function Register() {
   const { register } = useAuth()
   const { t, errorText } = useI18n()
   const nav = useNavigate()
+  const location = useLocation()
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [patronymic, setPatronymic] = useState('')
@@ -40,7 +42,8 @@ export default function Register() {
       }
       const fullName = [lastName.trim(), firstName.trim(), patronymic.trim()].filter(Boolean).join(' ')
       await register(fullName, email, password)
-      nav('/account/my')
+      // "Back" must not open the form again
+      nav(pageAfterAuth(location), { replace: true })
     } catch (e) {
       setError(errorText(e, 'pages.register.failed'))
     } finally {
@@ -137,7 +140,7 @@ export default function Register() {
           {t('pages.register.submit')}
         </button>
       </form>
-      <p className="text-sm mt-2">{t('pages.register.haveAccount')} <Link to="/login" className="underline inline-block py-1.5">{t('pages.register.toLogin')}</Link></p>
+      <p className="text-sm mt-2">{t('pages.register.haveAccount')} <Link to="/login" state={authLinkState(location)} className="underline inline-block py-1.5">{t('pages.register.toLogin')}</Link></p>
     </div>
   )
 }

@@ -47,6 +47,19 @@ describe('Forum: a second click while the first request is on its way', () => {
     expect(send).toHaveBeenCalledTimes(2)
   })
 
+  it('clears the note about an empty file once the message is sent', async () => {
+    vi.mocked(apiModule.addForumPostApi).mockReset().mockResolvedValue({ postId: 5 } as never)
+    const { container } = renderWithProviders(pages, { lang: 'en', route: '/experience/forum/1' })
+    const text = await screen.findByPlaceholderText('Message text')
+    fireEvent.change(container.querySelector('input[type="file"]')!, { target: { files: [new File([], 'blank.pdf')] } })
+    expect(screen.getByRole('alert')).toHaveTextContent('blank.pdf')
+    fireEvent.change(text, { target: { value: 'Hello' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+    // The page scrolls down a moment later; without this wait the timer can outlive the test
+    await waitFor(() => expect(window.scrollTo).toHaveBeenCalled())
+  })
+
   it('creates one thread', async () => {
     const create = vi.mocked(apiModule.createForumThreadApi).mockReset().mockImplementation(() => new Promise(() => {}))
     renderWithProviders(pages, { lang: 'en', route: '/experience/forum' })

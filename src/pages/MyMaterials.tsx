@@ -582,7 +582,7 @@ function EditMaterialDialog({ material, onClose, onSaved, onPartialSave, onFiles
   return (
   <div className="fixed inset-0 z-30 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/40 z-0" onClick={onClose} />
-      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('account.edit.title')} className="outline-none relative z-10 bg-white w-full max-w-2xl max-h-[85vh] overflow-y-auto rounded-md shadow-lg">
+      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('account.edit.title')} className="outline-none relative z-10 bg-white w-full max-w-2xl max-h-[85vh] overflow-y-auto scroll-pt-16 scroll-pb-20 rounded-md shadow-lg">
         <div className="sticky top-0 bg-white border-b p-4 flex items-center justify-between">
           <h3 className="font-semibold">{t('account.edit.title')}</h3>
           <button className="p-2 -m-2 text-slate-600 hover:text-slate-900" aria-label={t('common.close')} onClick={onClose}>✕</button>
@@ -686,15 +686,18 @@ function EditMaterialDialog({ material, onClose, onSaved, onPartialSave, onFiles
             </div>
           </div>
           </div>
-          {saveError && <div role="alert" className="text-sm text-red-600">{saveError}</div>}
-          <div className="flex items-center justify-end gap-2 pt-2">
-            <button type="button" className="btn btn-outline" onClick={onClose}>{t('common.cancel')}</button>
-            <button disabled={!canSave || saving || filesBusy} className={`btn ${(!canSave || saving || filesBusy) ? 'bg-slate-300' : 'btn-primary'}`}>{saving ? t('common.saving') : t('common.save')}</button>
-            {editUploadPct !== null && (
-              <div className="h-2 bg-slate-200 rounded overflow-hidden w-40" role="progressbar" aria-valuenow={editUploadPct} aria-valuemin={0} aria-valuemax={100}>
-                <div className="h-full bg-primary-500 transition-[width] duration-200" style={{ width: `${editUploadPct}%` }} />
-              </div>
-            )}
+          {/* Always in view, also when the form is longer than a phone screen */}
+          <div className="sticky bottom-0 z-10 -mx-4 -mb-4 px-4 py-3 bg-white border-t space-y-2">
+            {saveError && <div role="alert" className="text-sm text-red-600">{saveError}</div>}
+            <div className="flex items-center justify-end gap-2">
+              <button type="button" className="btn btn-outline" onClick={onClose}>{t('common.cancel')}</button>
+              <button disabled={!canSave || saving || filesBusy} className={`btn ${(!canSave || saving || filesBusy) ? 'bg-slate-300' : 'btn-primary'}`}>{saving ? t('common.saving') : t('common.save')}</button>
+              {editUploadPct !== null && (
+                <div className="h-2 bg-slate-200 rounded overflow-hidden w-40" role="progressbar" aria-valuenow={editUploadPct} aria-valuemin={0} aria-valuemax={100}>
+                  <div className="h-full bg-primary-500 transition-[width] duration-200" style={{ width: `${editUploadPct}%` }} />
+                </div>
+              )}
+            </div>
           </div>
         </form>
       </div>

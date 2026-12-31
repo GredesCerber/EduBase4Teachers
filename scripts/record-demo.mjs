@@ -216,11 +216,11 @@ async function scenario(page, t, uploadFile, skip) {
   await open(page.locator('main form button.btn'), field(t.fieldTitle))
 
   // Catalogue: search, filter, preview, save to favorites
-  await open(nav.getByRole('link', { name: t.materials, exact: true }), page.locator('li.p-4').first(), 600)
+  await open(nav.getByRole('link', { name: t.materials, exact: true }), page.locator('main ul.divide-y > li').first(), 600)
   await type(page.getByPlaceholder(t.search), t.query)
   await sleep(600)
   await choose(field(t.subject).locator('select'), 'Алгебра')
-  const shared = page.locator('li.p-4').filter({ hasText: t.shared.title })
+  const shared = page.locator('main ul.divide-y > li').filter({ hasText: t.shared.title })
   await reveal(page.getByPlaceholder(t.search), 130)
   await click(shared.getByRole('button', { name: t.preview, exact: true }), 1600)
   await click(page.getByRole('button', { name: t.close }))
@@ -239,7 +239,7 @@ async function scenario(page, t, uploadFile, skip) {
   await click(pick)
   await (await chooser).setFiles(uploadFile)
   await sleep(700)
-  const created = page.locator('li.p-4').filter({ hasText: t.own.title })
+  const created = page.locator('main ul.divide-y > li').filter({ hasText: t.own.title })
   await click(page.locator('main form button.btn').last(), 0)
   await skip(() => created.waitFor()) // cut the upload
   await reveal(created, 150)

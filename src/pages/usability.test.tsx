@@ -4,13 +4,14 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import * as apiModule from '@/api/axios'
 import Modal from '@/components/Modal'
+import Forum from '@/pages/Forum'
 import Materials from '@/pages/Materials'
 import Register from '@/pages/Register'
 import { renderWithProviders } from '@/test/render'
 
 vi.mock('@/api/axios', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/api/axios')>()
-  return { ...actual, getMaterials: vi.fn() }
+  return { ...actual, getMaterials: vi.fn(), listForumThreads: vi.fn() }
 })
 
 function Preview() {
@@ -51,5 +52,18 @@ describe('usability', () => {
     expect(await screen.findByText('No materials uploaded yet')).toBeInTheDocument()
     await userEvent.type(screen.getByLabelText('Search by title'), 'zzz')
     expect(await screen.findByText(/Nothing found/)).toBeInTheDocument()
+  })
+
+  it('leads a guest from the forum to sign-in and sign-up', async () => {
+    vi.mocked(apiModule.listForumThreads).mockResolvedValue({ threads: [] } as never)
+    renderWithProviders(<Forum />, { lang: 'en' })
+    expect(await screen.findByText('Log in to ask a question.')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute('href', '/login')
+    expect(screen.getByRole('link', { name: 'Sign up' })).toHaveAttribute('href', '/register')
+  })
+
+  it('shows the way to the upload form in the catalogue', () => {
+    renderWithProviders(<Materials />, { lang: 'en' })
+    expect(screen.getByRole('link', { name: 'Add material' })).toHaveAttribute('href', '/account/my')
   })
 })

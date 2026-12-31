@@ -1,12 +1,14 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthContext'
+import { authLinkState, pageAfterAuth } from '@/auth/returnTo'
 import { useI18n } from '@/i18n/I18nContext'
 
 export default function Login() {
   const { login } = useAuth()
   const { t, errorText } = useI18n()
   const nav = useNavigate()
+  const location = useLocation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
@@ -19,7 +21,8 @@ export default function Login() {
     setLoading(true)
     try {
       await login(email, password)
-      nav('/account/my')
+      // "Back" must not open the form again
+      nav(pageAfterAuth(location), { replace: true })
     } catch (e) {
       setError(errorText(e, 'pages.login.failed'))
     } finally {
@@ -69,7 +72,7 @@ export default function Login() {
           {t('pages.login.submit')}
         </button>
       </form>
-      <p className="text-sm mt-2">{t('pages.login.noAccount')} <Link to="/register" className="underline inline-block py-1.5">{t('pages.login.toRegister')}</Link></p>
+      <p className="text-sm mt-2">{t('pages.login.noAccount')} <Link to="/register" state={authLinkState(location)} className="underline inline-block py-1.5">{t('pages.login.toRegister')}</Link></p>
     </div>
   )
 }
