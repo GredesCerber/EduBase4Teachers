@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { SavedMaterial } from '@/types/material'
 import { useAuth } from '@/auth/AuthContext'
 import { SUBJECTS_KZ as SUBJECTS, GRADES_KZ as GRADES } from '@/constants/subjects'
-import { addFavorite as apiAddFavorite, removeFavorite as apiRemoveFavorite, getMaterials, getFavoriteMaterials } from '@/api/axios'
+import { addFavorite as apiAddFavorite, removeFavorite as apiRemoveFavorite, getMaterials, getFavoriteMaterials, serverUrl } from '@/api/axios'
 import Section from '@/components/Section'
 import type { UserMaterial } from '@/types/material'
 import { MATERIAL_TYPES_KZ } from '@/constants/materialTypes'
@@ -341,9 +341,9 @@ export default function Materials() {
         {preview && (
           <div className="w-full h-[70vh]">
             {preview.type.startsWith('image/') ? (
-              <img src={preview.url} alt={preview.name || ''} className="max-h-full max-w-full object-contain mx-auto" />
+              <img src={serverUrl(preview.url)} alt={preview.name || ''} className="max-h-full max-w-full object-contain mx-auto" />
             ) : preview.type === 'application/pdf' ? (
-              <iframe src={preview.url} title={preview.name || 'PDF'} className="w-full h-full border" />
+              <iframe src={serverUrl(preview.url)} title={preview.name || 'PDF'} className="w-full h-full border" />
             ) : (
               <div className="text-sm text-slate-600">{t('materials.previewNotAvailable')}</div>
             )}

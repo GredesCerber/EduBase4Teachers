@@ -168,6 +168,25 @@ test('posting needs auth and non-empty content; files are attached', async () =>
   assert.equal(badFile.status, 400)
 })
 
+test('a link to an attached file opens it, whatever the name', async () => {
+  const u = await registerUser()
+  const th = await newThread(u)
+  await request(app)
+    .post(`/api/forum/threads/${th.id}/posts`)
+    .set('Authorization', u.auth)
+    .field('content', 'Files')
+    .attach('files', Buffer.from('%PDF 1'), { filename: 'C# basics.pdf', contentType: 'application/pdf' })
+    .attach('files', Buffer.from('%PDF 2'), { filename: '100% result.pdf', contentType: 'application/pdf' })
+  const { files } = (await request(app).get(`/api/forum/threads/${th.id}`)).body.posts[0]
+  assert.deepEqual(files.map((f) => f.file_name).sort(), ['100% result.pdf', 'C# basics.pdf'])
+  for (const f of files) {
+    assert.match(f.file_url, /^\/uploads\/[^/#?]+$/)
+    const res = await request(app).get(f.file_url)
+    assert.equal(res.status, 200, f.file_name)
+    assert.equal(res.body.toString(), f.file_name.startsWith('C') ? '%PDF 1' : '%PDF 2')
+  }
+})
+
 test('thread like toggles', async () => {
   const a = await registerUser()
   const b = await registerUser()

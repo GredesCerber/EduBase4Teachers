@@ -9,6 +9,11 @@ export const api = axios.create({
 // In a browser the timeout also covers sending the body, so uploads have none (0): a big file on a slow line takes minutes
 const UPLOAD_TIMEOUT = 0
 
+/** Address of a path on the API server ('/api/...', '/uploads/...'): the path itself unless the API is on another address. */
+export function serverUrl(path: string) {
+  return String(api.defaults.baseURL).replace(/\/api\/?$/, '') + path
+}
+
 api.interceptors.request.use((config) => {
   if (typeof localStorage !== 'undefined') {
     const token = localStorage.getItem('token')

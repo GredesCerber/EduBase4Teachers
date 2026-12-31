@@ -102,6 +102,13 @@ if (process.env.NODE_ENV !== 'production' && process.env.NODE_ENV !== 'test') {
 app.use(compression())
 // Avoid 304 Not Modified on JSON responses which breaks client auth flow (Axios treats 304 as error)
 app.set('etag', false)
+// File links in responses are paths, so they work at any address the site is opened at.
+// The database keeps /uploads/<file name> as is; rows of earlier versions also have the address of that time before it.
+app.set('json replacer', (key, value) => {
+  if (key !== 'file_url' || typeof value !== 'string') return value
+  const idx = value.lastIndexOf('/uploads/')
+  return idx === -1 ? value : `/uploads/${encodeURIComponent(value.slice(idx + '/uploads/'.length))}`
+})
 // Ensure auth endpoints are never cached
 app.use((req, res, next) => {
   if (req.path.startsWith('/api/auth')) {
@@ -383,12 +390,11 @@ app.post('/api/forum/threads/:id/posts', authMiddleware, (req, res) => {
         return sendError(res, 404, 'not_found')
       }
       const post = await createForumPost({ thread_id: id, user_id: req.user.sub, content })
-      const base = `${req.protocol}://${req.get('host')}`
       const files = Array.isArray(req.files) ? req.files : []
       for (const f of files) {
         try {
           const name = decodeAndSanitizeOriginal(f.originalname)
-          await addForumPostFile({ post_id: post.id, file_url: `${base}/uploads/${f.filename}`, file_name: name, size: f.size, mime_type: f.mimetype })
+          await addForumPostFile({ post_id: post.id, file_url: `/uploads/${f.filename}`, file_name: name, size: f.size, mime_type: f.mimetype })
         } catch {}
       }
       return res.status(201).json({ postId: post.id })
@@ -791,7 +797,6 @@ app.post('/api/materials', authMiddleware, (req, res) => {
       if (!files.length) return sendError(res, 400, 'main_file_required')
 
       const author = await findUserById(req.user.sub)
-      const base = `${req.protocol}://${req.get('host')}`
       const main = files[0]
       const originalName = decodeAndSanitizeOriginal(main.originalname)
       const created = await createMaterial({
@@ -802,7 +807,7 @@ app.post('/api/materials', authMiddleware, (req, res) => {
         type: String(type),
         description: description ? String(description) : null,
         link: link ? String(link) : null,
-        file_url: `${base}/uploads/${main.filename}`,
+        file_url: `/uploads/${main.filename}`,
         file_name: originalName,
         size: main.size,
         mime_type: main.mimetype,
@@ -813,7 +818,7 @@ app.post('/api/materials', authMiddleware, (req, res) => {
       for (const f of extras) {
         try {
           const name = decodeAndSanitizeOriginal(f.originalname)
-          await createMaterialFile({ material_id: created.id, file_url: `${base}/uploads/${f.filename}`, file_name: name, is_main: 1, size: f.size, mime_type: f.mimetype })
+          await createMaterialFile({ material_id: created.id, file_url: `/uploads/${f.filename}`, file_name: name, is_main: 1, size: f.size, mime_type: f.mimetype })
         } catch (e) {
           console.warn('Failed to create extra attachment for material', created.id, e?.message)
           await removeUploads([f])
@@ -1035,9 +1040,8 @@ app.put('/api/materials/:id', authMiddleware, (req, res) => {
             try { if (fs.existsSync(prevPath)) fs.unlinkSync(prevPath) } catch (e) { console.warn('Failed to delete old file:', prevPath, e?.message) }
           }
         }
-        const base = `${req.protocol}://${req.get('host')}`
         const originalName = decodeAndSanitizeOriginal(file.originalname)
-        fields.file_url = `${base}/uploads/${file.filename}`
+        fields.file_url = `/uploads/${file.filename}`
         fields.file_name = originalName
         fields.size = file.size
         fields.mime_type = file.mimetype
@@ -1070,11 +1074,10 @@ function addMaterialFiles(isMain) {
         const mat = await findMaterialById(id)
         if (!mat) return await reject(404, 'not_found')
         if (mat.user_id !== req.user.sub && !(await isAdminUser(req.user.sub))) return await reject(403, 'forbidden')
-        const base = `${req.protocol}://${req.get('host')}`
         const files = await createMaterialFiles(
           id,
           unrecorded.map((f) => ({
-            file_url: `${base}/uploads/${f.filename}`,
+            file_url: `/uploads/${f.filename}`,
             file_name: decodeAndSanitizeOriginal(f.originalname),
             is_main: isMain ? 1 : 0,
             size: f.size,

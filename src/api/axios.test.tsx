@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { addForumPostApi, api, createMaterial, getMaterials, replaceMaterialFile, uploadExtraFiles, uploadMainFiles } from '@/api/axios'
+import { addForumPostApi, api, createMaterial, getMaterials, replaceMaterialFile, serverUrl, uploadExtraFiles, uploadMainFiles } from '@/api/axios'
 
 const originalAdapter = api.defaults.adapter
+const originalBaseURL = api.defaults.baseURL
 
 afterEach(() => {
   api.defaults.adapter = originalAdapter
+  api.defaults.baseURL = originalBaseURL
 })
 
 describe('request timeout', () => {
@@ -26,5 +28,17 @@ describe('request timeout', () => {
 
     await getMaterials()
     expect(timeouts[5]).toBeGreaterThan(0)
+  })
+})
+
+describe('serverUrl', () => {
+  it('keeps a path on the address of the page, or puts it on the address of the API', () => {
+    api.defaults.baseURL = '/api'
+    expect(serverUrl('/uploads/C%23.pdf')).toBe('/uploads/C%23.pdf')
+    expect(serverUrl('/api/files/3/download')).toBe('/api/files/3/download')
+    api.defaults.baseURL = 'https://api.example.com/api'
+    expect(serverUrl('/uploads/C%23.pdf')).toBe('https://api.example.com/uploads/C%23.pdf')
+    api.defaults.baseURL = 'https://api.example.com/api/'
+    expect(serverUrl('/api/files/3/download')).toBe('https://api.example.com/api/files/3/download')
   })
 })

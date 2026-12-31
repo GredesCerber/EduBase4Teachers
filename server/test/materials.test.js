@@ -60,6 +60,39 @@ test('create with upload stores the file and returns the material', async () => 
   assert.equal(served.status, 200)
 })
 
+test('a file link is a path that opens the file, whatever the name and the stored address', async () => {
+  const u = await registerUser()
+  for (const name of ['C# basics.pdf', '100% result.pdf', 'Дроби 5 класс.pdf']) {
+    const m = (await createMaterial(u, {}, { name, type: 'application/pdf', content: `%PDF ${name}` })).body.material
+    const link = async () => {
+      const mine = await request(app).get('/api/materials/mine').set('Authorization', u.auth)
+      return mine.body.materials.find((x) => x.id === m.id).file_url
+    }
+    const opens = async (url) => {
+      const res = await request(app).get(url)
+      assert.equal(res.status, 200, url)
+      assert.equal(res.body.toString(), `%PDF ${name}`)
+    }
+    assert.match(m.file_url, /^\/uploads\/[^/#?]+$/)
+    assert.equal(await link(), m.file_url)
+    await opens(m.file_url)
+    await opens(`/api/materials/${m.id}/download`)
+
+    // Earlier versions stored the address of the server too
+    const file = decodeURIComponent(path.basename(m.file_url))
+    await new Promise((resolve, reject) =>
+      db.run('UPDATE materials SET file_url = ? WHERE id = ?', [`http://127.0.0.1:4000/uploads/${file}`, m.id], (e) =>
+        e ? reject(e) : resolve()
+      )
+    )
+    assert.equal(await link(), m.file_url)
+    await opens(`/api/materials/${m.id}/download`)
+    const del = await request(app).delete(`/api/materials/${m.id}`).set('Authorization', u.auth)
+    assert.equal(del.status, 200)
+    assert.ok(!fs.existsSync(path.join(uploadsDir, file)))
+  }
+})
+
 test('list, filter, search and mine', async () => {
   const u = await registerUser()
   await createMaterial(u, {

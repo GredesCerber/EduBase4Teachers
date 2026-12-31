@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import Section from '@/components/Section'
 import FileInput from '@/components/FileInput'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { addForumPostApi, createForumThreadApi, getForumThreadApi, listForumThreads, reactToPost, toggleThreadLike, type ForumPost, type ForumThread } from '@/api/axios'
+import { addForumPostApi, createForumThreadApi, getForumThreadApi, listForumThreads, reactToPost, serverUrl, toggleThreadLike, type ForumPost, type ForumThread } from '@/api/axios'
 import { useAuth } from '@/auth/AuthContext'
 import { useI18n } from '@/i18n/I18nContext'
 
@@ -265,7 +265,7 @@ export function ForumThreadPage() {
                     <ul className="mt-2 space-y-1 text-sm">
                       {p.files.map((f) => (
                         <li key={f.id}>
-                          <a href={f.file_url} className="text-primary-600 hover:underline break-all" target="_blank" rel="noreferrer">{f.file_name}</a>
+                          <a href={serverUrl(f.file_url)} className="text-primary-600 hover:underline break-all" target="_blank" rel="noreferrer">{f.file_name}</a>
                         </li>
                       ))}
                     </ul>
