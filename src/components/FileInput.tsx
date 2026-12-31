@@ -28,6 +28,7 @@ export default function FileInput({
   const { t } = useI18n()
   const inputRef = useRef<HTMLInputElement | null>(null)
   const [picked, setPicked] = useState<File[]>([])
+  const [emptyNames, setEmptyNames] = useState<string[]>([])
   const selected = controlledFiles ?? picked
 
   const openPicker = () => {
@@ -36,7 +37,10 @@ export default function FileInput({
   }
 
   const onChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || [])
+    const all = Array.from(e.target.files || [])
+    // The server refuses empty files: leave them out here and say which ones
+    const files = all.filter((f) => f.size > 0)
+    setEmptyNames(all.filter((f) => f.size === 0).map((f) => f.name))
     // Picking the same file again (after removing it) must fire another change event
     e.target.value = ''
     setPicked(files)
@@ -46,6 +50,7 @@ export default function FileInput({
   const clear = () => {
     if (inputRef.current) inputRef.current.value = ''
     setPicked([])
+    setEmptyNames([])
     onSelect(null)
   }
 
@@ -73,6 +78,9 @@ export default function FileInput({
         multiple={multiple}
         onChange={onChange}
       />
+      {emptyNames.length > 0 && (
+        <div role="alert" className="mt-1 text-sm text-red-600 break-words">{t('pages.fileInput.empty', { names: emptyNames.join(', ') })}</div>
+      )}
       {hint && <div className="mt-1 text-xs text-slate-500">{hint}</div>}
       {selected.length > 0 && (
         <ul className="mt-2 text-sm text-slate-700 space-y-1 list-disc ml-5">

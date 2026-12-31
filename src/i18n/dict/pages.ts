@@ -18,6 +18,7 @@ export const ru = {
   'pages.fileInput.choose': 'Выберите файл',
   'pages.fileInput.clear': 'Очистить',
   'pages.fileInput.size': '{n} КБ',
+  'pages.fileInput.empty': 'Не добавлено, файл пустой: {names}',
 
   'pages.star.remove': 'Убрать из сохранённых',
 
@@ -110,6 +111,7 @@ export const en: Record<keyof typeof ru, string> = {
   'pages.fileInput.choose': 'Choose a file',
   'pages.fileInput.clear': 'Clear',
   'pages.fileInput.size': '{n} KB',
+  'pages.fileInput.empty': 'Not added, the file is empty: {names}',
 
   'pages.star.remove': 'Remove from saved',
 
