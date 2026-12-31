@@ -200,6 +200,8 @@ function EditMaterialDialog({ material, onClose, onSaved, onFilesChange }: { mat
   const [mainMeta, setMainMeta] = useState<{ fileUrl?: string; size?: number; mimeType?: string }>({ fileUrl: material.fileUrl, size: material.size, mimeType: material.mimeType })
   const [editUploadPct, _setEditUploadPct] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
+  // Save and the file buttons wait for each other: Save would put a file deleted meanwhile back on the list
+  const [filesBusy, setFilesBusy] = useState(false)
   // Escape must not throw away typed changes or hide a save in progress
   const [touched, setTouched] = useState(false)
   const dialogRef = useDialog(true, () => { if (!touched && !saving) onClose() })
@@ -212,13 +214,19 @@ function EditMaterialDialog({ material, onClose, onSaved, onFilesChange }: { mat
       setSaving(true)
       await editMaterial(material.id, { title, subject, grade, type: typeV, description, link })
       // Adding new files can be implemented here if needed (uploadMainFiles / uploadExtraFiles)
-      const filesRes = await getMaterialFiles(material.id)
+      let files = attachments
+      try {
+        files = (await getMaterialFiles(material.id)).files || []
+      } catch (refreshError) {
+        // The edit is saved; only the list of files stays as it was
+        console.error(refreshError)
+      }
       onSaved({
         ...material,
         title, subject, grade, type: typeV,
         link: link || undefined,
         description: description || null,
-        attachments: filesRes.files || [],
+        attachments: files,
         fileName: mainName,
         fileUrl: mainMeta.fileUrl,
         size: mainMeta.size,
@@ -234,6 +242,7 @@ function EditMaterialDialog({ material, onClose, onSaved, onFilesChange }: { mat
   // These buttons act at once, so the list behind the dialog changes with them: Cancel does not bring a file back
   const removeMainFile = async () => {
     if (!confirm(t('admin.confirmDeleteMain'))) return
+    setFilesBusy(true)
     try {
       const files = (await deleteMainFile(material.id)).files || []
       const noMain = { fileUrl: undefined, size: undefined, mimeType: undefined }
@@ -243,27 +252,35 @@ function EditMaterialDialog({ material, onClose, onSaved, onFilesChange }: { mat
       onFilesChange(() => ({ ...noMain, fileName: undefined, attachments: files }))
     } catch (e) {
       alert(errorText(e, 'admin.deleteMainFailed'))
+    } finally {
+      setFilesBusy(false)
     }
   }
 
   const removeAttachment = async (id: number) => {
     if (!confirm(t('admin.confirmDeleteFile'))) return
+    setFilesBusy(true)
     try {
       await deleteAttachment(id)
       setAttachments((prev) => prev.filter((x: any) => x.id !== id))
       onFilesChange((m) => ({ attachments: (m.attachments || []).filter((x) => x.id !== id) }))
     } catch (e) {
       alert(errorText(e, 'admin.actionFailed'))
+    } finally {
+      setFilesBusy(false)
     }
   }
 
   const makeMain = async (id: number) => {
+    setFilesBusy(true)
     try {
       const files = (await markAttachmentAsMain(id)).files || []
       setAttachments(files)
       onFilesChange(() => ({ attachments: files }))
     } catch (e) {
       alert(errorText(e, 'admin.actionFailed'))
+    } finally {
+      setFilesBusy(false)
     }
   }
 
@@ -315,7 +332,7 @@ function EditMaterialDialog({ material, onClose, onSaved, onFilesChange }: { mat
           </div>
           <div>
             <h4 className="text-sm font-semibold text-slate-700 mb-3">{t('admin.files')}</h4>
-            <div className="rounded-md border p-3 mb-3 bg-slate-50 text-sm space-y-2">
+            <fieldset disabled={saving || filesBusy} className="min-w-0 rounded-md border p-3 mb-3 bg-slate-50 text-sm space-y-2 disabled:opacity-60">
               <div>
                 <div className="font-medium">{t('admin.mainFiles')}</div>
                 <ul className="list-disc ml-5 space-y-1">
@@ -352,12 +369,12 @@ function EditMaterialDialog({ material, onClose, onSaved, onFilesChange }: { mat
                   <div className="text-slate-600">{t('admin.noExtraFiles')}</div>
                 )}
               </div>
-            </div>
+            </fieldset>
             <div className="text-sm text-slate-600">{t('admin.addFilesNote')}</div>
           </div>
           <div className="flex items-center justify-end gap-2 pt-2">
             <button type="button" className="btn btn-outline" onClick={onClose}>{t('common.cancel')}</button>
-            <button disabled={!canSave || saving} className={`btn ${(!canSave || saving) ? 'bg-slate-300' : 'btn-primary'}`}>{saving ? t('common.saving') : t('common.save')}</button>
+            <button disabled={!canSave || saving || filesBusy} className={`btn ${(!canSave || saving || filesBusy) ? 'bg-slate-300' : 'btn-primary'}`}>{saving ? t('common.saving') : t('common.save')}</button>
             {editUploadPct !== null && (
               <div className="h-2 bg-slate-200 rounded overflow-hidden w-40">
                 <div className="h-full bg-primary-500 transition-[width] duration-200" style={{ width: `${editUploadPct}%` }} />
