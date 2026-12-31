@@ -274,6 +274,11 @@ describe('MyMaterials files in the edit dialog', () => {
 
     await user.click(row('main.pdf').getByRole('button', { name: 'Delete' }))
     expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled()
+    // Closed now, the dialog would leave the old list behind it
+    for (const name of ['Cancel', 'Close']) expect(dialog.getByRole('button', { name })).toBeDisabled()
+    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('dialog').querySelector('.absolute.inset-0')!)
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
     finishDelete()
     await waitFor(() => expect(dialog.getByRole('button', { name: 'Save' })).toBeEnabled())
 

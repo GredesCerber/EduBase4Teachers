@@ -56,6 +56,9 @@ describe('AdminMaterials files in the edit dialog', () => {
     const remove = (name: RegExp) => user.click(within(dialog.getByText(name).closest('li')!).getByRole('button', { name: 'Delete' }))
     await remove(/main\.pdf/)
     expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled()
+    for (const name of ['Cancel', 'Close']) expect(dialog.getByRole('button', { name })).toBeDisabled()
+    await user.keyboard('{Escape}')
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
     finishDelete()
     await waitFor(() => expect(dialog.getByRole('button', { name: 'Save' })).toBeEnabled())
 

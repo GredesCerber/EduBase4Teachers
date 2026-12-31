@@ -202,9 +202,11 @@ function EditMaterialDialog({ material, onClose, onSaved, onFilesChange }: { mat
   const [saving, setSaving] = useState(false)
   // Save and the file buttons wait for each other: Save would put a file deleted meanwhile back on the list
   const [filesBusy, setFilesBusy] = useState(false)
+  // While a file is being deleted or made the main one, the dialog stays: closed, it could not take the change into account
+  const close = () => { if (!filesBusy) onClose() }
   // Escape must not throw away typed changes or hide a save in progress
   const [touched, setTouched] = useState(false)
-  const dialogRef = useDialog(true, () => { if (!touched && !saving) onClose() })
+  const dialogRef = useDialog(true, () => { if (!touched && !saving) close() })
   const canSave = title && subject && grade && typeV
 
   const submit = async (e: React.FormEvent) => {
@@ -286,11 +288,11 @@ function EditMaterialDialog({ material, onClose, onSaved, onFilesChange }: { mat
 
   return (
     <div className="fixed inset-0 z-30 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/40 z-0" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/40 z-0" onClick={close} />
       <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('admin.editTitle')} className="outline-none relative z-10 bg-white w-full max-w-2xl max-h-[85vh] overflow-y-auto scroll-pt-16 scroll-pb-20 rounded-md shadow-lg">
-        <div className="sticky top-0 bg-white border-b p-4 flex items-center justify-between">
+        <div className="sticky top-0 z-10 bg-white border-b p-4 flex items-center justify-between">
           <h3 className="font-semibold">{t('admin.editTitle')}</h3>
-          <button className="p-2 -m-2 text-slate-600 hover:text-slate-900" aria-label={t('common.close')} onClick={onClose}>✕</button>
+          <button className="p-2 -m-2 text-slate-600 hover:text-slate-900 disabled:opacity-50" aria-label={t('common.close')} disabled={filesBusy} onClick={close}>✕</button>
         </div>
         <form className="p-4 space-y-6" onChange={() => setTouched(true)} onSubmit={submit}>
           <div>
@@ -373,7 +375,7 @@ function EditMaterialDialog({ material, onClose, onSaved, onFilesChange }: { mat
             <div className="text-sm text-slate-600">{t('admin.addFilesNote')}</div>
           </div>
           <div className="sticky bottom-0 z-10 -mx-4 -mb-4 px-4 py-3 bg-white border-t flex items-center justify-end gap-2">
-            <button type="button" className="btn btn-outline" onClick={onClose}>{t('common.cancel')}</button>
+            <button type="button" className="btn btn-outline" disabled={filesBusy} onClick={close}>{t('common.cancel')}</button>
             <button disabled={!canSave || saving || filesBusy} className={`btn ${(!canSave || saving || filesBusy) ? 'bg-slate-300' : 'btn-primary'}`}>{saving ? t('common.saving') : t('common.save')}</button>
             {editUploadPct !== null && (
               <div className="h-2 bg-slate-200 rounded overflow-hidden w-40">
