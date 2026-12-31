@@ -12,7 +12,7 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 import axios from 'axios'
 import { parseHtml, findAll, findFirst, text, attr } from './html.js'
-import { db, initDb, normalizeEmail, findUserByEmail, createUser, findUserById, findPasswordHash, createMaterial, listMaterialsByUser, listMaterialsFiltered, findMaterialById, deleteMaterialById, updateUserProfile, updateUserPassword, createMaterialFile, createMaterialFiles, listFilesByMaterialIds, updateMaterial, findMaterialFileById, deleteMaterialFileById, addFavorite, removeFavorite, listFavoriteMaterialIds, incrementViews, incrementDownloads, getBasicStats, createForumThread, listForumThreads, getForumThread, createForumPost, addForumPostFile, listForumPosts, listForumFilesByPostIds, listForumReactionsByPostIds, toggleForumReaction, countThreadLikes, userLikedThread, toggleThreadLike, getForumPost } from './db.js'
+import { db, initDb, normalizeEmail, findUserByEmail, createUser, findUserById, findPasswordHash, createMaterial, listMaterialsByUser, listMaterialsFiltered, findMaterialById, deleteMaterialById, updateUserProfile, updateUserPassword, createMaterialFile, createMaterialFiles, listFilesByMaterialIds, updateMaterial, findMaterialFileById, deleteMaterialFileById, addFavorite, removeFavorite, listFavoriteMaterialIds, incrementViews, incrementDownloads, getBasicStats, createForumThread, listForumThreads, getForumThread, createForumPost, addForumPostFile, listForumPosts, listForumFilesByPostIds, listForumReactionsByPostIds, toggleForumReaction, countThreadLikes, userLikedThread, toggleThreadLike, deleteForumPost, deleteForumThread, listForumFilesByThreadId, getForumPost } from './db.js'
 import { resolveJwtSecret, resolveCorsOrigins, corsOriginCheck } from './config.js'
 import catalog from '../shared/catalog.json' with { type: 'json' }
 
@@ -75,6 +75,15 @@ function catalogError({ subject, type, grade }) {
 // Best-effort removal of stored uploads that no database row will point to
 async function removeUploads(files) {
   await Promise.all(files.map((f) => fs.promises.unlink(f.path).catch(() => {})))
+}
+
+// Best-effort removal of the files that deleted database rows pointed to
+async function removeStoredFiles(rows) {
+  await removeUploads(
+    rows
+      .filter((r) => String(r.file_url).includes('/uploads/'))
+      .map((r) => ({ path: path.join(uploadsDir, path.basename(String(r.file_url))) }))
+  )
 }
 
 // The address was taken after the check for it and before the write
@@ -453,6 +462,41 @@ app.post('/api/forum/threads/:id/posts', authMiddleware, (req, res) => {
       return reject(500, 'server_error')
     }
   })
+})
+
+// Delete a message with its files (its author or an admin)
+app.delete('/api/forum/posts/:id', authMiddleware, async (req, res) => {
+  try {
+    const id = parseId(req.params.id)
+    if (id === null) return sendError(res, 400, 'invalid_id')
+    const post = await getForumPost(id)
+    if (!post) return sendError(res, 404, 'not_found')
+    if (post.user_id !== req.user.sub && !(await isAdminUser(req.user.sub))) return sendError(res, 403, 'forbidden')
+    const files = await listForumFilesByPostIds([id])
+    await deleteForumPost(post)
+    await removeStoredFiles(files)
+    return res.json({ ok: true })
+  } catch (e) {
+    console.error(e)
+    return sendError(res, 500, 'server_error')
+  }
+})
+
+// Delete a thread with all its messages and files (admin)
+app.delete('/api/forum/threads/:id', authMiddleware, async (req, res) => {
+  try {
+    if (!(await isAdminUser(req.user.sub))) return sendError(res, 403, 'forbidden')
+    const id = parseId(req.params.id)
+    if (id === null) return sendError(res, 400, 'invalid_id')
+    if (!(await getForumThread(id))) return sendError(res, 404, 'not_found')
+    const files = await listForumFilesByThreadId(id)
+    await deleteForumThread(id)
+    await removeStoredFiles(files)
+    return res.json({ ok: true })
+  } catch (e) {
+    console.error(e)
+    return sendError(res, 500, 'server_error')
+  }
 })
 
 // Toggle reaction for a post (auth)

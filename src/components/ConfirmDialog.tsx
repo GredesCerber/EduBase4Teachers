@@ -10,6 +10,8 @@ type Props = {
   onConfirm: () => void
   onCancel: () => void
   loading?: boolean
+  /** Shown in the dialog when the action failed. */
+  error?: string | null
 }
 
 export default function ConfirmDialog({
@@ -21,6 +23,7 @@ export default function ConfirmDialog({
   onConfirm,
   onCancel,
   loading = false,
+  error,
 }: Props) {
   const { t } = useI18n()
   const dialogRef = useDialog(open, onCancel)
@@ -40,6 +43,7 @@ export default function ConfirmDialog({
           ) : (
             <p className="text-slate-700">{t('pages.confirm.description')}</p>
           )}
+          {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
         </div>
         <div className="px-5 py-3 border-t flex items-center justify-end gap-2">
           <button

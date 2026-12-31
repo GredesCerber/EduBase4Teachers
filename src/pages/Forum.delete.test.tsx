@@ -1,0 +1,79 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Route, Routes } from 'react-router-dom'
+import * as apiModule from '@/api/axios'
+import { ForumThreadPage } from '@/pages/Forum'
+import { renderWithProviders } from '@/test/render'
+
+vi.mock('@/api/axios', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/api/axios')>()
+  return { ...actual, getForumThreadApi: vi.fn(), deleteForumPostApi: vi.fn(), deleteForumThreadApi: vi.fn() }
+})
+
+const post = (id: number, user_id: number) => ({
+  id, user_id, author_name: `User ${user_id}`, content: `Message ${id}`, created_at: '2026-01-02T10:00:00Z', files: [],
+  reactions: { likes: 0, dislikes: 0, emojis: {}, my: [] },
+})
+const item = (text: string) => screen.getByText(text).closest('li')!
+
+async function open(user: { id: number; is_admin?: boolean } | null, has_more = false) {
+  if (user) localStorage.setItem('token', 'test-token')
+  vi.spyOn(apiModule.api, 'get').mockResolvedValue({ data: { user: { email: 'a@example.com', name: 'Ann', ...user } } })
+  vi.mocked(apiModule.getForumThreadApi).mockReset().mockResolvedValue({ thread: { id: 1, user_id: 1, title: 'Thread' }, posts: [post(1, 1), post(2, 2)], has_more } as never)
+  vi.mocked(apiModule.deleteForumPostApi).mockReset().mockResolvedValue(undefined)
+  vi.mocked(apiModule.deleteForumThreadApi).mockReset().mockResolvedValue(undefined)
+  renderWithProviders(
+    <Routes>
+      <Route path="/experience/forum" element={<p>All threads</p>} />
+      <Route path="/experience/forum/:id" element={<ForumThreadPage />} />
+    </Routes>,
+    { lang: 'en', route: '/experience/forum/1' }
+  )
+  await screen.findByText('Message 2')
+  if (user) await screen.findByRole('button', { name: 'Send' })
+}
+
+describe('Deleting on the forum', () => {
+  afterEach(() => localStorage.clear())
+
+  it('offers nothing to a guest', async () => {
+    await open(null)
+    expect(screen.queryByRole('button', { name: /Delete/ })).not.toBeInTheDocument()
+  })
+
+  it('lets a user delete only an own message, after a question', async () => {
+    await open({ id: 1 })
+    expect(screen.queryByRole('button', { name: 'Delete thread' })).not.toBeInTheDocument()
+    expect(within(item('Message 2')).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
+
+    await userEvent.click(within(item('Message 1')).getByRole('button', { name: 'Delete' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancel' }))
+    expect(apiModule.deleteForumPostApi).not.toHaveBeenCalled()
+
+    await userEvent.click(within(item('Message 1')).getByRole('button', { name: 'Delete' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(screen.queryByText('Message 1')).not.toBeInTheDocument())
+    expect(apiModule.deleteForumPostApi).toHaveBeenCalledWith(1)
+    expect(screen.getByText('Message 2')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('keeps the message and says so when the server refuses', async () => {
+    await open({ id: 1 })
+    vi.mocked(apiModule.deleteForumPostApi).mockRejectedValue(new Error('Network Error'))
+    await userEvent.click(within(item('Message 1')).getByRole('button', { name: 'Delete' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
+    expect(await within(screen.getByRole('dialog')).findByRole('alert')).toBeInTheDocument()
+    expect(screen.getByText('Message 1')).toBeInTheDocument()
+  })
+
+  it('lets an administrator delete any message and the thread', async () => {
+    await open({ id: 9, is_admin: true })
+    expect(within(item('Message 2')).getByRole('button', { name: 'Delete' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Delete thread' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByText('All threads')).toBeInTheDocument()
+    expect(apiModule.deleteForumThreadApi).toHaveBeenCalledWith(1)
+  })
+})

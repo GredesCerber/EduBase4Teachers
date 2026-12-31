@@ -400,6 +400,51 @@ function flipThreadLike({ thread_id, user_id }) {
   })
 }
 
+// Counted from the messages, so posting and deleting at the same time cannot leave a wrong number
+function updateThreadCounters(thread_id) {
+  return new Promise((resolve, reject) => {
+    db.run(
+      `UPDATE forum_threads SET
+         posts_count = (SELECT COUNT(1) FROM forum_posts p WHERE p.thread_id = forum_threads.id),
+         last_post_at = COALESCE((SELECT MAX(p.created_at) FROM forum_posts p WHERE p.thread_id = forum_threads.id), created_at),
+         updated_at = ?
+       WHERE id = ?`,
+      [new Date().toISOString(), thread_id],
+      (err) => (err ? reject(err) : resolve())
+    )
+  })
+}
+
+// Deletes one message. Its files and reactions go with it (ON DELETE CASCADE).
+export function deleteForumPost({ id, thread_id }) {
+  return new Promise((resolve, reject) => {
+    db.run('DELETE FROM forum_posts WHERE id = ?', [id], (err) => {
+      if (err) return reject(err)
+      // The message is gone already: a wrong counter must not turn it into an error
+      updateThreadCounters(thread_id)
+        .catch((e) => console.error('Failed to update the counters of forum thread', thread_id, e.message))
+        .then(resolve)
+    })
+  })
+}
+
+// Deletes a thread with everything in it (ON DELETE CASCADE)
+export function deleteForumThread(id) {
+  return new Promise((resolve, reject) => {
+    db.run('DELETE FROM forum_threads WHERE id = ?', [id], (err) => (err ? reject(err) : resolve()))
+  })
+}
+
+export function listForumFilesByThreadId(thread_id) {
+  return new Promise((resolve, reject) => {
+    db.all(
+      'SELECT f.* FROM forum_post_files f JOIN forum_posts p ON p.id = f.post_id WHERE p.thread_id = ?',
+      [thread_id],
+      (err, rows) => (err ? reject(err) : resolve(rows || []))
+    )
+  })
+}
+
 export function createForumPost({ thread_id, user_id, content }) {
   return new Promise((resolve, reject) => {
     const now = new Date().toISOString()
@@ -409,10 +454,8 @@ export function createForumPost({ thread_id, user_id, content }) {
       function (err) {
         if (err) return reject(err)
         const postId = this.lastID
-        db.run(`UPDATE forum_threads SET posts_count = posts_count + 1, last_post_at = ?, updated_at = ? WHERE id = ?`, [now, now, thread_id], (e) => {
-          // The message is saved already: a wrong counter must not turn it into an error
-          if (e) console.error('Failed to update the counters of forum thread', thread_id, e.message)
-        })
+        // The message is saved already: a wrong counter must not turn it into an error
+        updateThreadCounters(thread_id).catch((e) => console.error('Failed to update the counters of forum thread', thread_id, e.message))
         resolve({ id: postId, thread_id, user_id, content: String(content || '').trim(), created_at: now })
       }
     )
