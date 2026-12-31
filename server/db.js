@@ -119,8 +119,8 @@ export async function initDb() {
     INSERT INTO materials_fts(materials_fts, rowid, title, description) VALUES('delete', old.id, old.title, coalesce(old.description, ''));
     INSERT INTO materials_fts(rowid, title, description) VALUES (new.id, new.title, coalesce(new.description, ''));
   END`)
-  // Initial populate if empty
-  const fts = await get('SELECT COUNT(1) AS cnt FROM materials_fts')
+  // Initial populate if empty; materials_fts itself reads the rows of materials, _docsize has what is indexed
+  const fts = await get('SELECT COUNT(1) AS cnt FROM materials_fts_docsize')
   if (fts && Number(fts.cnt) === 0) {
     await run(`INSERT INTO materials_fts(rowid, title, description)
                SELECT id, title, coalesce(description,'') FROM materials WHERE title IS NOT NULL`)

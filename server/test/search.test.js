@@ -91,6 +91,17 @@ test('texts stored with decomposed letters by earlier versions are found after a
   assert.deepEqual(await search('materials', 'Fractions'), [])
 })
 
+test('materials stored before the search index existed are found after a start', async () => {
+  const u = await registerUser()
+  const run = (sql, params = []) => new Promise((resolve, reject) => db.run(sql, params, (e) => (e ? reject(e) : resolve())))
+  const m = (await createMaterial(u)).body.material
+  for (const t of ['materials_ai', 'materials_ad', 'materials_au']) await run(`DROP TRIGGER ${t}`)
+  await run('DROP TABLE materials_fts')
+  await run('UPDATE materials SET title = ? WHERE id = ?', [decomposed('Давний майский урок'), m.id])
+  await initDb()
+  assert.deepEqual(await search('materials', 'майский'), [m.id])
+})
+
 test('the forum search takes % and _ as they are typed', async () => {
   const u = await registerUser()
   const ids = {}

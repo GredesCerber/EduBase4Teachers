@@ -83,7 +83,7 @@ export default function MyMaterials() {
   }, [form])
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase()
+    const q = search.trim().normalize('NFC').toLowerCase()
     let arr = q
       ? items.filter((m) =>
           m.title.toLowerCase().includes(q) ||
