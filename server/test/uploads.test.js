@@ -155,3 +155,28 @@ test('a large upload with an ended session is read to the end and then answered 
     server.close()
   }
 })
+
+test('an empty file is refused everywhere and nothing of the request is kept', async () => {
+  const owner = await registerUser()
+  const m = (await createMaterial(owner)).body.material
+  const thread = await request(app).post('/api/forum/threads').set('Authorization', owner.auth).send({ title: 'Empty files' })
+  const before = stored()
+  const empty = Buffer.alloc(0)
+  const good = Buffer.from('content')
+  const post = (url, field, method = 'post') => request(app)[method](url).set('Authorization', owner.auth).attach(field, good, pdf('good.pdf'))
+
+  const create = request(app).post('/api/materials').set('Authorization', owner.auth)
+    .field({ title: 'T', subject: 'Алгебра', grade: '8', type: 'Конспект' })
+  const answers = await Promise.all([
+    create.attach('file', empty, pdf('empty.pdf')),
+    request(app).put(`/api/materials/${m.id}`).set('Authorization', owner.auth).attach('file', empty, pdf('empty.pdf')),
+    post(`/api/materials/${m.id}/files`, 'files').attach('files', empty, pdf('empty.pdf')),
+    post(`/api/materials/${m.id}/mains`, 'files').attach('files', empty, pdf('empty.pdf')),
+    post(`/api/forum/threads/${thread.body.thread.id}/posts`, 'files').attach('files', empty, pdf('empty.pdf')),
+  ])
+  for (const res of answers) {
+    assert.equal(res.status, 400)
+    assert.equal(res.body.code, 'empty_file')
+  }
+  assert.deepEqual(stored(), before)
+})

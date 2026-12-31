@@ -1,4 +1,5 @@
 import { Link, NavLink, useLocation } from 'react-router-dom'
+import { authLinkState } from '@/auth/returnTo'
 import { useState } from 'react'
 import { useAuth } from '@/auth/AuthContext'
 import { useI18n } from '@/i18n/I18nContext'
@@ -113,8 +114,8 @@ export default function Header() {
           <div className="ml-3 pl-3 border-l">
             {!user ? (
               <div className="flex gap-1">
-                <NavLink to="/login" className={navLinkClass}>{t('nav.login')}</NavLink>
-                <NavLink to="/register" className={navLinkClass}>{t('nav.register')}</NavLink>
+                <NavLink to="/login" state={authLinkState(location)} className={navLinkClass}>{t('nav.login')}</NavLink>
+                <NavLink to="/register" state={authLinkState(location)} className={navLinkClass}>{t('nav.register')}</NavLink>
               </div>
             ) : (
               <div className="flex items-center gap-2">
@@ -147,8 +148,8 @@ export default function Header() {
               <NavLink to="/about" className={`${navLinkClass({ isActive: false })} whitespace-nowrap`} onClick={() => setOpen(false)}>{t('nav.about')}</NavLink>
               {!user ? (
                 <>
-                  <NavLink to="/login" className={navLinkClass} onClick={() => setOpen(false)}>{t('nav.login')}</NavLink>
-                  <NavLink to="/register" className={navLinkClass} onClick={() => setOpen(false)}>{t('nav.register')}</NavLink>
+                  <NavLink to="/login" state={authLinkState(location)} className={navLinkClass} onClick={() => setOpen(false)}>{t('nav.login')}</NavLink>
+                  <NavLink to="/register" state={authLinkState(location)} className={navLinkClass} onClick={() => setOpen(false)}>{t('nav.register')}</NavLink>
                 </>
               ) : (
                 <>

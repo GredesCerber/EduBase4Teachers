@@ -164,6 +164,8 @@ export function ForumThreadPage() {
   const [loadingEarlier, setLoadingEarlier] = useState(false)
   const [content, setContent] = useState('')
   const [files, setFiles] = useState<File[]>([])
+  // A new key resets the file picker, with its note about empty files
+  const [filesKey, setFilesKey] = useState(0)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const { user } = useAuth()
@@ -231,6 +233,7 @@ export function ForumThreadPage() {
       await addForumPostApi(id, { content: content.trim(), files })
       setContent('')
       setFiles([])
+      setFilesKey((k) => k + 1)
       await load()
       // Scroll to bottom in a simple way
       setTimeout(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }), 50)
@@ -314,7 +317,7 @@ export function ForumThreadPage() {
               <form className="space-y-3" onSubmit={send}>
                 {error && <div className="text-sm text-red-600">{error}</div>}
                 <textarea className="border rounded-md p-2 w-full min-h-[100px]" aria-label={t('forum.postPlaceholder')} placeholder={t('forum.postPlaceholder')} value={content} onChange={(e) => setContent(e.target.value)} />
-                <FileInput buttonText={t('forum.attach')} multiple accept="*/*" files={files} onSelect={(fs) => setFiles(fs || [])} hint={t('forum.attachHint')} />
+                <FileInput key={filesKey} buttonText={t('forum.attach')} multiple accept="*/*" files={files} onSelect={(fs) => setFiles(fs || [])} hint={t('forum.attachHint')} />
                 <div className="flex justify-end">
                   <button className="btn btn-primary" disabled={sending || (!content.trim() && files.length === 0)}>{t('forum.send')}</button>
                 </div>

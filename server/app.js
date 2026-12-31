@@ -44,6 +44,7 @@ const ERROR_MESSAGES = {
   upload_error: 'Upload error',
   unsupported_file_type: 'Unsupported file type',
   file_too_large: 'File is too large',
+  empty_file: 'File is empty',
   too_many_files: 'Too many files',
   invalid_subject: 'Unknown subject',
   invalid_type: 'Unknown material type',
@@ -86,9 +87,22 @@ function sendError(res, status, code) {
   return res.status(status).json(body)
 }
 
+// Runs a multer middleware and refuses the request when any of its files is empty.
+// The size is known only after the file is stored, so fileFilter cannot check it.
+function refuseEmptyFiles(receive) {
+  return (req, res, done) =>
+    receive(req, res, async (err) => {
+      const files = uploadedFiles(req)
+      if (err || files.every((f) => f.size > 0)) return done(err)
+      await removeUploads(files)
+      done(Object.assign(new Error('Empty file'), { code: 'EMPTY_FILE' }))
+    })
+}
+
 // Map multer / fileFilter errors to API error codes
 function sendUploadError(res, err) {
   if (err?.code === 'LIMIT_FILE_SIZE') return sendError(res, 400, 'file_too_large')
+  if (err?.code === 'EMPTY_FILE') return sendError(res, 400, 'empty_file')
   if (err?.code === 'LIMIT_FILE_COUNT' || err?.code === 'LIMIT_UNEXPECTED_FILE') return sendError(res, 400, 'too_many_files')
   if (err?.message === 'Unsupported file type') return sendError(res, 400, 'unsupported_file_type')
   return sendError(res, 400, 'upload_error')
@@ -391,7 +405,7 @@ app.post('/api/forum/threads/:id/like', authMiddleware, async (req, res) => {
 
 // Post a message with optional files (auth)
 app.post('/api/forum/threads/:id/posts', authMiddleware, (req, res) => {
-  forumUpload.array('files', 10)(req, res, async (err) => {
+  refuseEmptyFiles(forumUpload.array('files', 10))(req, res, async (err) => {
     try {
       if (err) return sendUploadError(res, err)
       const id = parseId(req.params.id)
@@ -808,7 +822,7 @@ const forumUpload = multer({
 
 // Create material with optional file upload (auth required)
 app.post('/api/materials', authMiddleware, (req, res) => {
-  upload.array('file', 10)(req, res, async (err) => {
+  refuseEmptyFiles(upload.array('file', 10))(req, res, async (err) => {
     let materialStored = false
     try {
       if (err) return sendUploadError(res, err)
@@ -1033,7 +1047,7 @@ app.delete('/api/materials/:id', authMiddleware, async (req, res) => {
 
 // Edit material fields (owner or admin)
 app.put('/api/materials/:id', authMiddleware, (req, res) => {
-  upload.single('file')(req, res, async (err) => {
+  refuseEmptyFiles(upload.single('file'))(req, res, async (err) => {
     let unrecorded = uploadedFiles(req)
     // A request that is not carried out leaves nothing on disk
     const reject = async (status, code) => {
@@ -1097,7 +1111,7 @@ app.put('/api/materials/:id', authMiddleware, (req, res) => {
 // Adds the uploaded files to a material (owner or admin). A request that is not carried out leaves nothing on disk.
 function addMaterialFiles(isMain) {
   return (req, res) => {
-    upload.array('files', 10)(req, res, async (err) => {
+    refuseEmptyFiles(upload.array('files', 10))(req, res, async (err) => {
       let unrecorded = uploadedFiles(req)
       const reject = async (status, code) => {
         await removeUploads(unrecorded)
