@@ -70,6 +70,27 @@ describe('AdminMaterials files in the edit dialog', () => {
     expect(screen.queryByText('main.pdf')).not.toBeInTheDocument()
   }, 30_000)
 
+  it('keeps the dialog open while a save is running and takes no changes that the save would not contain', async () => {
+    let finishSave!: () => void
+    vi.mocked(apiModule.getMaterials).mockResolvedValue({ materials: [material] })
+    vi.mocked(apiModule.editMaterial).mockReturnValue(new Promise((resolve) => { finishSave = () => resolve({ material }) }))
+    vi.mocked(apiModule.getMaterialFiles).mockResolvedValue({ files: [plan, cards] })
+    const user = userEvent.setup()
+    renderWithProviders(<AdminMaterials />, { lang: 'en' })
+
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    const dialog = within(screen.getByRole('dialog'))
+    await user.click(dialog.getByRole('button', { name: 'Save' }))
+    for (const name of ['Cancel', 'Close']) expect(dialog.getByRole('button', { name })).toBeDisabled()
+    await user.click(screen.getByRole('dialog').parentElement!.querySelector('.absolute.inset-0')!)
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    await user.type(dialog.getByDisplayValue('Fractions quiz'), ' late')
+    expect(dialog.getByDisplayValue('Fractions quiz')).toBeInTheDocument()
+
+    finishSave()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  }, 30_000)
+
   it('shows a saved edit even when the files could not be read again', async () => {
     vi.mocked(apiModule.getMaterials).mockResolvedValue({ materials: [material] })
     vi.mocked(apiModule.editMaterial).mockResolvedValue({ material })

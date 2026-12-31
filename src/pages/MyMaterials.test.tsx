@@ -197,6 +197,61 @@ describe('MyMaterials failed saves', () => {
   }, 30_000)
 })
 
+describe('MyMaterials while a save is running', () => {
+  it('keeps the edit dialog open and takes no changes that the save would not contain', async () => {
+    let finish!: () => void
+    vi.mocked(apiModule.getMyMaterials).mockResolvedValue({ materials: [material] })
+    vi.mocked(apiModule.editMaterial).mockReturnValue(new Promise((_resolve, reject) => { finish = () => reject(new Error('boom')) }))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const user = userEvent.setup()
+    renderWithProviders(<MyMaterials />, { lang: 'en' })
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    const dialog = screen.getByRole('dialog')
+    const pickers = dialog.querySelectorAll<HTMLInputElement>('input[type="file"]')
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+    // Closed now, the dialog could not tell how the save ended, and the end of it would close the next one
+    for (const name of ['Cancel', 'Close']) expect(within(dialog).getByRole('button', { name })).toBeDisabled()
+    await user.click(dialog.parentElement!.querySelector('.absolute.inset-0')!)
+    await user.keyboard('{Escape}')
+    expect(dialog).toBeInTheDocument()
+    await user.type(within(dialog).getByLabelText('Title'), ' late')
+    for (const picker of pickers) await user.upload(picker, pdf('late.pdf'))
+    expect(within(dialog).getByLabelText('Title')).toHaveValue('Fractions quiz')
+    expect(within(dialog).queryByText(/late\.pdf/)).not.toBeInTheDocument()
+    // Nothing to stop at in the dialog: Tab does not lead to the page behind it
+    await user.tab()
+    expect(screen.getByRole('button', { name: 'Edit' })).not.toHaveFocus()
+    expect(within(dialog).queryByRole('button', { name: 'Close' })).toBeDisabled()
+
+    finish()
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Failed to save the changes')
+    await user.tab()
+    expect(within(dialog).getByRole('button', { name: 'Close' })).toHaveFocus()
+    await user.type(within(dialog).getByLabelText('Title'), ' 2')
+    await user.upload(pickers[0], pdf('more.pdf'))
+    expect(within(dialog).getByLabelText('Title')).toHaveValue('Fractions quiz 2')
+    expect(within(dialog).getByText(/more\.pdf/)).toBeInTheDocument()
+  }, 30_000)
+
+  it('takes no changes in the form of a new material, which is emptied after the save', async () => {
+    let finish!: () => void
+    vi.mocked(apiModule.createMaterial).mockReturnValue(new Promise((resolve) => { finish = () => resolve({ material }) }))
+    const { user, container } = await fillCreateForm(['a.pdf'])
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    await user.type(screen.getByLabelText('Title'), ' late')
+    await user.upload(container.querySelectorAll<HTMLInputElement>('input[type="file"]')[1], pdf('late.pdf'))
+    expect(screen.getByLabelText('Title')).toHaveValue('Fractions quiz')
+    expect(screen.queryByText(/late\.pdf/)).not.toBeInTheDocument()
+
+    finish()
+    await waitFor(() => expect(screen.getByLabelText('Title')).toHaveValue(''))
+    await user.type(screen.getByLabelText('Title'), 'Next')
+    expect(screen.getByLabelText('Title')).toHaveValue('Next')
+  }, 30_000)
+})
+
 describe('MyMaterials files in the edit dialog', () => {
   const first = { id: 1, file_name: 'plan.pdf', file_url: '/uploads/1_____plan.pdf', is_main: 1 }
   const second = { id: 2, file_name: 'cards.pdf', file_url: '/uploads/2_____cards.pdf', is_main: 0 }
