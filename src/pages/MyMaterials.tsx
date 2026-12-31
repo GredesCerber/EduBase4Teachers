@@ -248,6 +248,8 @@ export default function MyMaterials() {
                 buttonText={t('account.file.pick')}
                 accept=".doc,.docx,.ppt,.pptx,.pdf,.jpg,.jpeg,.png"
                 multiple
+                // The first goes with the material itself, the others in a second request
+                maxFiles={11}
                 files={form.files ?? []}
                 onSelect={(files) => setForm((s) => ({ ...s, files: files || [], file: (files && files[0]) || null }))}
                 hint={t('account.file.mainHint')}
