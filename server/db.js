@@ -409,7 +409,10 @@ export function createForumPost({ thread_id, user_id, content }) {
       function (err) {
         if (err) return reject(err)
         const postId = this.lastID
-        db.run(`UPDATE forum_threads SET posts_count = posts_count + 1, last_post_at = ?, updated_at = ? WHERE id = ?`, [now, now, thread_id])
+        db.run(`UPDATE forum_threads SET posts_count = posts_count + 1, last_post_at = ?, updated_at = ? WHERE id = ?`, [now, now, thread_id], (e) => {
+          // The message is saved already: a wrong counter must not turn it into an error
+          if (e) console.error('Failed to update the counters of forum thread', thread_id, e.message)
+        })
         resolve({ id: postId, thread_id, user_id, content: String(content || '').trim(), created_at: now })
       }
     )

@@ -106,3 +106,17 @@ test('a fractional limit or offset is rounded down', async () => {
   assert.equal(threads.status, 200)
   assert.equal(threads.body.threads.length, 1)
 })
+
+test('a field that holds an object or a list instead of text answers with bad_request', async () => {
+  const user = await registerUser()
+  const thread = (await request(app).post('/api/forum/threads').set('Authorization', user.auth).send({ title: 'Nested' })).body.thread
+  const post = (url) => request(app).post(url).set('Authorization', user.auth)
+  const answers = [
+    await request(app).post('/api/auth/login').send({ email: { toString: 1 }, password: 'x' }),
+    await post('/api/forum/threads').send({ title: { a: 1 } }),
+    await post('/api/forum/threads').send({ title: ['one', 'two'] }),
+    await post(`/api/forum/threads/${thread.id}/posts`).field('content[a]', 'x'),
+    await createMaterial(user, { 'title[a]': 'x' }),
+  ]
+  for (const res of answers) assert.deepEqual([res.status, res.body.code], [400, 'bad_request'])
+})
