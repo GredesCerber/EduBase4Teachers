@@ -180,3 +180,28 @@ test('an empty file is refused everywhere and nothing of the request is kept', a
   }
   assert.deepEqual(stored(), before)
 })
+
+test('a forum message that could not be saved leaves no file behind', async () => {
+  const user = await registerUser()
+  const thread = (await request(app).post('/api/forum/threads').set('Authorization', user.auth).send({ title: 'Failures' })).body.thread
+  const before = stored()
+  const run = (sql) => new Promise((resolve, reject) => db.run(sql, (e) => (e ? reject(e) : resolve())))
+  const post = (id = thread.id) =>
+    request(app)
+      .post(`/api/forum/threads/${id}/posts`)
+      .set('Authorization', user.auth)
+      .field('content', 'text')
+      .attach('files', Buffer.from('content'), pdf('a.pdf'))
+
+  for (const [table, status] of [['forum_posts', 500], ['forum_post_files', 201]]) {
+    await run(`CREATE TRIGGER fail_insert BEFORE INSERT ON ${table} BEGIN SELECT RAISE(ABORT, 'test'); END`)
+    try {
+      assert.equal((await post()).status, status)
+    } finally {
+      await run('DROP TRIGGER fail_insert')
+    }
+    assert.deepEqual(stored(), before)
+  }
+  assert.equal((await post(999999)).status, 404)
+  assert.deepEqual(stored(), before)
+})

@@ -34,6 +34,7 @@ Each step is its own branch and PR into `main`.
 - Screenshots need realistic but fake content (no real people's data).
 
 ## In progress
+- 2026-12-31 Small server defects, each with a test: a request the server cannot read (broken JSON or address, no body, too large) answers `bad_request` or the usual field error instead of 500; a fractional `limit` or `offset` is rounded down; a forum message that could not be saved leaves no file on disk. Three nested packages updated in the lock file, `npm audit` reports nothing.
 - 2026-12-31 After sign-in or sign-up a guest returns to the page they came from ("My materials" when there is none); empty files are refused by the API (`empty_file`) and named in the file picker. Each with a test.
 - 2026-12-31 Usability pass, same look: material lists use the full width of a phone and no longer cut titles; larger touch targets; visible labels on sign-in and sign-up; dialogs close with Escape and take the focus; an empty search says "Nothing found"; file pickers no longer compete with Save. Second round: Save stays in view in the edit dialog on phones; "Add material" on the catalogue and "Ask a question" at the top of the forum; guests get links to sign in and sign up; catalogue file links say "Download". README pictures and GIFs were retaken on Linux, so their font differs from the earlier ones.
 - 2026-12-31 Defects from the review of 31 December, issues #18-#26, in a draft PR (branch `claude/project-thread-umn9ht`), each with a test:
