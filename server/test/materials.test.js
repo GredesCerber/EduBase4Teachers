@@ -427,3 +427,26 @@ test('two files with the same name, uploaded in the same millisecond, are both k
   const contents = res.body.files.map((f) => fs.readFileSync(path.join(uploadsDir, path.basename(f.file_url)), 'utf8'))
   assert.deepEqual(contents, ['first', 'second'])
 })
+
+test('search accepts hyphens, stray punctuation and the words AND, OR, NOT', async () => {
+  const u = await registerUser()
+  await createMaterial(u, { title: 'Мини-проект по экологии' })
+  await createMaterial(u, { title: 'Past Simple - test' })
+  await createMaterial(u, { title: 'Hedgehogs and squirrels' })
+  const titles = async (q) => {
+    const res = await request(app).get('/api/materials').query({ q })
+    assert.equal(res.status, 200, q)
+    return res.body.materials.map((m) => m.title)
+  }
+
+  for (const q of ['мини-проект', 'мини-', 'Мини-про', 'проект*']) {
+    assert.deepEqual(await titles(q), ['Мини-проект по экологии'], q)
+  }
+  assert.deepEqual(await titles('Past Simple - test'), ['Past Simple - test'])
+  assert.deepEqual(await titles('hedgehogs AND squirrels'), ['Hedgehogs and squirrels'])
+  assert.deepEqual(await titles('hedgehogs OR'), [])
+  assert.deepEqual(await titles('NOT squirrels'), [])
+  // Nothing to search for: the same list as without a query
+  assert.ok((await titles('-')).length >= 3)
+  assert.ok((await titles('* "')).length >= 3)
+})

@@ -509,16 +509,17 @@ export function listMaterialsFiltered({ q = '', subject = '', grade = '', type =
   const safeGrade = String(grade || '').slice(0, 100)
   const safeType = String(type || '').slice(0, 100)
 
-  // Sanitize FTS query to simple prefix matches on tokens: word* word*
+  // Sanitize FTS query to simple prefix matches on quoted tokens: "word"* "word"*
+  // Unquoted, a hyphen is a syntax error and AND, OR, NOT are operators
   const sanitizeFtsQuery = (input) => {
     const s = String(input || '').normalize('NFKC').replace(/[\u0000-\u001F\u007F]/g, ' ').slice(0, 200)
     const tokens = s
       .split(/\s+/)
       .map(t => t.replace(/[^\p{L}\p{N}_-]+/gu, '')) // keep letters/numbers/_/-
-      .filter(Boolean)
+      .filter(t => /[\p{L}\p{N}]/u.test(t)) // a lone dash is not a word
       .slice(0, 6)
     if (!tokens.length) return ''
-    return tokens.map(t => `${t}*`).join(' ')
+    return tokens.map(t => `"${t}"*`).join(' ')
   }
 
   const where = []
