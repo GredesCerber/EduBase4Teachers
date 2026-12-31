@@ -60,7 +60,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const login = useCallback(async (email: string, password: string) => {
-    const payload = { email: String(email).trim().toLowerCase(), password: String(password).trim() }
+    const payload = { email: String(email).trim().toLowerCase(), password }
     const res = await api.post('/auth/login', payload)
     setUser(res.data.user)
     setToken(res.data.token)
@@ -68,7 +68,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const register = useCallback(async (name: string, email: string, password: string) => {
-    const payload = { name: String(name).trim(), email: String(email).trim().toLowerCase(), password: String(password).trim() }
+    const payload = { name: String(name).trim(), email: String(email).trim().toLowerCase(), password }
     const res = await api.post('/auth/register', payload)
     setUser(res.data.user)
     setToken(res.data.token)

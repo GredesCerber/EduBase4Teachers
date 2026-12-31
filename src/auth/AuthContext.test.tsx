@@ -80,6 +80,21 @@ describe('AuthContext', () => {
     expect(body).toEqual({ email: 'alice@example.com', password: 'secret1' })
   })
 
+  it('sends the password exactly as typed on login and registration', async () => {
+    const sent: string[] = []
+    mockServer((c) => {
+      sent.push(JSON.parse(String(c.data)).password)
+      return { status: 200, data: { user: alice, token: 't' } }
+    })
+    renderAuth()
+    await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('anonymous'))
+    await act(async () => {
+      await ctx.login('alice@example.com', ' secret1 ')
+      await ctx.register('Alice Test', 'alice@example.com', ' secret1 ')
+    })
+    expect(sent).toEqual([' secret1 ', ' secret1 '])
+  })
+
   it('restores the session from a stored token', async () => {
     localStorage.setItem('token', 'tok-2')
     mockServer((c) => (c.url === '/auth/me' && c.headers.Authorization === 'Bearer tok-2' ? { status: 200, data: { user: alice } } : { status: 401 }))

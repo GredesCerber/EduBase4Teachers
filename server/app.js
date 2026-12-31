@@ -160,6 +160,15 @@ function optionalAuth(req, _res, next) {
   next()
 }
 
+// The sign-in form used to trim passwords, so accounts made with it have trimmed ones.
+// The password counts as typed, or else without the spaces around it.
+async function passwordMatches(typed, hash) {
+  const password = String(typed)
+  if (await bcrypt.compare(password, hash)) return true
+  const trimmed = password.trim()
+  return trimmed !== password && (await bcrypt.compare(trimmed, hash))
+}
+
 app.post('/api/auth/register', async (req, res) => {
   try {
     const { name, password } = req.body
@@ -184,7 +193,7 @@ app.post('/api/auth/login', async (req, res) => {
     if (!email || !password) return sendError(res, 400, 'missing_fields')
   const user = await findUserByEmail(email)
   if (!user) return sendError(res, 401, 'invalid_credentials')
-  const ok = await bcrypt.compare(password, user.password_hash)
+  const ok = await passwordMatches(password, user.password_hash)
   if (!ok) return sendError(res, 401, 'invalid_credentials')
     const token = signToken(user)
     return res.json({ token, user: { id: user.id, email: user.email, name: user.name, is_admin: !!user.is_admin } })
@@ -231,7 +240,7 @@ app.post('/api/auth/change-password', authMiddleware, async (req, res) => {
     if (String(newPassword).length < MIN_PASSWORD_LENGTH) return sendError(res, 400, 'password_too_short')
     const currentHash = await findPasswordHash(req.user.sub)
     if (!currentHash) return sendError(res, 404, 'not_found')
-    const ok = await bcrypt.compare(String(currentPassword), currentHash)
+    const ok = await passwordMatches(currentPassword, currentHash)
     if (!ok) return sendError(res, 401, 'wrong_current_password')
     const password_hash = await bcrypt.hash(String(newPassword), 10)
     await updateUserPassword(req.user.sub, password_hash)
