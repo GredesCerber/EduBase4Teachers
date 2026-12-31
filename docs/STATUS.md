@@ -1,6 +1,6 @@
 # Status
 
-Updated: 2026-12-23, Claude
+Updated: 2026-12-31, Claude
 
 ## Goal
 Bring the old pet project to portfolio level for hh and freelance (user's decision, 2026-12-19). "Done" means:
@@ -24,7 +24,7 @@ Each step is its own branch and PR into `main`.
 4. **Frontend fixes, cleanup, frontend tests.** Error handling on Materials and Forum (catch + message, ignore stale responses); axios 401 interceptor that logs out; AuthContext fixes; Settings updates the user in context; remove dead code (`src/utils/storage.ts`, `AccountLatest.tsx`, `Contacts.tsx`, unused API helpers, empty `tailwind.config.js`, scaffold `.github/copilot-instructions.md`, broken VS Code tasks); stub pages marked "coming soon"; make `npm run lint` really lint (drop `--ext`) and fix what it finds. A few Vitest + Testing Library tests (auth flow, materials list states) added to CI.
 5. **README and GitHub presentation.** Demo seed script with clearly fake data (materials, forum, cached news) for screenshots; 4-5 screenshots in `docs/screenshots/`; `README.md` (EN) and `README.ru.md` (RU) with the language switch, features, stack, architecture sketch, Windows quick start, scripts, env vars, API overview, tests; a LICENSE file (MIT); description and topics with `gh repo edit`.
 
-**Deferred (not obvious bugs, or need the deploy):** relative `file_url` instead of host-based absolute URLs (a data change, goes with a deploy), rate limiting. The other three items of this list were fixed on 2026-12-22.
+**Deferred (not obvious bugs, or need the deploy):** rate limiting. The other items of this list were fixed on 2026-12-22 and 2026-12-31.
 
 **Risks**
 - Native `sqlite3` on new Node/npm versions (the clean-machine goal depends on it).
@@ -34,7 +34,13 @@ Each step is its own branch and PR into `main`.
 - Screenshots need realistic but fake content (no real people's data).
 
 ## In progress
-- (nothing)
+- 2026-12-31 Defects from the review of 31 December, issues #18-#26, in a draft PR (branch `claude/project-thread-umn9ht`), each with a test:
+  - search: materials accept hyphens and the words AND, OR, NOT; the forum finds Russian titles in any case (new column `title_lower`, filled in when the server starts);
+  - accounts: a mistyped current password in Settings no longer signs the user out; passwords are used as typed, and older accounts keep working; a server or network error on page load no longer deletes the token;
+  - forum: a thread shows its latest 100 messages, with a button for the earlier ones (`?before=<id>`);
+  - files: uploads have no client timeout; the database stores the path of a file, not the host, and links encode its name (older rows work without a migration); download links follow `VITE_API_BASE_URL`;
+  - the view counter grows when a preview opens; "My materials" shows a load error.
+  - Checked before the PR: `npm run ci` (lint, type check, build, API and UI tests) on Node 22.
 
 ## Done recently
 - 2026-12-23 Seven small defects, each with a test ([PR #16](https://github.com/GredesCerber/EduBase4Teachers/pull/16)): `DB_PATH` from `server/.env` works for the server and `npm run admin`; the API listens on 127.0.0.1 unless `API_HOST` is set; "change password" works right after an e-mail change; spaces around an e-mail do not matter; `/materials/:id/files` and `/mains` store all files of a request or none; the forum file picker is empty after a post; a new `.env` keeps the client on the Vite proxy.
@@ -66,7 +72,8 @@ Each step is its own branch and PR into `main`.
    - `PUT /api/materials/:id` deletes the old main file before it updates the database, so a failed update leaves the material without its file;
    - the Vite proxy always uses port 4000, so another `PORT` works only together with a change in `vite.config.ts`;
    - two simultaneous registrations of the same new address: the second one answers 500 instead of 409.
-2. Later (each needs the user's go-ahead): demo deploy (needs the user's "да"), replacing `sqlite3` (unmaintained; `node:sqlite` is the candidate), the remaining deferred items in the Plan, a different news source.
+2. Open from issue #26: nobody, administrators included, can delete a forum thread or message (a new feature, needs a decision).
+3. Later (each needs the user's go-ahead): demo deploy (needs the user's "да"), replacing `sqlite3` (unmaintained; `node:sqlite` is the candidate), the remaining deferred items in the Plan, a different news source.
 
 ## Open questions
 - (none)

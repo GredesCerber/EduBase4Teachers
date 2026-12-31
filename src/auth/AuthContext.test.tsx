@@ -80,6 +80,21 @@ describe('AuthContext', () => {
     expect(body).toEqual({ email: 'alice@example.com', password: 'secret1' })
   })
 
+  it('sends the password exactly as typed on login and registration', async () => {
+    const sent: string[] = []
+    mockServer((c) => {
+      sent.push(JSON.parse(String(c.data)).password)
+      return { status: 200, data: { user: alice, token: 't' } }
+    })
+    renderAuth()
+    await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('anonymous'))
+    await act(async () => {
+      await ctx.login('alice@example.com', ' secret1 ')
+      await ctx.register('Alice Test', 'alice@example.com', ' secret1 ')
+    })
+    expect(sent).toEqual([' secret1 ', ' secret1 '])
+  })
+
   it('restores the session from a stored token', async () => {
     localStorage.setItem('token', 'tok-2')
     mockServer((c) => (c.url === '/auth/me' && c.headers.Authorization === 'Bearer tok-2' ? { status: 200, data: { user: alice } } : { status: 401 }))
@@ -95,6 +110,27 @@ describe('AuthContext', () => {
     await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('anonymous'))
     expect(screen.getByTestId('token')).toHaveTextContent('none')
     expect(localStorage.getItem('token')).toBeNull()
+  })
+
+  it('drops the token when its account no longer exists', async () => {
+    localStorage.setItem('token', 'deleted-account')
+    mockServer(() => ({ status: 404 }))
+    renderAuth()
+    await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('anonymous'))
+    expect(localStorage.getItem('token')).toBeNull()
+  })
+
+  it('keeps the token when /auth/me fails for another reason, so the next load restores the session', async () => {
+    localStorage.setItem('token', 'tok-4')
+    mockServer(() => ({ status: 500 }))
+    const first = renderAuth()
+    await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('anonymous'))
+    expect(localStorage.getItem('token')).toBe('tok-4')
+    first.unmount()
+
+    mockServer(() => ({ status: 200, data: { user: alice } }))
+    renderAuth()
+    await waitFor(() => expect(screen.getByTestId('state')).toHaveTextContent('user:Alice Test'))
   })
 
   it('logs the user out when any authorised request gets 401', async () => {

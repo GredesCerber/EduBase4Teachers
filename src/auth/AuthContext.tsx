@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { isAxiosError } from 'axios'
 import { api, AUTH_UNAUTHORIZED_EVENT } from '@/api/axios'
 
 export type User = { id: number; email: string; name: string; is_admin?: boolean }
@@ -34,7 +35,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .then((res) => {
         if (!cancelled) setUser(res.data.user)
       })
-      .catch(() => {
+      .catch((e) => {
+        // Only a rejected token is of no use. After a network or server error it may work on the next load.
+        const status = isAxiosError(e) ? e.response?.status : undefined
+        if (status !== 401 && status !== 404) return
         localStorage.removeItem('token')
         if (!cancelled) {
           setToken(null)
@@ -60,7 +64,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const login = useCallback(async (email: string, password: string) => {
-    const payload = { email: String(email).trim().toLowerCase(), password: String(password).trim() }
+    const payload = { email: String(email).trim().toLowerCase(), password }
     const res = await api.post('/auth/login', payload)
     setUser(res.data.user)
     setToken(res.data.token)
@@ -68,7 +72,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const register = useCallback(async (name: string, email: string, password: string) => {
-    const payload = { name: String(name).trim(), email: String(email).trim().toLowerCase(), password: String(password).trim() }
+    const payload = { name: String(name).trim(), email: String(email).trim().toLowerCase(), password }
     const res = await api.post('/auth/register', payload)
     setUser(res.data.user)
     setToken(res.data.token)

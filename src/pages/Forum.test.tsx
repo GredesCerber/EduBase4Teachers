@@ -13,6 +13,40 @@ vi.mock('@/api/axios', async (importOriginal) => {
 
 const addForumPostApi = vi.mocked(apiModule.addForumPostApi)
 
+describe('Forum thread with many messages', () => {
+  const post = (id: number) => ({
+    id,
+    author_name: 'Ann',
+    content: `Message ${id}`,
+    created_at: '2026-01-02T10:00:00Z',
+    files: [],
+    reactions: { likes: 0, dislikes: 0, emojis: {}, my: [] },
+  })
+
+  it('loads earlier messages above the latest ones until there are no more', async () => {
+    const thread = { id: 1, title: 'Thread', likes_count: 0 }
+    const getThread = vi.mocked(apiModule.getForumThreadApi)
+    getThread.mockReset()
+    getThread.mockResolvedValueOnce({ thread, posts: [post(3), post(4)], has_more: true } as never)
+    getThread.mockResolvedValueOnce({ thread, posts: [post(1), post(2)], has_more: false } as never)
+    renderWithProviders(
+      <Routes>
+        <Route path="/experience/forum/:id" element={<ForumThreadPage />} />
+      </Routes>,
+      { lang: 'en', route: '/experience/forum/1' }
+    )
+    expect(await screen.findByText('Message 4')).toBeInTheDocument()
+    expect(screen.queryByText('Message 1')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Show earlier messages' }))
+
+    expect(await screen.findByText('Message 1')).toBeInTheDocument()
+    expect(getThread).toHaveBeenLastCalledWith('1', { before: 3 })
+    expect(screen.getAllByText(/^Message \d$/).map((el) => el.textContent)).toEqual(['Message 1', 'Message 2', 'Message 3', 'Message 4'])
+    expect(screen.queryByRole('button', { name: 'Show earlier messages' })).not.toBeInTheDocument()
+  })
+})
+
 describe('Forum post form', () => {
   beforeEach(() => {
     localStorage.setItem('token', 'test-token')

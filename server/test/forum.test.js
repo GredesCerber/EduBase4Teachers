@@ -1,11 +1,11 @@
 import { test, after } from 'node:test'
 import assert from 'node:assert/strict'
 import request from 'supertest'
-import { app, registerUser, cleanupUploads } from './helpers.js'
+import { app, db, registerUser, cleanupUploads } from './helpers.js'
 
 after(cleanupUploads)
 
-const { toggleThreadLike, countThreadLikes, toggleForumReaction, listForumReactionsByPostIds } =
+const { initDb, createForumPost, toggleThreadLike, countThreadLikes, toggleForumReaction, listForumReactionsByPostIds } =
   await import('../db.js')
 
 async function newThread(user, title = 'How to teach fractions?') {
@@ -58,6 +58,24 @@ test('list threads with search, my_like for a logged-in user', async () => {
   assert.equal(mine.body.threads[0].likes_count, 1)
 })
 
+test('search finds Russian titles in any case, also those stored by earlier versions', async () => {
+  const u = await registerUser()
+  const fresh = await newThread(u, 'Урок математики')
+  const old = await newThread(u, 'Открытый УРОК физики')
+  await new Promise((resolve, reject) =>
+    db.run('UPDATE forum_threads SET title_lower = NULL WHERE id = ?', [old.id], (e) => (e ? reject(e) : resolve()))
+  )
+  await initDb() // the next start of the server
+
+  const find = async (q) => (await request(app).get('/api/forum/threads').query({ q })).body.threads
+  for (const q of ['урок', 'Урок', 'УРОК']) {
+    assert.deepEqual((await find(q)).map((t) => t.id).sort((a, b) => a - b), [fresh.id, old.id], q)
+  }
+  const [exact] = await find('Урок математики')
+  assert.equal(exact.title, 'Урок математики')
+  assert.equal(exact.title_lower, undefined)
+})
+
 test('get thread: 404 for unknown, 400 for a non-numeric id, posts included', async () => {
   const u = await registerUser()
   assert.equal((await request(app).get('/api/forum/threads/999999')).status, 404)
@@ -79,6 +97,36 @@ test('get thread: 404 for unknown, 400 for a non-numeric id, posts included', as
   assert.equal(got.body.posts.length, 1)
   assert.equal(got.body.posts[0].content, 'First post')
   assert.deepEqual(got.body.posts[0].reactions, { likes: 0, dislikes: 0, emojis: {}, my: [] })
+})
+
+test('a long thread shows its latest 100 messages; earlier ones come with ?before', async () => {
+  const u = await registerUser()
+  const th = await newThread(u)
+  const other = await newThread(u)
+  await createForumPost({ thread_id: other.id, user_id: u.user.id, content: 'another thread' })
+  for (let i = 1; i <= 205; i++) {
+    await createForumPost({ thread_id: th.id, user_id: u.user.id, content: `m${i}` })
+  }
+  const page = async (query = {}) => {
+    const res = await request(app).get(`/api/forum/threads/${th.id}`).query(query)
+    assert.equal(res.status, 200)
+    const { posts, has_more } = res.body
+    return { first: posts[0], range: `${posts[0].content}-${posts.at(-1).content}`, count: posts.length, has_more }
+  }
+
+  const latest = await page()
+  assert.deepEqual([latest.range, latest.count, latest.has_more], ['m106-m205', 100, true])
+  const middle = await page({ before: latest.first.id })
+  assert.deepEqual([middle.range, middle.count, middle.has_more], ['m6-m105', 100, true])
+  const oldest = await page({ before: middle.first.id })
+  assert.deepEqual([oldest.range, oldest.count, oldest.has_more], ['m1-m5', 5, false])
+
+  const short = await request(app).get(`/api/forum/threads/${other.id}`)
+  assert.deepEqual([short.body.posts.length, short.body.has_more], [1, false])
+  const past = await request(app).get(`/api/forum/threads/${th.id}`).query({ before: oldest.first.id })
+  assert.deepEqual([past.body.posts, past.body.has_more], [[], false])
+  const bad = await request(app).get(`/api/forum/threads/${th.id}`).query({ before: 'abc' })
+  assert.deepEqual([bad.status, bad.body.code], [400, 'invalid_id'])
 })
 
 test('posting needs auth and non-empty content; files are attached', async () => {
@@ -118,6 +166,25 @@ test('posting needs auth and non-empty content; files are attached', async () =>
       contentType: 'application/x-msdownload',
     })
   assert.equal(badFile.status, 400)
+})
+
+test('a link to an attached file opens it, whatever the name', async () => {
+  const u = await registerUser()
+  const th = await newThread(u)
+  await request(app)
+    .post(`/api/forum/threads/${th.id}/posts`)
+    .set('Authorization', u.auth)
+    .field('content', 'Files')
+    .attach('files', Buffer.from('%PDF 1'), { filename: 'C# basics.pdf', contentType: 'application/pdf' })
+    .attach('files', Buffer.from('%PDF 2'), { filename: '100% result.pdf', contentType: 'application/pdf' })
+  const { files } = (await request(app).get(`/api/forum/threads/${th.id}`)).body.posts[0]
+  assert.deepEqual(files.map((f) => f.file_name).sort(), ['100% result.pdf', 'C# basics.pdf'])
+  for (const f of files) {
+    assert.match(f.file_url, /^\/uploads\/[^/#?]+$/)
+    const res = await request(app).get(f.file_url)
+    assert.equal(res.status, 200, f.file_name)
+    assert.equal(res.body.toString(), f.file_name.startsWith('C') ? '%PDF 1' : '%PDF 2')
+  }
 })
 
 test('thread like toggles', async () => {

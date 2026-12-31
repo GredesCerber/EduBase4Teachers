@@ -145,7 +145,7 @@ All routes are under `/api`. Authenticated routes need `Authorization: Bearer <t
 |---|---|
 | Auth | `POST /auth/register`, `POST /auth/login`, `GET /auth/me`, `PUT /auth/profile`, `POST /auth/change-password` |
 | Materials | `GET /materials` (search and filters), `POST /materials` (multipart), `PUT`/`DELETE /materials/:id`, `GET /materials/mine`, `GET /materials/favorites`, `POST`/`DELETE /materials/:id/favorite`, file management under `/materials/:id/files` and `/files/:id` |
-| Forum | `GET`/`POST /forum/threads`, `GET /forum/threads/:id`, `POST /forum/threads/:id/posts`, `POST /forum/threads/:id/like`, `POST /forum/posts/:id/react` |
+| Forum | `GET`/`POST /forum/threads`, `GET /forum/threads/:id` (the latest 100 messages; `?before=<message id>` for earlier ones), `POST /forum/threads/:id/posts`, `POST /forum/threads/:id/like`, `POST /forum/posts/:id/react` |
 | Other | `GET /health`, `GET /stats`, `GET /news/inform` |
 
 ## Tests and CI
@@ -154,7 +154,7 @@ All routes are under `/api`. Authenticated routes need `Authorization: Bearer <t
 npm test
 ```
 
-- API: 82 tests with `node:test` and Supertest against an in-memory SQLite database (auth, materials, uploads, permissions, favorites, forum, security rules). The news source is mocked, so tests need no network.
+- API: 89 tests with `node:test` and Supertest against an in-memory SQLite database (auth, materials, uploads, permissions, favorites, forum, security rules). The news source is mocked, so tests need no network.
 - UI: Vitest and Testing Library (sign-in flow and logout on an expired token, materials list states, date formatting).
 - GitHub Actions runs lint, build, both test suites and a server start check on Ubuntu (Node 22) and Windows (Node 26).
 

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import Section from '@/components/Section'
-import { getMaterials as apiGetMaterials, deleteMaterial as apiDeleteMaterial, editMaterial, getMaterialFiles, deleteAttachment, markAttachmentAsMain, deleteMainFile } from '@/api/axios'
+import { getMaterials as apiGetMaterials, deleteMaterial as apiDeleteMaterial, editMaterial, getMaterialFiles, deleteAttachment, markAttachmentAsMain, deleteMainFile, serverUrl } from '@/api/axios'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import type { MaterialType, UserMaterial } from '@/types/material'
 import { SUBJECTS_KZ as SUBJECTS, GRADES_KZ as GRADES } from '@/constants/subjects'
@@ -129,10 +129,10 @@ export default function AdminMaterials() {
                     <div className="font-medium">{t('admin.mainFiles')}</div>
                     <ul className="list-disc ml-5 space-y-1">
                       {m.fileUrl && (
-                        <li><a href={`/api/materials/${m.id}/download`} className="underline">{m.fileName || t('admin.downloadFallback')}</a></li>
+                        <li><a href={serverUrl(`/api/materials/${m.id}/download`)} className="underline">{m.fileName || t('admin.downloadFallback')}</a></li>
                       )}
                       {(m.attachments || []).filter((f: any) => f.is_main === 1).map((f: any) => (
-                        <li key={f.id}><a href={`/api/files/${f.id}/download`} className="underline break-all">{f.file_name}</a></li>
+                        <li key={f.id}><a href={serverUrl(`/api/files/${f.id}/download`)} className="underline break-all">{f.file_name}</a></li>
                       ))}
                     </ul>
                   </div>
@@ -142,7 +142,7 @@ export default function AdminMaterials() {
                     <div className="font-medium">{t('admin.extraFiles')}</div>
                     <ul className="list-disc ml-5 space-y-1">
                       {m.attachments.filter((f: any) => f.is_main !== 1).map((f) => (
-                        <li key={f.id}><a href={`/api/files/${f.id}/download`} className="underline break-all">{f.file_name}</a></li>
+                        <li key={f.id}><a href={serverUrl(`/api/files/${f.id}/download`)} className="underline break-all">{f.file_name}</a></li>
                       ))}
                     </ul>
                   </div>
@@ -296,7 +296,7 @@ function EditMaterialDialog({ material, onClose, onSaved }: { material: UserMate
                   )}
                   {attachments.filter((f: any) => f.is_main === 1).map((f: any) => (
                     <li key={f.id} className="flex items-center gap-2">
-                      <a href={`/api/files/${f.id}/download`} className="underline break-all">{f.file_name}</a>
+                      <a href={serverUrl(`/api/files/${f.id}/download`)} className="underline break-all">{f.file_name}</a>
                       <button type="button" className="text-red-600 hover:underline" onClick={async () => {
                         try { await deleteAttachment(f.id); setAttachments((prev) => prev.filter((x: any) => x.id !== f.id)) } catch (e) { alert(errorText(e, 'admin.actionFailed')) }
                       }}>{t('common.delete')}</button>
@@ -313,7 +313,7 @@ function EditMaterialDialog({ material, onClose, onSaved }: { material: UserMate
                   <ul className="list-disc ml-5 space-y-1">
                     {attachments.filter((f: any) => f.is_main !== 1).map((f: any) => (
                       <li key={f.id} className="flex items-center gap-2">
-                        <a href={`/api/files/${f.id}/download`} className="underline break-all">{f.file_name}</a>
+                        <a href={serverUrl(`/api/files/${f.id}/download`)} className="underline break-all">{f.file_name}</a>
                         <button type="button" className="text-blue-600 hover:underline" onClick={async () => {
                           try { const res = await markAttachmentAsMain(f.id); setAttachments(res.files || []) } catch (e) { alert(errorText(e, 'admin.actionFailed')) }
                         }}>{t('admin.markMain')}</button>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import AccountNav from '@/components/AccountNav'
 import type { UserMaterial } from '@/types/material'
-import { getFavoriteMaterials, removeFavorite as apiRemoveFavorite } from '@/api/axios'
+import { getFavoriteMaterials, removeFavorite as apiRemoveFavorite, serverUrl } from '@/api/axios'
 import StarButton from '@/components/StarButton'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import { useI18n } from '@/i18n/I18nContext'
@@ -85,14 +85,14 @@ export default function SavedMaterials() {
                           <ul className="list-disc ml-5">
                             {hasLegacyMain && (
                               <li>
-                                <a href={`/api/materials/${m.id}/download`} className="underline">
+                                <a href={serverUrl(`/api/materials/${m.id}/download`)} className="underline">
                                   {m.fileName || t('materials.downloadMain')}
                                 </a>
                               </li>
                             )}
                             {mainFiles.map((f: any) => (
                               <li key={f.id}>
-                                <a href={`/api/files/${f.id}/download`} className="underline">{f.file_name}</a>
+                                <a href={serverUrl(`/api/files/${f.id}/download`)} className="underline">{f.file_name}</a>
                               </li>
                             ))}
                           </ul>
@@ -104,7 +104,7 @@ export default function SavedMaterials() {
                           <ul className="list-disc ml-5">
                             {extraFiles.map((f: any) => (
                               <li key={f.id}>
-                                <a href={`/api/files/${f.id}/download`} className="underline">{f.file_name}</a>
+                                <a href={serverUrl(`/api/files/${f.id}/download`)} className="underline">{f.file_name}</a>
                               </li>
                             ))}
                           </ul>

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { SavedMaterial } from '@/types/material'
 import { useAuth } from '@/auth/AuthContext'
 import { SUBJECTS_KZ as SUBJECTS, GRADES_KZ as GRADES } from '@/constants/subjects'
-import { addFavorite as apiAddFavorite, removeFavorite as apiRemoveFavorite, getMaterials, getFavoriteMaterials } from '@/api/axios'
+import { addFavorite as apiAddFavorite, removeFavorite as apiRemoveFavorite, getMaterials, getFavoriteMaterials, incrementView, serverUrl } from '@/api/axios'
 import Section from '@/components/Section'
 import type { UserMaterial } from '@/types/material'
 import { MATERIAL_TYPES_KZ } from '@/constants/materialTypes'
@@ -12,6 +12,8 @@ import Modal from '../components/Modal'
 import { useI18n } from '@/i18n/I18nContext'
 
 // Use centralized MaterialType
+
+type Preview = { url: string; type: string; name?: string }
 
 export default function Materials() {
   const { user } = useAuth()
@@ -26,7 +28,7 @@ export default function Materials() {
   const [saved, setSaved] = useState<SavedMaterial[]>([])
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [pendingUnsaveId, setPendingUnsaveId] = useState<number | null>(null)
-  const [preview, setPreview] = useState<{ url: string; type: string; name?: string } | null>(null)
+  const [preview, setPreview] = useState<Preview | null>(null)
   const [page, setPage] = useState(1)
   const limit = 20
   const [hasMore, setHasMore] = useState(false)
@@ -113,6 +115,14 @@ export default function Materials() {
     setSaved((prev) => prev.filter((x) => x.id !== pendingUnsaveId))
     setPendingUnsaveId(null)
     setConfirmOpen(false)
+  }
+
+  // Opening a file on the page counts as a view of its material
+  const openPreview = (materialId: string, file: Preview) => {
+    setPreview(file)
+    incrementView(materialId)
+      .then(() => setItems((prev) => prev.map((m) => (m.id === materialId ? { ...m, views: (m.views ?? 0) + 1 } : m))))
+      .catch(() => {}) // the preview works without the counter
   }
 
   const list = useMemo(() => items, [items])
@@ -222,14 +232,14 @@ export default function Materials() {
                             {hasLegacyMain && (
                               <li>
                                 <div className="flex items-center gap-3">
-                                  <a href={`/api/materials/${m.id}/download`} className="underline">
+                                  <a href={serverUrl(`/api/materials/${m.id}/download`)} className="underline">
                                     {m.fileName || t('materials.downloadMain')}
                                   </a>
                                   {m.mimeType?.startsWith('image/') && m.fileUrl && (
-                                    <button className="text-primary-700 underline" onClick={() => setPreview({ url: m.fileUrl!, type: m.mimeType!, name: m.fileName })}>{t('materials.preview')}</button>
+                                    <button className="text-primary-700 underline" onClick={() => openPreview(m.id, { url: m.fileUrl!, type: m.mimeType!, name: m.fileName })}>{t('materials.preview')}</button>
                                   )}
                                   {m.mimeType === 'application/pdf' && m.fileUrl && (
-                                    <button className="text-primary-700 underline" onClick={() => setPreview({ url: m.fileUrl!, type: m.mimeType!, name: m.fileName })}>{t('materials.viewInBrowser')}</button>
+                                    <button className="text-primary-700 underline" onClick={() => openPreview(m.id, { url: m.fileUrl!, type: m.mimeType!, name: m.fileName })}>{t('materials.viewInBrowser')}</button>
                                   )}
                                 </div>
                               </li>
@@ -237,12 +247,12 @@ export default function Materials() {
                             {mainFiles.map((f: any) => (
                               <li key={f.id}>
                                 <div className="flex items-center gap-3">
-                                  <a href={`/api/files/${f.id}/download`} className="underline">{f.file_name}</a>
+                                  <a href={serverUrl(`/api/files/${f.id}/download`)} className="underline">{f.file_name}</a>
                                   {String(f.mime_type || '').startsWith('image/') && f.file_url && (
-                                    <button className="text-primary-700 underline" onClick={() => setPreview({ url: f.file_url, type: f.mime_type, name: f.file_name })}>{t('materials.preview')}</button>
+                                    <button className="text-primary-700 underline" onClick={() => openPreview(m.id, { url: f.file_url, type: f.mime_type, name: f.file_name })}>{t('materials.preview')}</button>
                                   )}
                                   {f.mime_type === 'application/pdf' && f.file_url && (
-                                    <button className="text-primary-700 underline" onClick={() => setPreview({ url: f.file_url, type: f.mime_type, name: f.file_name })}>{t('materials.viewInBrowser')}</button>
+                                    <button className="text-primary-700 underline" onClick={() => openPreview(m.id, { url: f.file_url, type: f.mime_type, name: f.file_name })}>{t('materials.viewInBrowser')}</button>
                                   )}
                                 </div>
                               </li>
@@ -257,12 +267,12 @@ export default function Materials() {
                             {extraFiles.map((f: any) => (
                               <li key={f.id}>
                                 <div className="flex items-center gap-3">
-                                  <a href={`/api/files/${f.id}/download`} className="underline">{f.file_name}</a>
+                                  <a href={serverUrl(`/api/files/${f.id}/download`)} className="underline">{f.file_name}</a>
                                   {String(f.mime_type || '').startsWith('image/') && f.file_url && (
-                                    <button className="text-primary-700 underline" onClick={() => setPreview({ url: f.file_url, type: f.mime_type, name: f.file_name })}>{t('materials.preview')}</button>
+                                    <button className="text-primary-700 underline" onClick={() => openPreview(m.id, { url: f.file_url, type: f.mime_type, name: f.file_name })}>{t('materials.preview')}</button>
                                   )}
                                   {f.mime_type === 'application/pdf' && f.file_url && (
-                                    <button className="text-primary-700 underline" onClick={() => setPreview({ url: f.file_url, type: f.mime_type, name: f.file_name })}>{t('materials.viewInBrowser')}</button>
+                                    <button className="text-primary-700 underline" onClick={() => openPreview(m.id, { url: f.file_url, type: f.mime_type, name: f.file_name })}>{t('materials.viewInBrowser')}</button>
                                   )}
                                 </div>
                               </li>
@@ -341,9 +351,9 @@ export default function Materials() {
         {preview && (
           <div className="w-full h-[70vh]">
             {preview.type.startsWith('image/') ? (
-              <img src={preview.url} alt={preview.name || ''} className="max-h-full max-w-full object-contain mx-auto" />
+              <img src={serverUrl(preview.url)} alt={preview.name || ''} className="max-h-full max-w-full object-contain mx-auto" />
             ) : preview.type === 'application/pdf' ? (
-              <iframe src={preview.url} title={preview.name || 'PDF'} className="w-full h-full border" />
+              <iframe src={serverUrl(preview.url)} title={preview.name || 'PDF'} className="w-full h-full border" />
             ) : (
               <div className="text-sm text-slate-600">{t('materials.previewNotAvailable')}</div>
             )}

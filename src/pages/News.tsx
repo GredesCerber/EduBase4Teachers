@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import Section from '@/components/Section'
-import { getInformNews } from '@/api/axios'
+import { getInformNews, serverUrl } from '@/api/axios'
 import { useI18n } from '@/i18n/I18nContext'
 
 type NewsItem = { title: string; url: string; image?: string | null; summary?: string | null; publishedAt?: string | null }
@@ -52,7 +52,7 @@ export default function News() {
                 <a href={n.url} target="_blank" rel="noreferrer" className="block w-full h-40 bg-slate-100">
                   {n.image ? (
                     <img
-                      src={n.image}
+                      src={serverUrl(n.image)}
                       alt=""
                       className="w-full h-40 object-cover"
                       onError={(e) => {

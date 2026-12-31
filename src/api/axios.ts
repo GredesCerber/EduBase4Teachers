@@ -6,6 +6,14 @@ export const api = axios.create({
   timeout: 10000,
 })
 
+// In a browser the timeout also covers sending the body, so uploads have none (0): a big file on a slow line takes minutes
+const UPLOAD_TIMEOUT = 0
+
+/** Address of a path on the API server ('/api/...', '/uploads/...'): the path itself unless the API is on another address. */
+export function serverUrl(path: string) {
+  return String(api.defaults.baseURL).replace(/\/api\/?$/, '') + path
+}
+
 api.interceptors.request.use((config) => {
   if (typeof localStorage !== 'undefined') {
     const token = localStorage.getItem('token')
@@ -29,7 +37,9 @@ api.interceptors.response.use(
     const sentToken = Boolean(error?.config?.headers?.Authorization)
     // Login/register legitimately answer 401 on wrong credentials; do not treat them as a dead session.
     const isAuthForm = url.endsWith('/auth/login') || url.endsWith('/auth/register')
-    if (status === 401 && sentToken && !isAuthForm && typeof localStorage !== 'undefined') {
+    // The change-password form answers 401 on a mistyped current password; the session itself is fine.
+    const isWrongPassword = error?.response?.data?.code === 'wrong_current_password'
+    if (status === 401 && sentToken && !isAuthForm && !isWrongPassword && typeof localStorage !== 'undefined') {
       localStorage.removeItem('token')
       if (typeof window !== 'undefined') window.dispatchEvent(new Event(AUTH_UNAUTHORIZED_EVENT))
     }
@@ -61,6 +71,7 @@ export async function createMaterial(data: {
   }
   const res = await api.post('/materials', form, {
     headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: UPLOAD_TIMEOUT,
     onUploadProgress: (evt) => {
       if (!onProgress) return
       const total = evt.total || (evt as any).event?.total
@@ -108,6 +119,7 @@ export async function uploadExtraFiles(id: number | string, files: File[], onPro
   for (const f of files) form.append('files', f, f.name)
   const res = await api.post(`/materials/${id}/files`, form, {
     headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: UPLOAD_TIMEOUT,
     onUploadProgress: (evt) => {
       if (!onProgress) return
       const total = evt.total || (evt as any).event?.total
@@ -134,6 +146,7 @@ export async function replaceMaterialFile(
   form.append('file', data.file, data.file.name)
   const res = await api.put(`/materials/${id}`, form, {
     headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: UPLOAD_TIMEOUT,
     onUploadProgress: (evt) => {
       if (!onProgress) return
       const total = evt.total || (evt as any).event?.total
@@ -160,6 +173,7 @@ export async function uploadMainFiles(id: number | string, files: File[], onProg
   for (const f of files) form.append('files', f, f.name)
   const res = await api.post(`/materials/${id}/mains`, form, {
     headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: UPLOAD_TIMEOUT,
     onUploadProgress: (evt) => {
       if (!onProgress) return
       const total = evt.total || (evt as any).event?.total
@@ -222,9 +236,10 @@ export async function createForumThreadApi(title: string) {
   return res.data as { thread: ForumThread }
 }
 
-export async function getForumThreadApi(id: number | string) {
-  const res = await api.get(`/forum/threads/${id}`)
-  return res.data as { thread: ForumThread; posts: ForumPost[] }
+/** The latest messages of a thread, or the ones just before the message with the id `before`. */
+export async function getForumThreadApi(id: number | string, params?: { before?: number }) {
+  const res = await api.get(`/forum/threads/${id}`, { params })
+  return res.data as { thread: ForumThread; posts: ForumPost[]; has_more?: boolean }
 }
 
 export async function addForumPostApi(id: number | string, data: { content: string; files?: File[] }, onProgress?: (percent: number) => void) {
@@ -233,6 +248,7 @@ export async function addForumPostApi(id: number | string, data: { content: stri
   for (const f of data.files || []) form.append('files', f, f.name)
   const res = await api.post(`/forum/threads/${id}/posts`, form, {
     headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: UPLOAD_TIMEOUT,
     onUploadProgress: (evt) => {
       if (!onProgress) return
       const total = evt.total || (evt as any).event?.total

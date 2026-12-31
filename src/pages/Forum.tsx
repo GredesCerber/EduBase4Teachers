@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import Section from '@/components/Section'
 import FileInput from '@/components/FileInput'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { addForumPostApi, createForumThreadApi, getForumThreadApi, listForumThreads, reactToPost, toggleThreadLike, type ForumPost, type ForumThread } from '@/api/axios'
+import { addForumPostApi, createForumThreadApi, getForumThreadApi, listForumThreads, reactToPost, serverUrl, toggleThreadLike, type ForumPost, type ForumThread } from '@/api/axios'
 import { useAuth } from '@/auth/AuthContext'
 import { useI18n } from '@/i18n/I18nContext'
 
@@ -138,7 +138,8 @@ export function ForumThreadPage() {
   const { t, errorText, formatDateTime } = useI18n()
   const { id } = useParams()
   const [thread, setThread] = useState<ForumThread | null>(null)
-  const [posts, setPosts] = useState<ForumPost[]>([])
+  const [{ posts, hasMore }, setFeed] = useState<{ posts: ForumPost[]; hasMore: boolean }>({ posts: [], hasMore: false })
+  const [loadingEarlier, setLoadingEarlier] = useState(false)
   const [content, setContent] = useState('')
   const [files, setFiles] = useState<File[]>([])
   const [loading, setLoading] = useState(false)
@@ -152,7 +153,7 @@ export function ForumThreadPage() {
     try {
       const res = await getForumThreadApi(id)
       setThread(res.thread)
-      setPosts(res.posts || [])
+      setFeed({ posts: res.posts || [], hasMore: Boolean(res.has_more) })
     } catch (e) {
       setError(errorText(e, 'forum.threadLoadFailed'))
     } finally {
@@ -169,7 +170,7 @@ export function ForumThreadPage() {
         const res = await getForumThreadApi(id)
         if (!ignore) {
           setThread(res.thread)
-          setPosts(res.posts || [])
+          setFeed({ posts: res.posts || [], hasMore: Boolean(res.has_more) })
         }
       } catch (e) {
         if (!ignore) setError(errorText(e, 'forum.threadLoadFailed'))
@@ -180,6 +181,22 @@ export function ForumThreadPage() {
     return () => { ignore = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
+
+  async function showEarlier() {
+    if (!id || !posts.length) return
+    const before = posts[0].id
+    setError(null)
+    setLoadingEarlier(true)
+    try {
+      const res = await getForumThreadApi(id, { before })
+      // Skip the reply if the list was reloaded in the meantime
+      setFeed((prev) => prev.posts[0]?.id === before ? { posts: [...(res.posts || []), ...prev.posts], hasMore: Boolean(res.has_more) } : prev)
+    } catch (e) {
+      setError(errorText(e, 'forum.threadLoadFailed'))
+    } finally {
+      setLoadingEarlier(false)
+    }
+  }
 
   async function send(e: React.FormEvent) {
     e.preventDefault()
@@ -201,7 +218,7 @@ export function ForumThreadPage() {
   async function react(postId: number, type: 'like' | 'dislike' | 'emoji', emoji?: string) {
     try {
       const res = await reactToPost(postId, { type, emoji })
-      setPosts((prev) => prev.map((p) => p.id === postId ? { ...p, reactions: res.reactions } : p))
+      setFeed((prev) => ({ ...prev, posts: prev.posts.map((p) => p.id === postId ? { ...p, reactions: res.reactions } : p) }))
     } catch (e) {
       setError(errorText(e, 'forum.reactFailed'))
     }
@@ -234,6 +251,11 @@ export function ForumThreadPage() {
           </div>
           {error && <div role="alert" className="text-sm text-red-600">{error}</div>}
           <Section>
+            {hasMore && (
+              <div className="mb-4">
+                <button type="button" className="btn btn-outline" onClick={showEarlier} disabled={loadingEarlier}>{t('forum.showEarlier')}</button>
+              </div>
+            )}
             <ul className="space-y-4">
               {posts.map((p) => (
                 <li key={p.id} className="border rounded-md p-3 bg-white">
@@ -243,7 +265,7 @@ export function ForumThreadPage() {
                     <ul className="mt-2 space-y-1 text-sm">
                       {p.files.map((f) => (
                         <li key={f.id}>
-                          <a href={f.file_url} className="text-primary-600 hover:underline break-all" target="_blank" rel="noreferrer">{f.file_name}</a>
+                          <a href={serverUrl(f.file_url)} className="text-primary-600 hover:underline break-all" target="_blank" rel="noreferrer">{f.file_name}</a>
                         </li>
                       ))}
                     </ul>

@@ -188,3 +188,34 @@ test('spaces around an email do not matter at registration and sign-in', async (
   assert.equal(blank.status, 400)
   assert.equal(blank.body.code, 'missing_fields')
 })
+
+test('a password with spaces around it works at sign-in, exactly as it was typed', async () => {
+  const u = await registerUser({ password: 'secret123' })
+  const change = (currentPassword, newPassword) =>
+    request(app)
+      .post('/api/auth/change-password')
+      .set('Authorization', u.auth)
+      .send({ currentPassword, newPassword })
+  const login = (password) =>
+    request(app).post('/api/auth/login').send({ email: u.user.email, password })
+
+  assert.equal((await change('secret123', ' pasted123 ')).status, 200)
+  assert.equal((await login(' pasted123 ')).status, 200)
+  assert.equal((await login('pasted123')).status, 401)
+  assert.equal((await change(' pasted123 ', 'secret456')).status, 200)
+})
+
+test('an account whose password was trimmed at registration accepts it with the spaces too', async () => {
+  // The form used to send " secret123 " as "secret123"; now it sends what was typed
+  const u = await registerUser({ password: 'secret123' })
+  const login = (password) =>
+    request(app).post('/api/auth/login').send({ email: u.user.email, password })
+  assert.equal((await login('secret123')).status, 200)
+  assert.equal((await login(' secret123 ')).status, 200)
+  assert.equal((await login(' secret 123 ')).status, 401)
+  const change = await request(app)
+    .post('/api/auth/change-password')
+    .set('Authorization', u.auth)
+    .send({ currentPassword: ' secret123 ', newPassword: 'secret456' })
+  assert.equal(change.status, 200)
+})

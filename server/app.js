@@ -102,6 +102,13 @@ if (process.env.NODE_ENV !== 'production' && process.env.NODE_ENV !== 'test') {
 app.use(compression())
 // Avoid 304 Not Modified on JSON responses which breaks client auth flow (Axios treats 304 as error)
 app.set('etag', false)
+// File links in responses are paths, so they work at any address the site is opened at.
+// The database keeps /uploads/<file name> as is; rows of earlier versions also have the address of that time before it.
+app.set('json replacer', (key, value) => {
+  if (key !== 'file_url' || typeof value !== 'string') return value
+  const idx = value.lastIndexOf('/uploads/')
+  return idx === -1 ? value : `/uploads/${encodeURIComponent(value.slice(idx + '/uploads/'.length))}`
+})
 // Ensure auth endpoints are never cached
 app.use((req, res, next) => {
   if (req.path.startsWith('/api/auth')) {
@@ -160,6 +167,15 @@ function optionalAuth(req, _res, next) {
   next()
 }
 
+// The sign-in form used to trim passwords, so accounts made with it have trimmed ones.
+// The password counts as typed, or else without the spaces around it.
+async function passwordMatches(typed, hash) {
+  const password = String(typed)
+  if (await bcrypt.compare(password, hash)) return true
+  const trimmed = password.trim()
+  return trimmed !== password && (await bcrypt.compare(trimmed, hash))
+}
+
 app.post('/api/auth/register', async (req, res) => {
   try {
     const { name, password } = req.body
@@ -184,7 +200,7 @@ app.post('/api/auth/login', async (req, res) => {
     if (!email || !password) return sendError(res, 400, 'missing_fields')
   const user = await findUserByEmail(email)
   if (!user) return sendError(res, 401, 'invalid_credentials')
-  const ok = await bcrypt.compare(password, user.password_hash)
+  const ok = await passwordMatches(password, user.password_hash)
   if (!ok) return sendError(res, 401, 'invalid_credentials')
     const token = signToken(user)
     return res.json({ token, user: { id: user.id, email: user.email, name: user.name, is_admin: !!user.is_admin } })
@@ -231,7 +247,7 @@ app.post('/api/auth/change-password', authMiddleware, async (req, res) => {
     if (String(newPassword).length < MIN_PASSWORD_LENGTH) return sendError(res, 400, 'password_too_short')
     const currentHash = await findPasswordHash(req.user.sub)
     if (!currentHash) return sendError(res, 404, 'not_found')
-    const ok = await bcrypt.compare(String(currentPassword), currentHash)
+    const ok = await passwordMatches(currentPassword, currentHash)
     if (!ok) return sendError(res, 401, 'wrong_current_password')
     const password_hash = await bcrypt.hash(String(newPassword), 10)
     await updateUserPassword(req.user.sub, password_hash)
@@ -291,14 +307,18 @@ app.post('/api/forum/threads', authMiddleware, async (req, res) => {
   }
 })
 
-// Get a thread with posts (optional auth to include my reactions)
+// Get a thread with its latest posts (optional auth to include my reactions).
+// `has_more` tells that there are earlier ones: ask for them with ?before=<id of the first post received>
 app.get('/api/forum/threads/:id', optionalAuth, async (req, res) => {
   try {
     const id = parseId(req.params.id)
     if (id === null) return sendError(res, 400, 'invalid_id')
     const thread = await getForumThread(id)
     if (!thread) return sendError(res, 404, 'not_found')
-  const posts = await listForumPosts(id, { limit: 200, offset: 0 })
+    const before = req.query.before === undefined ? null : parseId(req.query.before)
+    if (req.query.before !== undefined && before === null) return sendError(res, 400, 'invalid_id')
+    const posts = await listForumPosts(id, { limit: 100, before })
+    const has_more = posts.length > 0 && (await listForumPosts(id, { limit: 1, before: posts[0].id })).length > 0
     const postIds = posts.map((p) => p.id)
     const files = await listForumFilesByPostIds(postIds)
     const reactions = await listForumReactionsByPostIds(postIds)
@@ -330,7 +350,7 @@ app.get('/api/forum/threads/:id', optionalAuth, async (req, res) => {
     // Add likes meta for thread
     const likes = await countThreadLikes(id)
     const my_like = req.user?.sub ? await userLikedThread(id, req.user.sub) : false
-    res.json({ thread: { ...thread, likes_count: likes, my_like }, posts: enriched })
+    res.json({ thread: { ...thread, likes_count: likes, my_like }, posts: enriched, has_more })
   } catch (e) {
     console.error(e)
     sendError(res, 500, 'server_error')
@@ -370,12 +390,11 @@ app.post('/api/forum/threads/:id/posts', authMiddleware, (req, res) => {
         return sendError(res, 404, 'not_found')
       }
       const post = await createForumPost({ thread_id: id, user_id: req.user.sub, content })
-      const base = `${req.protocol}://${req.get('host')}`
       const files = Array.isArray(req.files) ? req.files : []
       for (const f of files) {
         try {
           const name = decodeAndSanitizeOriginal(f.originalname)
-          await addForumPostFile({ post_id: post.id, file_url: `${base}/uploads/${f.filename}`, file_name: name, size: f.size, mime_type: f.mimetype })
+          await addForumPostFile({ post_id: post.id, file_url: `/uploads/${f.filename}`, file_name: name, size: f.size, mime_type: f.mimetype })
         } catch {}
       }
       return res.status(201).json({ postId: post.id })
@@ -778,7 +797,6 @@ app.post('/api/materials', authMiddleware, (req, res) => {
       if (!files.length) return sendError(res, 400, 'main_file_required')
 
       const author = await findUserById(req.user.sub)
-      const base = `${req.protocol}://${req.get('host')}`
       const main = files[0]
       const originalName = decodeAndSanitizeOriginal(main.originalname)
       const created = await createMaterial({
@@ -789,7 +807,7 @@ app.post('/api/materials', authMiddleware, (req, res) => {
         type: String(type),
         description: description ? String(description) : null,
         link: link ? String(link) : null,
-        file_url: `${base}/uploads/${main.filename}`,
+        file_url: `/uploads/${main.filename}`,
         file_name: originalName,
         size: main.size,
         mime_type: main.mimetype,
@@ -800,7 +818,7 @@ app.post('/api/materials', authMiddleware, (req, res) => {
       for (const f of extras) {
         try {
           const name = decodeAndSanitizeOriginal(f.originalname)
-          await createMaterialFile({ material_id: created.id, file_url: `${base}/uploads/${f.filename}`, file_name: name, is_main: 1, size: f.size, mime_type: f.mimetype })
+          await createMaterialFile({ material_id: created.id, file_url: `/uploads/${f.filename}`, file_name: name, is_main: 1, size: f.size, mime_type: f.mimetype })
         } catch (e) {
           console.warn('Failed to create extra attachment for material', created.id, e?.message)
           await removeUploads([f])
@@ -1022,9 +1040,8 @@ app.put('/api/materials/:id', authMiddleware, (req, res) => {
             try { if (fs.existsSync(prevPath)) fs.unlinkSync(prevPath) } catch (e) { console.warn('Failed to delete old file:', prevPath, e?.message) }
           }
         }
-        const base = `${req.protocol}://${req.get('host')}`
         const originalName = decodeAndSanitizeOriginal(file.originalname)
-        fields.file_url = `${base}/uploads/${file.filename}`
+        fields.file_url = `/uploads/${file.filename}`
         fields.file_name = originalName
         fields.size = file.size
         fields.mime_type = file.mimetype
@@ -1057,11 +1074,10 @@ function addMaterialFiles(isMain) {
         const mat = await findMaterialById(id)
         if (!mat) return await reject(404, 'not_found')
         if (mat.user_id !== req.user.sub && !(await isAdminUser(req.user.sub))) return await reject(403, 'forbidden')
-        const base = `${req.protocol}://${req.get('host')}`
         const files = await createMaterialFiles(
           id,
           unrecorded.map((f) => ({
-            file_url: `${base}/uploads/${f.filename}`,
+            file_url: `/uploads/${f.filename}`,
             file_name: decodeAndSanitizeOriginal(f.originalname),
             is_main: isMain ? 1 : 0,
             size: f.size,
