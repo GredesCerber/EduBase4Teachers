@@ -42,7 +42,8 @@ export default function Register() {
       }
       const fullName = [lastName.trim(), firstName.trim(), patronymic.trim()].filter(Boolean).join(' ')
       await register(fullName, email, password)
-      nav(pageAfterAuth(location))
+      // "Back" must not open the form again
+      nav(pageAfterAuth(location), { replace: true })
     } catch (e) {
       setError(errorText(e, 'pages.register.failed'))
     } finally {

@@ -21,7 +21,8 @@ export default function Login() {
     setLoading(true)
     try {
       await login(email, password)
-      nav(pageAfterAuth(location))
+      // "Back" must not open the form again
+      nav(pageAfterAuth(location), { replace: true })
     } catch (e) {
       setError(errorText(e, 'pages.login.failed'))
     } finally {

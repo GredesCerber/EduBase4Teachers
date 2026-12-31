@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { api } from '@/api/axios'
+import AdminRoute from '@/auth/AdminRoute'
 import ProtectedRoute from '@/auth/ProtectedRoute'
 import Header from '@/components/Header'
 import LoginHint from '@/components/LoginHint'
@@ -27,12 +28,16 @@ const open = (route: string) =>
         <Route element={<ProtectedRoute />}>
           <Route path="/account/*" element={<p>private</p>} />
         </Route>
+        <Route element={<AdminRoute />}>
+          <Route path="/admin/materials" element={<p>admin</p>} />
+        </Route>
         <Route path="*" element={<p>public</p>} />
       </Routes>
     </>,
     { lang: 'en', route }
   )
-const where = () => screen.getByRole('status').textContent
+// The name in the header appears a moment before the page changes
+const expectPage = (page: string) => waitFor(() => expect(screen.getByRole('status')).toHaveTextContent(new RegExp(`^${page.replace('?', '\\?')}$`)))
 
 async function signIn() {
   await userEvent.type(await screen.findByLabelText('Email'), 'a@b.c')
@@ -53,7 +58,7 @@ it('returns a guest to the forum thread after sign-in', async () => {
   open('/experience/forum/5')
   await userEvent.click(screen.getByRole('main').querySelector('a[href="/login"]')!)
   await signIn()
-  expect(where()).toBe('/experience/forum/5')
+  await expectPage('/experience/forum/5')
 })
 
 it('returns there also after going through sign-up', async () => {
@@ -65,25 +70,32 @@ it('returns there also after going through sign-up', async () => {
   }
   await userEvent.click(screen.getByRole('button', { name: 'Create account' }))
   await screen.findAllByText('Anna')
-  expect(where()).toBe('/experience/forum/5')
+  await expectPage('/experience/forum/5')
 })
 
 it('opens the private page that asked for sign-in', async () => {
   open('/account/saved')
   await signIn()
-  expect(where()).toBe('/account/saved')
+  await expectPage('/account/saved')
 })
 
 it('returns to a public page after the sign-in link in the header', async () => {
   open('/materials?page=2')
   await userEvent.click(screen.getAllByRole('link', { name: 'Log in' })[0])
   await signIn()
-  expect(where()).toBe('/materials?page=2')
+  await expectPage('/materials?page=2')
 })
 
-it('opens "My materials" when there is nowhere to return', async () => {
-  open('/')
+it.each(['/', '/?utm=1', '/login/', '//example.com/x'])('opens "My materials" after sign-in from %s', async (route) => {
+  open(route)
   await userEvent.click(screen.getAllByRole('link', { name: 'Log in' })[0])
   await signIn()
-  expect(where()).toBe('/account/my')
+  await expectPage('/account/my')
+})
+
+it('asks a guest to sign in for an admin page and returns there', async () => {
+  vi.mocked(api.post).mockResolvedValue({ data: { user: { id: 1, name: 'Anna', email: 'a@b.c', is_admin: true }, token: 't' } })
+  open('/admin/materials')
+  await signIn()
+  await expectPage('/admin/materials')
 })

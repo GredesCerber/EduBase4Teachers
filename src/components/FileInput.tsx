@@ -43,6 +43,8 @@ export default function FileInput({
     setEmptyNames(all.filter((f) => f.size === 0).map((f) => f.name))
     // Picking the same file again (after removing it) must fire another change event
     e.target.value = ''
+    // Nothing usable was picked: the earlier choice stays
+    if (all.length && !files.length) return
     setPicked(files)
     onSelect(files.length ? files : null)
   }
@@ -66,7 +68,7 @@ export default function FileInput({
         >
           {buttonText ?? t('pages.fileInput.choose')}
         </button>
-        {selected.length > 0 && (
+        {(selected.length > 0 || emptyNames.length > 0) && (
           <button type="button" className="text-sm text-slate-600 hover:text-slate-900" onClick={clear}>{t('pages.fileInput.clear')}</button>
         )}
       </div>
