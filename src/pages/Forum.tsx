@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import LoginHint from '@/components/LoginHint'
 import Section from '@/components/Section'
 import FileInput from '@/components/FileInput'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -25,6 +26,7 @@ function ForumList() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [creating, setCreating] = useState(false)
+  const titleInput = useRef<HTMLInputElement | null>(null)
   // True when the shown list is the answer to a search, not to the text now in the box
   const [searched, setSearched] = useState(false)
   const { user } = useAuth()
@@ -86,7 +88,9 @@ function ForumList() {
 
   return (
     <>
-      <Section title={t('forum.discussions')} description={t('forum.discussionsDesc')}>
+      <Section title={t('forum.discussions')} description={t('forum.discussionsDesc')} headerRight={user && (
+        <button type="button" className="btn btn-outline" onClick={() => titleInput.current?.focus()}>{t('forum.newThread')}</button>
+      )}>
         <div className="flex flex-col md:flex-row gap-3 md:items-end">
           <label className="block w-full md:max-w-xs">
             <span className="block text-sm font-medium mb-1">{t('forum.search')}</span>
@@ -129,13 +133,16 @@ function ForumList() {
       </Section>
       {!user && (
         <Section>
-          <div className="text-slate-600">{t('forum.loginToCreate')}</div>
+          <LoginHint text={t('forum.loginToCreate')} />
         </Section>
       )}
       {user && (
-        <Section title={t('forum.newThread')}>
+        <Section title={t('forum.newThread')} description={t('forum.newThreadHint')}>
           <form onSubmit={createThread} className="space-y-3">
-            <input className="border rounded-md p-2 w-full" aria-label={t('forum.titlePlaceholder')} placeholder={t('forum.titlePlaceholder')} value={title} onChange={(e) => setTitle(e.target.value)} />
+            <label className="block">
+              <span className="block text-sm font-medium mb-1">{t('forum.titleLabel')}</span>
+              <input ref={titleInput} className="border rounded-md p-2 w-full" value={title} onChange={(e) => setTitle(e.target.value)} />
+            </label>
             <div className="flex justify-end">
               <button className="btn btn-primary" disabled={!title.trim() || creating}>{t('forum.create')}</button>
             </div>
@@ -312,7 +319,7 @@ export function ForumThreadPage() {
             </Section>
           ) : (
             <Section>
-              <div className="text-slate-600">{t('forum.loginToPost')}</div>
+              <LoginHint text={t('forum.loginToPost')} />
             </Section>
           )}
         </>

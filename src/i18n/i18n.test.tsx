@@ -132,7 +132,7 @@ describe('I18nProvider', () => {
     )
     const axiosError = (status: number, data: unknown) =>
       Object.assign(new Error('x'), { isAxiosError: true, response: { status, data } })
-    expect(ctx.errorText(axiosError(401, { code: 'invalid_credentials' }), 'errors.generic')).toBe('Неверный логин или пароль')
+    expect(ctx.errorText(axiosError(401, { code: 'invalid_credentials' }), 'errors.generic')).toBe('Неверный email или пароль')
     expect(ctx.errorText(axiosError(400, { code: 'password_too_short', min: 6 }), 'errors.generic')).toMatch(/минимум 6/)
     expect(ctx.errorText(axiosError(500, { code: 'server_error' }), 'errors.email_in_use')).toBe('Этот email уже зарегистрирован')
     expect(ctx.errorText(Object.assign(new Error('net'), { isAxiosError: true }), 'errors.generic')).toMatch(/Сервер недоступен/)

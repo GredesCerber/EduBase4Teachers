@@ -51,7 +51,7 @@ export const ru = {
   'errors.missing_fields': 'Заполните обязательные поля',
   'errors.password_too_short': 'Пароль слишком короткий (минимум {min} символов)',
   'errors.email_in_use': 'Этот email уже зарегистрирован',
-  'errors.invalid_credentials': 'Неверный логин или пароль',
+  'errors.invalid_credentials': 'Неверный email или пароль',
   'errors.wrong_current_password': 'Неверный текущий пароль',
   'errors.title_too_short': 'Слишком короткий заголовок',
   'errors.empty_message': 'Пустое сообщение',

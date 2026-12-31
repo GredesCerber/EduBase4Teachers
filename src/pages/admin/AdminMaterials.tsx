@@ -334,7 +334,7 @@ function EditMaterialDialog({ material, onClose, onSaved }: { material: UserMate
             </div>
             <div className="text-sm text-slate-600">{t('admin.addFilesNote')}</div>
           </div>
-          <div className="flex items-center justify-end gap-2 pt-2">
+          <div className="sticky bottom-0 z-10 -mx-4 -mb-4 px-4 py-3 bg-white border-t flex items-center justify-end gap-2">
             <button type="button" className="btn btn-outline" onClick={onClose}>{t('common.cancel')}</button>
             <button disabled={!canSave || saving} className={`btn ${(!canSave || saving) ? 'bg-slate-300' : 'btn-primary'}`}>{saving ? t('common.saving') : t('common.save')}</button>
             {editUploadPct !== null && (
