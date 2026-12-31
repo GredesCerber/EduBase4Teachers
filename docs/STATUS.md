@@ -34,17 +34,18 @@ Each step is its own branch and PR into `main`.
 - Screenshots need realistic but fake content (no real people's data).
 
 ## In progress
+- 2026-12-31 Second round on issue #26, in a draft PR (branch `claude/project-thread-umn9ht`), with tests: the lists on "My materials" and on the admin page follow file changes made in the edit dialog, also after Cancel; every file deletion there asks first; "My materials" says when a file action failed; Save and the file buttons wait for each other; a saved edit on the admin page shows even when reading its files again fails. Its first three items were already fixed in PR #27; deleting forum threads and messages waits for a decision (Next steps, 2).
+
+## Done recently
 - 2026-12-31 After sign-in or sign-up a guest returns to the page they came from ("My materials" when there is none); empty files are refused by the API (`empty_file`) and named in the file picker. Each with a test.
 - 2026-12-31 Usability pass, same look: material lists use the full width of a phone and no longer cut titles; larger touch targets; visible labels on sign-in and sign-up; dialogs close with Escape and take the focus; an empty search says "Nothing found"; file pickers no longer compete with Save. Second round: Save stays in view in the edit dialog on phones; "Add material" on the catalogue and "Ask a question" at the top of the forum; guests get links to sign in and sign up; catalogue file links say "Download". README pictures and GIFs were retaken on Linux, so their font differs from the earlier ones.
-- 2026-12-31 Defects from the review of 31 December, issues #18-#26, in a draft PR (branch `claude/project-thread-umn9ht`), each with a test:
+- 2026-12-31 Defects from the review of 31 December, issues #18-#26, each with a test ([PR #27](https://github.com/GredesCerber/EduBase4Teachers/pull/27)):
   - search: materials accept hyphens and the words AND, OR, NOT; the forum finds Russian titles in any case (new column `title_lower`, filled in when the server starts);
   - accounts: a mistyped current password in Settings no longer signs the user out; passwords are used as typed, and older accounts keep working; a server or network error on page load no longer deletes the token;
   - forum: a thread shows its latest 100 messages, with a button for the earlier ones (`?before=<id>`);
   - files: uploads have no client timeout; the database stores the path of a file, not the host, and links encode its name (older rows work without a migration); download links follow `VITE_API_BASE_URL`;
   - the view counter grows when a preview opens; "My materials" shows a load error.
   - Checked before the PR: `npm run ci` (lint, type check, build, API and UI tests) on Node 22.
-
-## Done recently
 - 2026-12-31 Second review as a newcomer (README from scratch, browser on desktop and phone, both languages, direct API requests), each defect with a test, branch `claude/sweet-johnson-1aadjf`. It does not repeat issues #18-#26 and merges cleanly with their PR #27:
   - files: a refused update or forum post leaves no file on disk; the old main file is removed only after the database update; long Cyrillic file names are accepted; forum attachments download under their own names; a large upload with an ended session gets 401;
   - search finds words with punctuation inside (`Let's`, `1.5`, `Excel/Word`);
@@ -81,7 +82,7 @@ Each step is its own branch and PR into `main`.
    - `PUT /api/materials/:id` deletes the old main file before it updates the database, so a failed update leaves the material without its file;
    - the Vite proxy always uses port 4000, so another `PORT` works only together with a change in `vite.config.ts`;
    - two simultaneous registrations of the same new address: the second one answers 500 instead of 409.
-2. Open from issue #26: nobody, administrators included, can delete a forum thread or message (a new feature, needs a decision).
+2. Open from issue #26: nobody, administrators included, can delete a forum thread or message. A new feature, needs a decision: administrators only, administrators and authors, or leave it out.
 3. Later (each needs the user's go-ahead): demo deploy (needs the user's "да"), replacing `sqlite3` (unmaintained; `node:sqlite` is the candidate), the remaining deferred items in the Plan, a different news source.
 
 ## Open questions
