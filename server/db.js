@@ -566,17 +566,31 @@ export function listMaterialsFiltered({ q = '', subject = '', grade = '', type =
   const safeGrade = String(grade || '').slice(0, 100)
   const safeType = String(type || '').slice(0, 100)
 
-  // Sanitize FTS query to simple prefix matches on quoted tokens: "word"* "word"*
-  // Unquoted, a hyphen is a syntax error and AND, OR, NOT are operators
-  const sanitizeFtsQuery = (input) => {
-    const s = String(input || '').normalize('NFKC').replace(/[\u0000-\u001F\u007F]/g, ' ').slice(0, 200)
-    const tokens = s
-      .split(/[^\p{L}\p{N}\p{M}_-]+/u) // like the index, which splits words at punctuation: "Excel/Word", "Let's", "1.5"
+  // Words of the text for the index, which splits it at punctuation and signs: "Excel/Word", "Let's", "1.5", "№5"
+  const ftsWords = (text) =>
+    text
+      .split(/[^\p{L}\p{N}\p{M}_-]+/u)
       .map(t => t.replace(/[^\p{L}\p{N}_-]+/gu, '')) // keep letters/numbers/_/-
       .filter(t => /[\p{L}\p{N}]/u.test(t)) // a lone dash is not a word
-      .slice(0, 6)
-    if (!tokens.length) return ''
-    return tokens.map(t => `"${t}"*`).join(' ')
+
+  // Sanitize FTS query to simple prefix matches on quoted words: "word"* AND "word"*
+  // Unquoted, a hyphen is a syntax error and AND, OR, NOT are operators
+  // The index holds the titles as they are written, so each part of the query is searched for as typed,
+  // or with composed letters (й typed as и + breve), or with plain ones (Ｅｘｃｅｌ -> Excel, м² -> м2)
+  const sanitizeFtsQuery = (input) => {
+    const s = String(input || '').replace(/[\u0000-\u001F\u007F]/g, ' ').slice(0, 200)
+    const parts = []
+    let left = 6 // words
+    for (const part of s.split(/\s+/)) {
+      const typed = ftsWords(part)
+      if (!typed.length) continue // a sign on its own is not in the index
+      const forms = [typed, ftsWords(part.normalize('NFC')), ftsWords(part.normalize('NFKC'))].filter((words) => words.length)
+      const variants = new Set(forms.map((words) => words.slice(0, left).map((t) => `"${t}"*`).join(' AND ')))
+      parts.push([...variants].map((v) => `(${v})`).join(' OR '))
+      left -= typed.length
+      if (left <= 0) break
+    }
+    return parts.map((p) => `(${p})`).join(' AND ')
   }
 
   const where = []
