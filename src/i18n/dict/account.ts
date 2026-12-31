@@ -5,7 +5,7 @@ export const ru = {
 
   // My materials: create form
   'account.add.title': 'Добавить материал',
-  'account.add.description': 'Заполните обязательные поля: Название, Предмет, Класс и Тип.',
+  'account.add.description': 'Заполните название, предмет, класс и тип и выберите основной файл. После этого можно нажать «Сохранить».',
   'account.section.basic': 'Основная информация',
   'account.section.descLink': 'Описание и ссылка',
   'account.section.files': 'Файлы',
@@ -54,6 +54,7 @@ export const ru = {
   'account.list.sortTitle': 'По названию A→Я',
   'account.list.openLink': 'Открыть ссылку',
   'account.list.empty': 'Пока нет добавленных материалов',
+  'account.list.notFound': 'Ничего не нашлось. Измените запрос.',
 
   // Delete dialog
   'account.delete.title': 'Удалить материал',
@@ -98,7 +99,7 @@ export const en: Record<keyof typeof ru, string> = {
   'account.title': 'My account',
 
   'account.add.title': 'Add material',
-  'account.add.description': 'Fill in the required fields: Title, Subject, Grade and Type.',
+  'account.add.description': 'Fill in the title, subject, grade and type, and choose a main file. Then you can press Save.',
   'account.section.basic': 'Basic information',
   'account.section.descLink': 'Description and link',
   'account.section.files': 'Files',
@@ -146,6 +147,7 @@ export const en: Record<keyof typeof ru, string> = {
   'account.list.sortTitle': 'By title A→Z',
   'account.list.openLink': 'Open link',
   'account.list.empty': 'No materials added yet',
+  'account.list.notFound': 'Nothing found. Change the search.',
 
   'account.delete.title': 'Delete material',
   'account.delete.description': 'Are you sure? The material will be deleted permanently. This cannot be undone.',

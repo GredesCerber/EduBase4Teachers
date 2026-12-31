@@ -332,9 +332,9 @@ export default function MyMaterials() {
       }>
         <ul className="divide-y">
           {filtered.map((m) => (
-            <li key={m.id} className="p-4 flex items-start justify-between gap-4">
-              <div className="min-w-0">
-                <div className="font-medium truncate" title={m.title}>{m.title}</div>
+            <li key={m.id} className="py-4 sm:px-4 flex flex-col sm:flex-row items-start justify-between gap-2 sm:gap-4">
+              <div className="min-w-0 max-w-full">
+                <div className="font-medium break-words sm:truncate" title={m.title}>{m.title}</div>
                 <div className="text-sm text-slate-600">
                   {subjectLabel(m.subject)} · {t('common.grade', { n: m.grade })} · {typeLabel(m.type)}
                 </div>
@@ -395,10 +395,10 @@ export default function MyMaterials() {
                 {/* Adding files from the list was removed; it is only available in the edit dialog. */}
               </div>
               <div className="flex items-center gap-4 shrink-0">
-                <button className="text-blue-600 hover:underline" onClick={() => { setEditTarget(m); setEditOpen(true) }}>
+                <button className="py-2 sm:py-0 text-blue-600 hover:underline" onClick={() => { setEditTarget(m); setEditOpen(true) }}>
                   {t('common.edit')}
                 </button>
-                <button className="text-red-600 hover:underline" onClick={() => requestDelete(m.id)}>
+                <button className="py-2 sm:py-0 text-red-600 hover:underline" onClick={() => requestDelete(m.id)}>
                   {t('common.delete')}
                 </button>
               </div>
@@ -406,6 +406,7 @@ export default function MyMaterials() {
           ))}
           {loadError && <li role="alert" className="p-4 text-red-600">{errorText(loadError.error, 'materials.loadError')}</li>}
           {!loadError && items.length === 0 && <li className="p-4 text-slate-500">{t('account.list.empty')}</li>}
+          {!loadError && items.length > 0 && filtered.length === 0 && <li className="p-4 text-slate-500">{t('account.list.notFound')}</li>}
         </ul>
       </Section>
 
@@ -571,7 +572,7 @@ function EditMaterialDialog({ material, onClose, onSaved, onPartialSave }: { mat
               </label>
             </div>
           </div>
-          <div>
+          <div className="mt-6">
             <h4 className="text-sm font-semibold text-slate-700 mb-3">{t('account.section.files')}</h4>
             <div className="rounded-md border p-3 mb-3 bg-slate-50 text-sm space-y-2">
               <div>

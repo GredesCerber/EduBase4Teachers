@@ -2,7 +2,7 @@ import { NavLink } from 'react-router-dom'
 import { useI18n } from '@/i18n/I18nContext'
 
 const tab = ({ isActive }: { isActive: boolean }) =>
-  `px-3 py-2 rounded-md text-sm font-medium border ${
+  `inline-block px-3 py-2 rounded-md text-sm font-medium border ${
     isActive ? 'bg-primary-100 text-primary-900 border-primary-200' : 'bg-white hover:bg-sky-50'
   }`
 

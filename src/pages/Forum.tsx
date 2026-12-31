@@ -118,16 +118,21 @@ function ForumList() {
                 } catch (err) {
                   console.error('Failed to toggle like', err)
                 }
-              }} className={`px-2 py-1 rounded text-sm ${th.my_like ? 'bg-blue-600 text-white' : 'bg-slate-100 hover:bg-slate-200'}`}>👍 {th.likes_count ?? 0}</button>
+              }} className={`px-2 py-2 sm:py-1 rounded text-sm whitespace-nowrap ${th.my_like ? 'bg-blue-600 text-white' : 'bg-slate-100 hover:bg-slate-200'}`}>👍 {th.likes_count ?? 0}</button>
             </div>
           ))}
-          {threads.length === 0 && !error && <div className="text-slate-600">{t('forum.noThreads')}</div>}
+          {threads.length === 0 && !error && <div className="text-slate-600">{t(q.trim() ? 'forum.notFound' : 'forum.noThreads')}</div>}
         </div>
       </Section>
+      {!user && (
+        <Section>
+          <div className="text-slate-600">{t('forum.loginToCreate')}</div>
+        </Section>
+      )}
       {user && (
         <Section title={t('forum.newThread')}>
           <form onSubmit={createThread} className="space-y-3">
-            <input className="border rounded-md p-2 w-full" placeholder={t('forum.titlePlaceholder')} value={title} onChange={(e) => setTitle(e.target.value)} />
+            <input className="border rounded-md p-2 w-full" aria-label={t('forum.titlePlaceholder')} placeholder={t('forum.titlePlaceholder')} value={title} onChange={(e) => setTitle(e.target.value)} />
             <div className="flex justify-end">
               <button className="btn btn-primary" disabled={!title.trim() || creating}>{t('forum.create')}</button>
             </div>
@@ -278,12 +283,12 @@ export function ForumThreadPage() {
                       ))}
                     </ul>
                   )}
-                  <div className="mt-2 flex items-center gap-2 text-sm">
-                    <button className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200" onClick={() => react(p.id, 'like')}>👍 {p.reactions.likes}</button>
-                    <button className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200" onClick={() => react(p.id, 'dislike')}>👎 {p.reactions.dislikes}</button>
+                  <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                    <button className="px-2 py-2 sm:py-1 rounded whitespace-nowrap bg-slate-100 hover:bg-slate-200" onClick={() => react(p.id, 'like')}>👍 {p.reactions.likes}</button>
+                    <button className="px-2 py-2 sm:py-1 rounded whitespace-nowrap bg-slate-100 hover:bg-slate-200" onClick={() => react(p.id, 'dislike')}>👎 {p.reactions.dislikes}</button>
                     {/* A few quick emoji reactions */}
                     {['❤️','👏','🔥','🤝','🎉'].map((e) => (
-                      <button key={e} className="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200" onClick={() => react(p.id, 'emoji', e)}>{e} {(p.reactions.emojis[e] || 0)}</button>
+                      <button key={e} className="px-2 py-2 sm:py-1 rounded whitespace-nowrap bg-slate-100 hover:bg-slate-200" onClick={() => react(p.id, 'emoji', e)}>{e} {(p.reactions.emojis[e] || 0)}</button>
                     ))}
                   </div>
                 </li>
@@ -295,7 +300,7 @@ export function ForumThreadPage() {
             <Section title={t('forum.newPost')}>
               <form className="space-y-3" onSubmit={send}>
                 {error && <div className="text-sm text-red-600">{error}</div>}
-                <textarea className="border rounded-md p-2 w-full min-h-[100px]" placeholder={t('forum.postPlaceholder')} value={content} onChange={(e) => setContent(e.target.value)} />
+                <textarea className="border rounded-md p-2 w-full min-h-[100px]" aria-label={t('forum.postPlaceholder')} placeholder={t('forum.postPlaceholder')} value={content} onChange={(e) => setContent(e.target.value)} />
                 <FileInput buttonText={t('forum.attach')} multiple accept="*/*" files={files} onSelect={(fs) => setFiles(fs || [])} hint={t('forum.attachHint')} />
                 <div className="flex justify-end">
                   <button className="btn btn-primary" disabled={sending || (!content.trim() && files.length === 0)}>{t('forum.send')}</button>

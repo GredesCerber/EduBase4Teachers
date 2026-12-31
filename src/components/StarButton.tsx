@@ -16,7 +16,7 @@ export default function StarButton({ active, onClick, disabled, title, className
       onClick={onClick}
       disabled={disabled}
       title={title}
-      className={`group inline-flex items-center justify-center rounded-full transition-colors ${
+      className={`group inline-flex items-center justify-center rounded-full p-2 -m-2 transition-colors ${
         disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
       } ${className}`}
       aria-pressed={active}

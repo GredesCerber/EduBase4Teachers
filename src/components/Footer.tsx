@@ -8,7 +8,7 @@ export default function Footer() {
         <div>© {new Date().getFullYear()} EduBase4Teachers</div>
         <div>
           {t('pages.footer.contacts')} <a href="mailto:contact@edubase.local" className="underline">contact@edubase.local</a> ·
-          <a href="tel:+7-000-000-00-00" className="underline ml-2">+7 000 000-00-00</a>
+          <a href="tel:+7-000-000-00-00" className="underline ml-2 whitespace-nowrap">+7 000 000-00-00</a>
         </div>
       </div>
     </footer>

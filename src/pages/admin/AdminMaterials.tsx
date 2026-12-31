@@ -118,9 +118,9 @@ export default function AdminMaterials() {
         {error && <div role="alert" className="mb-3 text-sm text-red-600">{error}</div>}
         <ul className="divide-y">
           {filtered.map((m) => (
-            <li key={m.id} className="p-4 flex items-start justify-between gap-4">
-              <div className="min-w-0">
-                <div className="font-medium truncate" title={m.title}>{m.title}</div>
+            <li key={m.id} className="py-4 sm:px-4 flex flex-col sm:flex-row items-start justify-between gap-2 sm:gap-4">
+              <div className="min-w-0 max-w-full">
+                <div className="font-medium break-words sm:truncate" title={m.title}>{m.title}</div>
                 <div className="text-sm text-slate-600">{subjectLabel(m.subject)} · {t('common.grade', { n: m.grade })} · {typeLabel(m.type)}</div>
                 <div className="text-xs text-slate-500">{t('admin.authorLine', { name: m.authorName ?? '', id: m.authorId ?? '' })}</div>
                 {m.description && <div className="text-sm mt-1 whitespace-pre-wrap">{m.description}</div>}
@@ -149,8 +149,8 @@ export default function AdminMaterials() {
                 )}
               </div>
               <div className="flex items-center gap-4 shrink-0">
-                <button className="text-blue-600 hover:underline" onClick={() => { setEditTarget(m); setEditOpen(true) }}>{t('common.edit')}</button>
-                <button className="text-red-600 hover:underline" onClick={() => requestDelete(m.id)}>{t('common.delete')}</button>
+                <button className="py-2 sm:py-0 text-blue-600 hover:underline" onClick={() => { setEditTarget(m); setEditOpen(true) }}>{t('common.edit')}</button>
+                <button className="py-2 sm:py-0 text-red-600 hover:underline" onClick={() => requestDelete(m.id)}>{t('common.delete')}</button>
               </div>
             </li>
           ))}
