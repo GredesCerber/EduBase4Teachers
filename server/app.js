@@ -21,6 +21,10 @@ const JWT_SECRET = resolveJwtSecret()
 const MIN_PASSWORD_LENGTH = 6
 const MAX_FILE_SIZE = 20 * 1024 * 1024 // 20MB
 const MAX_FILES = 10
+// The text fields sent with files: the largest form has six, and a long text takes much less than this
+const MAX_TEXT_FIELDS = 6
+const MAX_TEXT_SIZE = 256 * 1024
+const UPLOAD_LIMITS = { fileSize: MAX_FILE_SIZE, fields: MAX_TEXT_FIELDS, fieldSize: MAX_TEXT_SIZE }
 // The largest request with files: all of them at full size, and room for the text fields
 const MAX_UPLOAD_SIZE = MAX_FILES * MAX_FILE_SIZE + 10 * 1024 * 1024
 // A larger one gets this long, and as many bytes again, to come to its end before it is answered
@@ -923,7 +927,7 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
-  limits: { fileSize: MAX_FILE_SIZE },
+  limits: UPLOAD_LIMITS,
   streamHandler: countFiles,
   fileFilter: (_req, file, cb) => {
     if (allowedMimes.has(file.mimetype)) cb(null, true)
@@ -954,7 +958,7 @@ const allowedForumMimes = new Set([
 
 const forumUpload = multer({
   storage,
-  limits: { fileSize: MAX_FILE_SIZE },
+  limits: UPLOAD_LIMITS,
   streamHandler: countFiles,
   fileFilter: (_req, file, cb) => {
     if (allowedForumMimes.has(file.mimetype)) return cb(null, true)

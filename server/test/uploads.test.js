@@ -367,3 +367,28 @@ test('a saved forum message keeps its file when the thread counter cannot be upd
   }
   assert.equal(stored().length, before.length + 1)
 })
+
+test('a request with files takes the text fields of the forms and refuses more or longer ones', async () => {
+  const u = await registerUser()
+  const thread = (await request(app).post('/api/forum/threads').set('Authorization', u.auth).send({ title: 'Long posts' })).body.thread
+  const post = () => request(app).post(`/api/forum/threads/${thread.id}/posts`).set('Authorization', u.auth)
+  const before = stored()
+
+  // Every field of the largest form, and long texts
+  const text = 'я'.repeat(100_000)
+  const full = { title: 'All fields', description: text, link: 'https://example.com' }
+  assert.equal((await createMaterial(u, full)).body.material?.description, text)
+  assert.equal((await post().field('content', text)).status, 201)
+  const kept = stored()
+  assert.equal(kept.length, before.length + 1)
+
+  const extra = await createMaterial(u, { ...full, more: 'x' })
+  assert.deepEqual([extra.status, extra.body.code], [400, 'upload_error'])
+  let many = post()
+  for (let i = 0; i < 20; i++) many = many.field(`field${i}`, 'x')
+  for (const req of [many, post().field('content', 'x'.repeat(300 * 1024))]) {
+    const res = await req.attach('files', Buffer.from('x'), pdf('x.pdf'))
+    assert.deepEqual([res.status, res.body.code], [400, 'upload_error'])
+  }
+  assert.deepEqual(stored(), kept)
+})
