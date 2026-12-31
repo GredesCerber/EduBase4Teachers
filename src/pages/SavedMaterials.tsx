@@ -5,10 +5,13 @@ import { getFavoriteMaterials, removeFavorite as apiRemoveFavorite } from '@/api
 import StarButton from '@/components/StarButton'
 import ConfirmDialog from '@/components/ConfirmDialog'
 import { useI18n } from '@/i18n/I18nContext'
+import { externalUrl } from '@/utils/link'
 
 export default function SavedMaterials() {
-  const { t, formatDate, subjectLabel, typeLabel } = useI18n()
+  const { t, errorText, formatDate, subjectLabel, typeLabel } = useI18n()
   const [all, setAll] = useState<UserMaterial[]>([])
+  const [loadError, setLoadError] = useState<{ error: unknown } | null>(null)
+  const [removeError, setRemoveError] = useState<{ error: unknown } | null>(null)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [pendingUnsaveId, setPendingUnsaveId] = useState<number | null>(null)
 
@@ -33,7 +36,7 @@ export default function SavedMaterials() {
         attachments: m.attachments || [],
       }))
       setAll(list)
-    })()
+    })().catch((error) => setLoadError({ error }))
   }, [])
 
   const isSaved = (id: number | string) => all.some((m) => Number(m.id) === Number(id))
@@ -43,10 +46,13 @@ export default function SavedMaterials() {
   }
   const confirmUnsave = async () => {
     if (pendingUnsaveId == null) return
-    try { await apiRemoveFavorite(pendingUnsaveId) } catch {
-      // ignore
+    setRemoveError(null)
+    try {
+      await apiRemoveFavorite(pendingUnsaveId)
+      setAll((prev) => prev.filter((x) => Number(x.id) !== pendingUnsaveId))
+    } catch (error) {
+      setRemoveError({ error })
     }
-    setAll((prev) => prev.filter((x) => Number(x.id) !== pendingUnsaveId))
     setPendingUnsaveId(null)
     setConfirmOpen(false)
   }
@@ -58,6 +64,7 @@ export default function SavedMaterials() {
 
       <section className="space-y-3">
         <h2 className="font-semibold">{t('nav.saved')}</h2>
+        {removeError && <div role="alert" className="text-sm text-red-600">{errorText(removeError.error, 'admin.actionFailed')}</div>}
         <ul className="divide-y bg-white border rounded-md">
           {all.map((m) => (
             <li key={m.id} className="p-4 hover:bg-sky-50 flex items-start justify-between gap-4">
@@ -69,7 +76,7 @@ export default function SavedMaterials() {
                 )}
                 {m.link && (
                   <div className="text-sm mt-1">
-                    {t('materials.link')}: <a href={m.link} target="_blank" rel="noreferrer" className="underline">{t('materials.linkOpen')}</a>
+                    {t('materials.link')}: <a href={externalUrl(m.link)} target="_blank" rel="noreferrer" className="underline">{t('materials.linkOpen')}</a>
                   </div>
                 )}
                 {(() => {
@@ -130,7 +137,8 @@ export default function SavedMaterials() {
               </div>
             </li>
           ))}
-          {all.length === 0 && (
+          {loadError && <li role="alert" className="p-4 text-red-600">{errorText(loadError.error, 'materials.loadError')}</li>}
+          {!loadError && all.length === 0 && (
             <li className="p-4 text-slate-500">{t('materials.savedEmpty')}</li>
           )}
         </ul>
