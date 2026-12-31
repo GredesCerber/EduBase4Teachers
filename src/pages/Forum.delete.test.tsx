@@ -79,4 +79,35 @@ describe('Deleting on the forum', () => {
     expect(await screen.findByText('All threads')).toBeInTheDocument()
     expect(apiModule.deleteForumThreadApi).toHaveBeenCalledWith(1)
   })
+
+  const deleteMessage = async (text: string) => {
+    await userEvent.click(within(item(text)).getByRole('button', { name: 'Delete' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
+  }
+  const notFound = () => Object.assign(new Error('404'), { isAxiosError: true, response: { status: 404, data: { code: 'not_found' } } })
+
+  it('clears a message or a thread that is already deleted in another tab', async () => {
+    await open({ id: 9, is_admin: 1 })
+    vi.mocked(apiModule.deleteForumPostApi).mockRejectedValue(notFound())
+    vi.mocked(apiModule.deleteForumThreadApi).mockRejectedValue(notFound())
+    await deleteMessage('Message 1')
+    await waitFor(() => expect(screen.queryByText('Message 1')).not.toBeInTheDocument())
+    await userEvent.click(screen.getByRole('button', { name: 'Delete thread' }))
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete' }))
+    expect(await screen.findByText('All threads')).toBeInTheDocument()
+  })
+
+  it('does not bring a deleted message back with a late answer, and still shows earlier ones', async () => {
+    await open({ id: 9, is_admin: 1 }, true)
+    await deleteMessage('Message 1')
+    await deleteMessage('Message 2')
+    await waitFor(() => expect(screen.queryByText('Message 2')).not.toBeInTheDocument())
+    expect(screen.queryByText('No messages yet')).not.toBeInTheDocument()
+
+    // This answer was prepared before the deletion
+    vi.mocked(apiModule.getForumThreadApi).mockResolvedValue({ thread: { id: 1, title: 'Thread' }, posts: [post(0, 2), post(2, 2)], has_more: false } as never)
+    await userEvent.click(screen.getByRole('button', { name: 'Show earlier messages' }))
+    expect(await screen.findByText('Message 0')).toBeInTheDocument()
+    expect(screen.queryByText('Message 2')).not.toBeInTheDocument()
+  })
 })

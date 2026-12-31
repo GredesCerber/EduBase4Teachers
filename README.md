@@ -154,7 +154,7 @@ All routes are under `/api`. Authenticated routes need `Authorization: Bearer <t
 npm test
 ```
 
-- API: 110 tests with `node:test` and Supertest against an in-memory SQLite database (auth, materials, uploads, permissions, favorites, forum, security rules). The news source is mocked, so tests need no network.
+- API: 111 tests with `node:test` and Supertest against an in-memory SQLite database (auth, materials, uploads, permissions, favorites, forum, security rules). The news source is mocked, so tests need no network.
 - UI: Vitest and Testing Library (sign-in flow and logout on an expired token, materials list states, date formatting).
 - GitHub Actions runs lint, build, both test suites and a server start check on Ubuntu (Node 22) and Windows (Node 26).
 

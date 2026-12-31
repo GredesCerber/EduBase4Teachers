@@ -1,3 +1,4 @@
+import { isAxiosError } from 'axios'
 import { useEffect, useRef, useState } from 'react'
 import LoginHint from '@/components/LoginHint'
 import Section from '@/components/Section'
@@ -157,6 +158,11 @@ function ForumList() {
   )
 }
 
+// Already deleted, e.g. in another tab: the result is the one asked for
+function ignoreGone(e: unknown) {
+  if (!isAxiosError(e) || e.response?.status !== 404) throw e
+}
+
 export function ForumThreadPage() {
   const { t, errorText, formatDateTime } = useI18n()
   const { id } = useParams()
@@ -177,6 +183,10 @@ export function ForumThreadPage() {
   const [toDelete, setToDelete] = useState<'thread' | ForumPost | null>(null)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
+  // Hidden rather than taken out of the feed: an answer that was on its way must not bring them back,
+  // and the first loaded message still marks where the earlier ones begin
+  const [deletedIds, setDeletedIds] = useState<number[]>([])
+  const shown = posts.filter((p) => !deletedIds.includes(p.id))
 
   async function load() {
     if (!id) return
@@ -271,16 +281,13 @@ export function ForumThreadPage() {
     setDeleting(true)
     try {
       if (toDelete === 'thread') {
-        await deleteForumThreadApi(thread.id)
+        await deleteForumThreadApi(thread.id).catch(ignoreGone)
         navigate('/experience/forum', { replace: true })
         return
       }
-      await deleteForumPostApi(toDelete.id)
+      await deleteForumPostApi(toDelete.id).catch(ignoreGone)
+      setDeletedIds((prev) => [...prev, toDelete.id])
       setToDelete(null)
-      const left = posts.filter((p) => p.id !== toDelete.id)
-      // "Show earlier messages" counts from the first message shown, so the list must not stay empty
-      if (!left.length && hasMore) await load()
-      else setFeed((prev) => ({ ...prev, posts: prev.posts.filter((p) => p.id !== toDelete.id) }))
     } catch (e) {
       setDeleteError(errorText(e, 'forum.deleteFailed'))
     } finally {
@@ -324,7 +331,7 @@ export function ForumThreadPage() {
               </div>
             )}
             <ul className="space-y-4">
-              {posts.map((p) => (
+              {shown.map((p) => (
                 <li key={p.id} className="border rounded-md p-3 bg-white">
                   <div className="text-sm text-slate-600 mb-2 flex items-start justify-between gap-3">
                     <span className="min-w-0 break-words">{p.author_name} · {formatDateTime(p.created_at)}</span>
@@ -352,7 +359,7 @@ export function ForumThreadPage() {
                   </div>
                 </li>
               ))}
-              {posts.length === 0 && <li className="text-slate-600">{t('forum.noPosts')}</li>}
+              {shown.length === 0 && !hasMore && <li className="text-slate-600">{t('forum.noPosts')}</li>}
             </ul>
           </Section>
           {canPost ? (

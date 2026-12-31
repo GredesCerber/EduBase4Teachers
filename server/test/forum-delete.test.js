@@ -90,3 +90,20 @@ test('only an administrator deletes a thread, with its messages, likes and files
   assert.deepEqual(stored(), before)
   assert.deepEqual(await counts(), countsBefore)
 })
+
+test('a thread deleted while messages with files are being posted leaves no file on disk', async () => {
+  const [author, admin] = [await registerUser(), await getAdmin()]
+  const before = stored()
+  for (let round = 0; round < 40; round += 1) {
+    const thread = await newThread(author)
+    const post = request(app).post(`/api/forum/threads/${thread.id}/posts`).set('Authorization', author.auth)
+    for (let i = 0; i < 10; i += 1) post.attach('files', Buffer.from('content'), { filename: `${i}.pdf`, contentType: 'application/pdf' })
+    const [posted, deleted] = await Promise.all([
+      post.then((res) => res.status),
+      new Promise((resolve) => setTimeout(resolve, 3 + (round % 12))).then(() => del(`/api/forum/threads/${thread.id}`, admin)),
+    ])
+    assert.ok(posted === 201 || posted === 404, `unexpected status ${posted}`)
+    assert.equal(deleted.status, 200)
+  }
+  assert.deepEqual(stored(), before)
+})
