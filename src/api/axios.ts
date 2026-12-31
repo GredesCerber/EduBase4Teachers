@@ -6,6 +6,9 @@ export const api = axios.create({
   timeout: 10000,
 })
 
+// In a browser the timeout also covers sending the body, so uploads have none (0): a big file on a slow line takes minutes
+const UPLOAD_TIMEOUT = 0
+
 api.interceptors.request.use((config) => {
   if (typeof localStorage !== 'undefined') {
     const token = localStorage.getItem('token')
@@ -63,6 +66,7 @@ export async function createMaterial(data: {
   }
   const res = await api.post('/materials', form, {
     headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: UPLOAD_TIMEOUT,
     onUploadProgress: (evt) => {
       if (!onProgress) return
       const total = evt.total || (evt as any).event?.total
@@ -110,6 +114,7 @@ export async function uploadExtraFiles(id: number | string, files: File[], onPro
   for (const f of files) form.append('files', f, f.name)
   const res = await api.post(`/materials/${id}/files`, form, {
     headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: UPLOAD_TIMEOUT,
     onUploadProgress: (evt) => {
       if (!onProgress) return
       const total = evt.total || (evt as any).event?.total
@@ -136,6 +141,7 @@ export async function replaceMaterialFile(
   form.append('file', data.file, data.file.name)
   const res = await api.put(`/materials/${id}`, form, {
     headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: UPLOAD_TIMEOUT,
     onUploadProgress: (evt) => {
       if (!onProgress) return
       const total = evt.total || (evt as any).event?.total
@@ -162,6 +168,7 @@ export async function uploadMainFiles(id: number | string, files: File[], onProg
   for (const f of files) form.append('files', f, f.name)
   const res = await api.post(`/materials/${id}/mains`, form, {
     headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: UPLOAD_TIMEOUT,
     onUploadProgress: (evt) => {
       if (!onProgress) return
       const total = evt.total || (evt as any).event?.total
@@ -236,6 +243,7 @@ export async function addForumPostApi(id: number | string, data: { content: stri
   for (const f of data.files || []) form.append('files', f, f.name)
   const res = await api.post(`/forum/threads/${id}/posts`, form, {
     headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: UPLOAD_TIMEOUT,
     onUploadProgress: (evt) => {
       if (!onProgress) return
       const total = evt.total || (evt as any).event?.total
