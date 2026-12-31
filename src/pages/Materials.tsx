@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { SavedMaterial } from '@/types/material'
+import { Link } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthContext'
 import { SUBJECTS_KZ as SUBJECTS, GRADES_KZ as GRADES } from '@/constants/subjects'
 import { addFavorite as apiAddFavorite, removeFavorite as apiRemoveFavorite, getMaterials, getFavoriteMaterials, incrementView, serverUrl } from '@/api/axios'
@@ -130,7 +131,10 @@ export default function Materials() {
 
   return (
     <div className="space-y-6 max-w-5xl">
-      <h1 className="text-2xl font-bold">{t('nav.materials')}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-bold">{t('nav.materials')}</h1>
+        <Link to="/account/my" className="btn btn-outline bg-white">{t('account.add.title')}</Link>
+      </div>
 
       <Section>
         <div className="grid gap-4">
@@ -232,9 +236,9 @@ export default function Materials() {
                           <ul className="list-disc ml-5">
                             {hasLegacyMain && (
                               <li>
-                                <div className="flex flex-wrap items-center gap-x-3">
+                                <div className="flex flex-wrap items-center gap-x-5">
                                   <a href={serverUrl(`/api/materials/${m.id}/download`)} className="underline break-all py-1.5 sm:py-0">
-                                    {m.fileName || t('materials.downloadMain')}
+                                    {m.fileName ? t('materials.downloadFile', { name: m.fileName }) : t('materials.downloadMain')}
                                   </a>
                                   {m.mimeType?.startsWith('image/') && m.fileUrl && (
                                     <button className="text-primary-700 underline py-1.5 sm:py-0" onClick={() => openPreview(m.id, { url: m.fileUrl!, type: m.mimeType!, name: m.fileName })}>{t('materials.preview')}</button>
@@ -247,8 +251,8 @@ export default function Materials() {
                             )}
                             {mainFiles.map((f: any) => (
                               <li key={f.id}>
-                                <div className="flex flex-wrap items-center gap-x-3">
-                                  <a href={serverUrl(`/api/files/${f.id}/download`)} className="underline break-all py-1.5 sm:py-0">{f.file_name}</a>
+                                <div className="flex flex-wrap items-center gap-x-5">
+                                  <a href={serverUrl(`/api/files/${f.id}/download`)} className="underline break-all py-1.5 sm:py-0">{t('materials.downloadFile', { name: f.file_name })}</a>
                                   {String(f.mime_type || '').startsWith('image/') && f.file_url && (
                                     <button className="text-primary-700 underline py-1.5 sm:py-0" onClick={() => openPreview(m.id, { url: f.file_url, type: f.mime_type, name: f.file_name })}>{t('materials.preview')}</button>
                                   )}
@@ -267,8 +271,8 @@ export default function Materials() {
                           <ul className="list-disc ml-5">
                             {extraFiles.map((f: any) => (
                               <li key={f.id}>
-                                <div className="flex flex-wrap items-center gap-x-3">
-                                  <a href={serverUrl(`/api/files/${f.id}/download`)} className="underline break-all py-1.5 sm:py-0">{f.file_name}</a>
+                                <div className="flex flex-wrap items-center gap-x-5">
+                                  <a href={serverUrl(`/api/files/${f.id}/download`)} className="underline break-all py-1.5 sm:py-0">{t('materials.downloadFile', { name: f.file_name })}</a>
                                   {String(f.mime_type || '').startsWith('image/') && f.file_url && (
                                     <button className="text-primary-700 underline py-1.5 sm:py-0" onClick={() => openPreview(m.id, { url: f.file_url, type: f.mime_type, name: f.file_name })}>{t('materials.preview')}</button>
                                   )}
@@ -319,7 +323,7 @@ export default function Materials() {
                     }
                   }}
                   disabled={!user || (user ? m.authorId === user.id : false)}
-                  className={isSaved(m.id) ? 'text-yellow-500' : 'text-slate-400 hover:text-yellow-500'}
+                  className={isSaved(m.id) ? 'text-yellow-500' : 'text-slate-500 hover:text-yellow-500'}
                 />
               </div>
             </li>

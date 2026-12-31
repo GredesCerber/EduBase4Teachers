@@ -48,11 +48,15 @@ a {
 /* Buttons */
 .btn {
   @apply inline-flex items-center justify-center px-4 py-2 rounded-md text-sm font-medium transition
-    focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed;
+    focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-1 disabled:cursor-not-allowed;
 }
 .btn-primary {
   @apply bg-primary-600 text-white hover:bg-primary-700;
 }
 .btn-outline {
   @apply border hover:bg-slate-50;
+}
+/* One readable look for every button that cannot be pressed yet */
+.btn:disabled {
+  @apply bg-slate-200 text-slate-600 hover:bg-slate-200;
 }

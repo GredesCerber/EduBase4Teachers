@@ -138,8 +138,8 @@ export default function Header() {
           </div>
         </nav>
         {open && (
-          <div className="xl:hidden absolute left-0 right-0 top-16 bg-white border-b shadow-sm">
-            <div className="container py-2 flex flex-col gap-1">
+          <div className="xl:hidden absolute left-0 right-0 top-16 max-h-[calc(100dvh-4rem)] overflow-y-auto bg-white border-b shadow-sm">
+            <div className="container py-2 flex flex-col gap-1 [&>a]:py-3">
               <NavLink to="/" className={`${navLinkClass({ isActive: false })} whitespace-nowrap`} onClick={() => setOpen(false)}>{t('nav.home')}</NavLink>
               <NavLink to="/materials" className={`${navLinkClass({ isActive: false })} whitespace-nowrap`} onClick={() => setOpen(false)}>{t('nav.materials')}</NavLink>
               <NavLink to="/experience/forum" className={`${navLinkClass({ isActive: false })} whitespace-nowrap`} onClick={() => setOpen(false)}>{t('nav.experience')}</NavLink>
@@ -160,7 +160,7 @@ export default function Header() {
                   ) : null}
                   <button
                     onClick={() => { logout(); setOpen(false) }}
-                    className="btn btn-primary text-left"
+                    className="btn btn-outline mt-3 mb-1 min-h-11"
                   >
                     {t('nav.logout')}
                   </button>
