@@ -381,6 +381,12 @@ function serialized(key, task) {
   return run
 }
 
+// Runs changes to which files a material has one after another. Deleting a file checks first that another one
+// remains: of two simultaneous deletions, the second must see what the first one left.
+export function changeMaterialFiles(task) {
+  return serialized('material-files', task)
+}
+
 export function toggleThreadLike({ thread_id, user_id }) {
   return serialized(`thread:${thread_id}:${user_id}`, () => flipThreadLike({ thread_id, user_id }))
 }

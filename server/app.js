@@ -12,7 +12,7 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 import axios from 'axios'
 import { parseHtml, findAll, findFirst, text, attr } from './html.js'
-import { db, initDb, normalizeEmail, findUserByEmail, createUser, findUserById, findPasswordHash, createMaterial, listMaterialsByUser, listMaterialsFiltered, findMaterialById, deleteMaterialById, updateUserProfile, updateUserPassword, createMaterialFile, createMaterialFiles, listFilesByMaterialIds, updateMaterial, findMaterialFileById, deleteMaterialFileById, addFavorite, removeFavorite, listFavoriteMaterialIds, incrementViews, incrementDownloads, getBasicStats, createForumThread, listForumThreads, getForumThread, createForumPost, addForumPostFile, listForumPosts, listForumFilesByPostIds, listForumReactionsByPostIds, toggleForumReaction, countThreadLikes, userLikedThread, toggleThreadLike, changeForumThread, deleteForumPost, deleteForumThread, getForumPost } from './db.js'
+import { db, initDb, normalizeEmail, findUserByEmail, createUser, findUserById, findPasswordHash, createMaterial, listMaterialsByUser, listMaterialsFiltered, findMaterialById, deleteMaterialById, updateUserProfile, updateUserPassword, createMaterialFile, createMaterialFiles, listFilesByMaterialIds, updateMaterial, changeMaterialFiles, findMaterialFileById, deleteMaterialFileById, addFavorite, removeFavorite, listFavoriteMaterialIds, incrementViews, incrementDownloads, getBasicStats, createForumThread, listForumThreads, getForumThread, createForumPost, addForumPostFile, listForumPosts, listForumFilesByPostIds, listForumReactionsByPostIds, toggleForumReaction, countThreadLikes, userLikedThread, toggleThreadLike, changeForumThread, deleteForumPost, deleteForumThread, getForumPost } from './db.js'
 import { resolveJwtSecret, resolveCorsOrigins, corsOriginCheck } from './config.js'
 import catalog from '../shared/catalog.json' with { type: 'json' }
 
@@ -1359,8 +1359,11 @@ app.get('/api/files/:id/download', async (req, res) => {
   }
 })
 
+// A route that takes files away from a material. Such requests are carried out one after another.
+const changesFiles = (handler) => (req, res) => changeMaterialFiles(() => handler(req, res))
+
 // Delete individual attachment file (owner or admin)
-app.delete('/api/files/:id', authMiddleware, async (req, res) => {
+app.delete('/api/files/:id', authMiddleware, changesFiles(async (req, res) => {
   try {
     const id = parseId(req.params.id)
     if (id === null) return sendError(res, 400, 'invalid_id')
@@ -1396,10 +1399,10 @@ app.delete('/api/files/:id', authMiddleware, async (req, res) => {
     console.error(e)
     return sendError(res, 500, 'server_error')
   }
-})
+}))
 
 // Delete legacy main file of a material (owner or admin); requires at least one other file to remain
-app.delete('/api/materials/:id/main', authMiddleware, async (req, res) => {
+app.delete('/api/materials/:id/main', authMiddleware, changesFiles(async (req, res) => {
   try {
     const id = parseId(req.params.id)
     if (id === null) return sendError(res, 400, 'invalid_id')
@@ -1435,10 +1438,10 @@ app.delete('/api/materials/:id/main', authMiddleware, async (req, res) => {
     console.error(e)
     return sendError(res, 500, 'server_error')
   }
-})
+}))
 
 // Promote an attachment to be the main file of a material (owner or admin)
-app.post('/api/materials/:id/files/:fileId/make-main', authMiddleware, async (req, res) => {
+app.post('/api/materials/:id/files/:fileId/make-main', authMiddleware, changesFiles(async (req, res) => {
   try {
     const id = parseId(req.params.id)
     const fileId = parseId(req.params.fileId)
@@ -1481,7 +1484,7 @@ app.post('/api/materials/:id/files/:fileId/make-main', authMiddleware, async (re
     console.error(e)
     return sendError(res, 500, 'server_error')
   }
-})
+}))
 
 // Download a material with the original filename
 app.get('/api/materials/:id/download', async (req, res) => {
