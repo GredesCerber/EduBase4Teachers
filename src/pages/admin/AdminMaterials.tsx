@@ -179,13 +179,14 @@ export default function AdminMaterials() {
             setEditOpen(false)
             setEditTarget(null)
           }}
+          onFilesChange={(change) => setItems((prev) => prev.map((x) => x.id === editTarget.id ? { ...x, ...change(x) } : x))}
         />
       )}
     </div>
   )
 }
 
-function EditMaterialDialog({ material, onClose, onSaved }: { material: UserMaterial; onClose: () => void; onSaved: (m: UserMaterial) => void }) {
+function EditMaterialDialog({ material, onClose, onSaved, onFilesChange }: { material: UserMaterial; onClose: () => void; onSaved: (m: UserMaterial) => void; onFilesChange: (change: (m: UserMaterial) => Partial<UserMaterial>) => void }) {
   const { t, errorText, subjectLabel, typeLabel } = useI18n()
   const [title, setTitle] = useState(material.title)
   const [subject, setSubject] = useState(material.subject)
@@ -199,9 +200,13 @@ function EditMaterialDialog({ material, onClose, onSaved }: { material: UserMate
   const [mainMeta, setMainMeta] = useState<{ fileUrl?: string; size?: number; mimeType?: string }>({ fileUrl: material.fileUrl, size: material.size, mimeType: material.mimeType })
   const [editUploadPct, _setEditUploadPct] = useState<number | null>(null)
   const [saving, setSaving] = useState(false)
+  // Save and the file buttons wait for each other: Save would put a file deleted meanwhile back on the list
+  const [filesBusy, setFilesBusy] = useState(false)
+  // While a file is being deleted or made the main one, the dialog stays: closed, it could not take the change into account
+  const close = () => { if (!filesBusy) onClose() }
   // Escape must not throw away typed changes or hide a save in progress
   const [touched, setTouched] = useState(false)
-  const dialogRef = useDialog(true, () => { if (!touched && !saving) onClose() })
+  const dialogRef = useDialog(true, () => { if (!touched && !saving) close() })
   const canSave = title && subject && grade && typeV
 
   const submit = async (e: React.FormEvent) => {
@@ -211,13 +216,19 @@ function EditMaterialDialog({ material, onClose, onSaved }: { material: UserMate
       setSaving(true)
       await editMaterial(material.id, { title, subject, grade, type: typeV, description, link })
       // Adding new files can be implemented here if needed (uploadMainFiles / uploadExtraFiles)
-      const filesRes = await getMaterialFiles(material.id)
+      let files = attachments
+      try {
+        files = (await getMaterialFiles(material.id)).files || []
+      } catch (refreshError) {
+        // The edit is saved; only the list of files stays as it was
+        console.error(refreshError)
+      }
       onSaved({
         ...material,
         title, subject, grade, type: typeV,
         link: link || undefined,
         description: description || null,
-        attachments: filesRes.files || [],
+        attachments: files,
         fileName: mainName,
         fileUrl: mainMeta.fileUrl,
         size: mainMeta.size,
@@ -230,13 +241,58 @@ function EditMaterialDialog({ material, onClose, onSaved }: { material: UserMate
     }
   }
 
+  // These buttons act at once, so the list behind the dialog changes with them: Cancel does not bring a file back
+  const removeMainFile = async () => {
+    if (!confirm(t('admin.confirmDeleteMain'))) return
+    setFilesBusy(true)
+    try {
+      const files = (await deleteMainFile(material.id)).files || []
+      const noMain = { fileUrl: undefined, size: undefined, mimeType: undefined }
+      setMainName(undefined)
+      setMainMeta(noMain)
+      setAttachments(files)
+      onFilesChange(() => ({ ...noMain, fileName: undefined, attachments: files }))
+    } catch (e) {
+      alert(errorText(e, 'admin.deleteMainFailed'))
+    } finally {
+      setFilesBusy(false)
+    }
+  }
+
+  const removeAttachment = async (id: number) => {
+    if (!confirm(t('admin.confirmDeleteFile'))) return
+    setFilesBusy(true)
+    try {
+      await deleteAttachment(id)
+      setAttachments((prev) => prev.filter((x: any) => x.id !== id))
+      onFilesChange((m) => ({ attachments: (m.attachments || []).filter((x) => x.id !== id) }))
+    } catch (e) {
+      alert(errorText(e, 'admin.actionFailed'))
+    } finally {
+      setFilesBusy(false)
+    }
+  }
+
+  const makeMain = async (id: number) => {
+    setFilesBusy(true)
+    try {
+      const files = (await markAttachmentAsMain(id)).files || []
+      setAttachments(files)
+      onFilesChange(() => ({ attachments: files }))
+    } catch (e) {
+      alert(errorText(e, 'admin.actionFailed'))
+    } finally {
+      setFilesBusy(false)
+    }
+  }
+
   return (
     <div className="fixed inset-0 z-30 flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/40 z-0" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/40 z-0" onClick={close} />
       <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={t('admin.editTitle')} className="outline-none relative z-10 bg-white w-full max-w-2xl max-h-[85vh] overflow-y-auto scroll-pt-16 scroll-pb-20 rounded-md shadow-lg">
-        <div className="sticky top-0 bg-white border-b p-4 flex items-center justify-between">
+        <div className="sticky top-0 z-10 bg-white border-b p-4 flex items-center justify-between">
           <h3 className="font-semibold">{t('admin.editTitle')}</h3>
-          <button className="p-2 -m-2 text-slate-600 hover:text-slate-900" aria-label={t('common.close')} onClick={onClose}>✕</button>
+          <button className="p-2 -m-2 text-slate-600 hover:text-slate-900 disabled:opacity-50" aria-label={t('common.close')} disabled={filesBusy} onClick={close}>✕</button>
         </div>
         <form className="p-4 space-y-6" onChange={() => setTouched(true)} onSubmit={submit}>
           <div>
@@ -278,32 +334,20 @@ function EditMaterialDialog({ material, onClose, onSaved }: { material: UserMate
           </div>
           <div>
             <h4 className="text-sm font-semibold text-slate-700 mb-3">{t('admin.files')}</h4>
-            <div className="rounded-md border p-3 mb-3 bg-slate-50 text-sm space-y-2">
+            <fieldset disabled={saving || filesBusy} className="min-w-0 rounded-md border p-3 mb-3 bg-slate-50 text-sm space-y-2 disabled:opacity-60">
               <div>
                 <div className="font-medium">{t('admin.mainFiles')}</div>
                 <ul className="list-disc ml-5 space-y-1">
                   {mainName && (
                     <li className="flex items-center gap-2 break-all">
                       <span>{mainName} <span className="text-slate-500">{t('admin.current')}</span></span>
-                      <button type="button" className="shrink-0 text-red-600 hover:underline" onClick={async () => {
-                        try {
-                          if (!confirm(t('admin.confirmDeleteMain'))) return
-                          const res = await deleteMainFile(material.id)
-                          setMainName(undefined)
-                          setMainMeta({ fileUrl: undefined, size: undefined, mimeType: undefined })
-                          setAttachments(res.files || [])
-                        } catch (e) {
-                          alert(errorText(e, 'admin.deleteMainFailed'))
-                        }
-                      }}>{t('common.delete')}</button>
+                      <button type="button" className="shrink-0 text-red-600 hover:underline" onClick={removeMainFile}>{t('common.delete')}</button>
                     </li>
                   )}
                   {attachments.filter((f: any) => f.is_main === 1).map((f: any) => (
                     <li key={f.id} className="flex items-center gap-2">
                       <a href={serverUrl(`/api/files/${f.id}/download`)} className="underline break-all">{f.file_name}</a>
-                      <button type="button" className="text-red-600 hover:underline" onClick={async () => {
-                        try { await deleteAttachment(f.id); setAttachments((prev) => prev.filter((x: any) => x.id !== f.id)) } catch (e) { alert(errorText(e, 'admin.actionFailed')) }
-                      }}>{t('common.delete')}</button>
+                      <button type="button" className="text-red-600 hover:underline" onClick={() => removeAttachment(f.id)}>{t('common.delete')}</button>
                     </li>
                   ))}
                   {(!mainName && attachments.filter((f: any) => f.is_main === 1).length === 0) && (
@@ -318,12 +362,8 @@ function EditMaterialDialog({ material, onClose, onSaved }: { material: UserMate
                     {attachments.filter((f: any) => f.is_main !== 1).map((f: any) => (
                       <li key={f.id} className="flex items-center gap-2">
                         <a href={serverUrl(`/api/files/${f.id}/download`)} className="underline break-all">{f.file_name}</a>
-                        <button type="button" className="text-blue-600 hover:underline" onClick={async () => {
-                          try { const res = await markAttachmentAsMain(f.id); setAttachments(res.files || []) } catch (e) { alert(errorText(e, 'admin.actionFailed')) }
-                        }}>{t('admin.markMain')}</button>
-                        <button type="button" className="text-red-600 hover:underline" onClick={async () => {
-                          try { if (!confirm(t('admin.confirmDeleteFile'))) return; await deleteAttachment(f.id); setAttachments((prev) => prev.filter((x: any) => x.id !== f.id)) } catch (e) { alert(errorText(e, 'admin.actionFailed')) }
-                        }}>{t('common.delete')}</button>
+                        <button type="button" className="text-blue-600 hover:underline" onClick={() => makeMain(f.id)}>{t('admin.markMain')}</button>
+                        <button type="button" className="text-red-600 hover:underline" onClick={() => removeAttachment(f.id)}>{t('common.delete')}</button>
                       </li>
                     ))}
                   </ul>
@@ -331,12 +371,12 @@ function EditMaterialDialog({ material, onClose, onSaved }: { material: UserMate
                   <div className="text-slate-600">{t('admin.noExtraFiles')}</div>
                 )}
               </div>
-            </div>
+            </fieldset>
             <div className="text-sm text-slate-600">{t('admin.addFilesNote')}</div>
           </div>
           <div className="sticky bottom-0 z-10 -mx-4 -mb-4 px-4 py-3 bg-white border-t flex items-center justify-end gap-2">
-            <button type="button" className="btn btn-outline" onClick={onClose}>{t('common.cancel')}</button>
-            <button disabled={!canSave || saving} className={`btn ${(!canSave || saving) ? 'bg-slate-300' : 'btn-primary'}`}>{saving ? t('common.saving') : t('common.save')}</button>
+            <button type="button" className="btn btn-outline" disabled={filesBusy} onClick={close}>{t('common.cancel')}</button>
+            <button disabled={!canSave || saving || filesBusy} className={`btn ${(!canSave || saving || filesBusy) ? 'bg-slate-300' : 'btn-primary'}`}>{saving ? t('common.saving') : t('common.save')}</button>
             {editUploadPct !== null && (
               <div className="h-2 bg-slate-200 rounded overflow-hidden w-40">
                 <div className="h-full bg-primary-500 transition-[width] duration-200" style={{ width: `${editUploadPct}%` }} />

@@ -7,7 +7,7 @@ import { renderWithProviders } from '@/test/render'
 
 vi.mock('@/api/axios', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/api/axios')>()
-  return { ...actual, getMyMaterials: vi.fn(), createMaterial: vi.fn(), editMaterial: vi.fn(), uploadMainFiles: vi.fn(), uploadExtraFiles: vi.fn(), getMaterialFiles: vi.fn() }
+  return { ...actual, getMyMaterials: vi.fn(), createMaterial: vi.fn(), editMaterial: vi.fn(), uploadMainFiles: vi.fn(), uploadExtraFiles: vi.fn(), getMaterialFiles: vi.fn(), deleteAttachment: vi.fn(), deleteMainFile: vi.fn(), markAttachmentAsMain: vi.fn() }
 })
 
 const material = { id: 7, title: 'Fractions quiz', subject: 'Математика', grade: '5', type: 'Конспект', author_id: 1, created_at: '2026-01-01' }
@@ -194,5 +194,102 @@ describe('MyMaterials failed saves', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Save' }))
 
     await waitFor(() => expect(screen.queryByText('Edit material')).not.toBeInTheDocument())
+  }, 30_000)
+})
+
+describe('MyMaterials files in the edit dialog', () => {
+  const first = { id: 1, file_name: 'plan.pdf', file_url: '/uploads/1_____plan.pdf', is_main: 1 }
+  const second = { id: 2, file_name: 'cards.pdf', file_url: '/uploads/2_____cards.pdf', is_main: 0 }
+  const withFiles = { ...material, file_url: '/uploads/0_____main.pdf', file_name: 'main.pdf', attachments: [first, second] }
+
+  beforeEach(() => {
+    vi.mocked(apiModule.getMyMaterials).mockResolvedValue({ materials: [withFiles] })
+    vi.mocked(apiModule.deleteAttachment).mockReset().mockResolvedValue({ ok: true })
+    vi.mocked(apiModule.deleteMainFile).mockReset().mockResolvedValue({ ok: true, material, files: [first, second] })
+    vi.mocked(apiModule.markAttachmentAsMain).mockReset().mockResolvedValue({ ok: true, files: [first, { ...second, is_main: 1 }] })
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    vi.spyOn(window, 'alert').mockImplementation(() => {})
+  })
+
+  async function openDialog() {
+    const user = userEvent.setup()
+    renderWithProviders(<MyMaterials />, { lang: 'en' })
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
+    const dialog = within(screen.getByRole('dialog'))
+    const row = (name: string) => within(dialog.getByText(new RegExp(name)).closest('li')!)
+    return { user, dialog, row }
+  }
+
+  it('takes deleted files off the list even when the dialog is closed with Cancel', async () => {
+    const { user, dialog, row } = await openDialog()
+    for (const name of ['main.pdf', 'plan.pdf']) {
+      await user.click(row(name).getByRole('button', { name: 'Delete' }))
+      await waitFor(() => expect(dialog.queryByText(new RegExp(name))).not.toBeInTheDocument())
+    }
+    await user.click(dialog.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.getByRole('link', { name: 'cards.pdf' })).toBeInTheDocument()
+    for (const name of ['main.pdf', 'plan.pdf']) expect(screen.queryByText(name)).not.toBeInTheDocument()
+  }, 30_000)
+
+  it('keeps a new main file in the list when the dialog is closed with Cancel', async () => {
+    const { user, dialog, row } = await openDialog()
+    await user.click(row('cards.pdf').getByRole('button', { name: 'Make main' }))
+    await waitFor(() => expect(dialog.queryByRole('button', { name: 'Make main' })).not.toBeInTheDocument())
+    await user.click(dialog.getByRole('button', { name: 'Cancel' }))
+
+    expect(screen.getByText('cards.pdf')).toBeInTheDocument()
+    expect(screen.queryByText('Additional files:')).not.toBeInTheDocument()
+  }, 30_000)
+
+  it('asks before it deletes any file', async () => {
+    vi.mocked(window.confirm).mockReturnValue(false)
+    const { user, row } = await openDialog()
+    for (const name of ['main.pdf', 'plan.pdf', 'cards.pdf']) await user.click(row(name).getByRole('button', { name: 'Delete' }))
+    expect(window.confirm).toHaveBeenCalledTimes(3)
+    expect(apiModule.deleteMainFile).not.toHaveBeenCalled()
+    expect(apiModule.deleteAttachment).not.toHaveBeenCalled()
+  }, 30_000)
+
+  it('says when a file could not be deleted or made the main one', async () => {
+    vi.mocked(apiModule.deleteAttachment).mockRejectedValue(new Error('boom'))
+    vi.mocked(apiModule.markAttachmentAsMain).mockRejectedValue(new Error('boom'))
+    const { user, row } = await openDialog()
+    await user.click(row('plan.pdf').getByRole('button', { name: 'Delete' }))
+    await user.click(row('cards.pdf').getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(window.alert).toHaveBeenCalledTimes(2))
+    expect(window.alert).toHaveBeenLastCalledWith('Failed to delete')
+    await user.click(row('cards.pdf').getByRole('button', { name: 'Make main' }))
+    await waitFor(() => expect(window.alert).toHaveBeenLastCalledWith('Failed to save the changes'))
+    expect(row('cards.pdf').getByRole('button', { name: 'Delete' })).toBeInTheDocument()
+  }, 30_000)
+
+  it('does not run Save and a file deletion at the same time', async () => {
+    let finishDelete!: () => void
+    let finishSave!: () => void
+    vi.mocked(apiModule.deleteMainFile).mockReturnValue(new Promise((resolve) => { finishDelete = () => resolve({ ok: true, material, files: [first, second] }) }))
+    vi.mocked(apiModule.editMaterial).mockReturnValue(new Promise((resolve) => { finishSave = () => resolve({ material }) }))
+    vi.mocked(apiModule.getMaterialFiles).mockResolvedValue({ files: [first, second] })
+    const { user, dialog, row } = await openDialog()
+
+    await user.click(row('main.pdf').getByRole('button', { name: 'Delete' }))
+    expect(dialog.getByRole('button', { name: 'Save' })).toBeDisabled()
+    // Closed now, the dialog would leave the old list behind it
+    for (const name of ['Cancel', 'Close']) expect(dialog.getByRole('button', { name })).toBeDisabled()
+    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('dialog').querySelector('.absolute.inset-0')!)
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    finishDelete()
+    await waitFor(() => expect(dialog.getByRole('button', { name: 'Save' })).toBeEnabled())
+
+    await user.click(dialog.getByRole('button', { name: 'Save' }))
+    await user.click(row('plan.pdf').getByRole('button', { name: 'Delete' }))
+    await user.click(row('cards.pdf').getByRole('button', { name: 'Make main' }))
+    expect(apiModule.deleteAttachment).not.toHaveBeenCalled()
+    expect(apiModule.markAttachmentAsMain).not.toHaveBeenCalled()
+    finishSave()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.queryByText('main.pdf')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'plan.pdf' })).toBeInTheDocument()
   }, 30_000)
 })
