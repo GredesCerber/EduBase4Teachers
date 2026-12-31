@@ -42,6 +42,7 @@ Each step is its own branch and PR into `main`.
   - search finds words with punctuation inside (`Let's`, `1.5`, `Excel/Word`);
   - a double click in the forum sends one message and creates one thread; two simultaneous sign-ups with one address give 409, not 500; a blank material title is refused;
   - links typed without `https://` open their own site; "My materials" fits a phone screen; "Saved" shows load and removal errors;
+  - the header menu no longer runs off the screen between 768 and 1280 px (tablets, small laptops): the menu button is shown there;
   - the Vite proxy uses `PORT` from the shell or `server/.env`.
 - 2026-12-23 Seven small defects, each with a test ([PR #16](https://github.com/GredesCerber/EduBase4Teachers/pull/16)): `DB_PATH` from `server/.env` works for the server and `npm run admin`; the API listens on 127.0.0.1 unless `API_HOST` is set; "change password" works right after an e-mail change; spaces around an e-mail do not matter; `/materials/:id/files` and `/mains` store all files of a request or none; the forum file picker is empty after a post; a new `.env` keeps the client on the Vite proxy.
 - 2026-12-23 `domutils` alerts (5), [PR #13](https://github.com/GredesCerber/EduBase4Teachers/pull/13): the news parser uses parse5, css-select and domutils directly instead of cheerio.
