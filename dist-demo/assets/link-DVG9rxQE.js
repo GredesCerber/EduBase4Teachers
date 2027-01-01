@@ -1,1 +1,0 @@
-function e(e){let t=e.trim();return!/^(localhost|[^:/]+\.[^:/]+):\d/i.test(t)&&/^[a-z][a-z0-9+.-]*:/i.test(t)?t:`https://${t.replace(/^\/+/,``)}`}export{e as t};

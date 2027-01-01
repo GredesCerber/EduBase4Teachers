@@ -1,1 +1,0 @@
-var e=`https://github.com/GredesCerber/EduBase4Teachers`;export{e as t};
