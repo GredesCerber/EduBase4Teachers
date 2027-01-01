@@ -70,7 +70,7 @@ export default function Home() {
         <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-16 bg-ink" />
         <div className="wrap relative mt-7 pb-6 md:mt-10">
           <h2 className="sr-only">{t('pages.home.shelf')}</h2>
-          <ul className="-mx-[18px] flex min-h-44 snap-x scroll-px-[18px] gap-3.5 overflow-x-auto px-[18px] pt-3 [scrollbar-width:none] md:mx-0 md:grid md:min-h-56 md:grid-cols-6 md:gap-5 md:overflow-visible md:px-0">
+          <ul className="-mx-[18px] flex min-h-44 snap-x items-end scroll-px-[18px] gap-3.5 overflow-x-auto px-[18px] pt-3 [scrollbar-width:none] md:mx-0 md:grid md:min-h-56 md:grid-cols-6 md:gap-5 md:overflow-visible md:px-0">
             {shelf.map((m) => (
               <li key={m.id} className="w-[41vw] max-w-52 shrink-0 snap-start md:w-auto">
                 <button type="button" className="lift block w-full rounded-lg text-left" aria-label={m.title} title={m.title} onClick={() => setOpenId(m.id)}>

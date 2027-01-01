@@ -60,8 +60,8 @@ export default function Header() {
 
   return (
     <header className="sticky top-0 z-20 bg-sun">
-      <div className="wrap flex h-16 items-center gap-x-4 xl:h-[76px] xl:gap-x-7">
-        <Link to="/" className="mr-auto text-xl font-extrabold tracking-[-0.03em]">EduBase4Teachers</Link>
+      <div className="wrap flex h-16 items-center gap-x-2 sm:gap-x-4 xl:h-[76px] xl:gap-x-7">
+        <Link to="/" className="mr-auto text-lg font-extrabold tracking-[-0.03em] min-[360px]:text-xl">EduBase4Teachers</Link>
 
         <nav aria-label={t('nav.main')} className="hidden items-center gap-7 xl:flex">
           {pages.map(([to, label]) => <NavLink key={to} to={to} className={navLinkClass}>{label}</NavLink>)}
