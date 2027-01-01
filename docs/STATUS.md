@@ -9,7 +9,7 @@ Bring the old pet project to portfolio level for hh and freelance (user's decisi
 - repository description and topics on GitHub;
 - basic tests and CI on GitHub Actions;
 - obvious bugs found in the audit are fixed.
-A demo deploy happens only after a separate "да" from the user.
+The demo was published on 2027-01-01 after the user's "да"; publishing a new version needs one again.
 
 ## Plan (approved by the user 2026-12-19)
 
@@ -37,7 +37,7 @@ Each step is its own branch and PR into `main`.
 - (none)
 
 ## Done recently
-- 2027-01-01 Demo without a server for GitHub Pages, prepared and not published: `npm run build:demo`, `src/demo/`, workflow `pages.yml` (started by hand).
+- 2027-01-01 Demo without a server, published at https://gredescerber.github.io/EduBase4Teachers/ after the user's "да" ([PR #39](https://github.com/GredesCerber/EduBase4Teachers/pull/39)): `npm run build:demo`, `src/demo/`, workflow `pages.yml`. It is not published on a push: after a change start "Demo on GitHub Pages" by hand.
   - Same frontend; axios gets an adapter that answers from data in the browser. Statuses, error codes and search results were compared with the real server on about a hundred requests (once, by hand).
   - Checked in Chromium from a static server under `/EduBase4Teachers/` with a 404.html fallback: search, filters, preview address, downloads, upload and its survival of a reload, favorites, forum, languages, reset, reload of inner pages; no request left the site. CI checks that the ordinary build has nothing of the demo.
   - Reviewed in a fresh context before the pull requests were called ready; 12 findings, all fixed. Among them: two tabs of the demo overwrote each other's changes, and the one-click sign-in could erase them.
@@ -98,7 +98,7 @@ Each step is its own branch and PR into `main`.
 - 2026-12-22 - Security fixes for `sqlite3` 5.1.7 go through `overrides` in package.json: sqlite3 6.0.1 needs GLIBC 2.38 and still pulls tar 7. `node-gyp` is 13.2 because older ones crash with tar 8 ("extract needs input or file"); it is an optional dependency, used only where sqlite3 has no prebuilt binary, and it needs Node >= 22.22.2.
 
 ## Next steps
-The project is at its finish line: nothing is planned, only new real breakage gets fixed. Each of these waits for the user's go-ahead: publishing the demo (switch on GitHub Pages with the source "GitHub Actions", then start the workflow "Demo on GitHub Pages"; needs the user's "да"), rate limiting (goes with a deploy of the server), replacing `sqlite3` (unmaintained; `node:sqlite` is the candidate), a different news source.
+The project is at its finish line: nothing is planned, only new real breakage gets fixed. Each of these waits for the user's go-ahead: rate limiting (goes with a deploy of the server), replacing `sqlite3` (unmaintained; `node:sqlite` is the candidate), a different news source.
 
 ## Open questions
 - (none)

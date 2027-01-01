@@ -37,11 +37,19 @@ export default function DemoBar({ onReset }: { onReset: () => void }) {
     return () => window.removeEventListener(DEMO_UNSAVED_EVENT, onUnsaved)
   }, [])
 
+  // The sign-in page has nothing more to do then. It can also open after the click: its code may still be loading
+  const clicked = useRef(false)
+  useEffect(() => {
+    if (!user || !clicked.current || !/^\/(login|register)\/*$/i.test(location.pathname)) return
+    clicked.current = false
+    navigate(pageAfterAuth(location), { replace: true })
+  }, [user, location, navigate])
+
   const signIn = async () => {
     setBusy(true)
+    clicked.current = true
     try {
       await login(ONE_CLICK_LOGIN, SAMPLE_PASSWORD)
-      if (/^\/(login|register)\/*$/i.test(location.pathname)) navigate(pageAfterAuth(location), { replace: true })
     } finally {
       setBusy(false)
     }

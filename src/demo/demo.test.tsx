@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom'
 import App from '@/App'
 import { api, createMaterial, getMaterials } from '@/api/axios'
 import { AuthProvider } from '@/auth/AuthContext'
@@ -12,6 +12,7 @@ import catalog from '../../shared/catalog.json'
 import { demoAdapter } from './adapter'
 import { createDemoApi, type DemoApi, type DemoRequest } from './api'
 import { initialState } from './data'
+import DemoBar from './DemoBar'
 import DemoSite from './DemoSite'
 import { serveDownloads } from './downloads'
 import { DEMO_UNSAVED_EVENT, type DemoStore } from './store'
@@ -256,6 +257,28 @@ describe('demo site', () => {
     await waitFor(() => expect(screen.getByRole('banner')).toHaveTextContent(content.users[0].name.ru))
     await userEvent.click(within(bar).getAllByRole('button')[0])
     expect(onReset).toHaveBeenCalledTimes(1)
+  })
+
+  it('returns to the page also when the sign-in page opens after the click', async () => {
+    connect()
+    lang = undefined
+    localStorage.setItem('lang', 'en')
+    let go: (to: string) => void = () => {}
+    const Go = () => {
+      go = useNavigate()
+      return <p>{useLocation().pathname}</p>
+    }
+    render(
+      <MemoryRouter initialEntries={['/account/saved']}>
+        <AuthProvider>
+          <I18nProvider><DemoBar onReset={() => {}} /><Go /></I18nProvider>
+        </AuthProvider>
+      </MemoryRouter>
+    )
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign in as Aigerim S.' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Sign in as/ })).not.toBeInTheDocument())
+    act(() => go('/login'))
+    expect(await screen.findByText('/account/my')).toBeInTheDocument()
   })
 
   it('one click signs in also after the password of the teacher was changed, and keeps the changes', async () => {

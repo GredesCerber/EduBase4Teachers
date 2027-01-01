@@ -7,6 +7,8 @@
 
 A website where school teachers in Kazakhstan share lesson materials and find each other's. It has full-text search and filters, favorites, and a forum to discuss teaching practice. The interface is bilingual: English and Russian, switched with EN | RU in the header.
 
+**[Try the demo in your browser](https://gredescerber.github.io/EduBase4Teachers/)**: no installation, made-up data.
+
 ![Demo: a teacher signs in, searches and filters materials, previews and saves one, uploads a new one, reacts in a forum thread and switches the interface to Russian](docs/demo/demo-en.gif)
 
 *Sign-in, search, preview, upload, forum and language switch in under 30 seconds (fictional demo data).*
@@ -85,7 +87,7 @@ Use one of them per database. Then sign in as `aigerim.demo@example.com` with th
 
 `npm run build:demo` builds the same site without a server, for GitHub Pages: the API is replaced by one that runs in the browser (`src/demo/`) over made-up teachers, materials and forum threads. Search, filters, preview, downloads, favorites, uploads, the forum and the language switch work; whatever a visitor does stays in their browser (IndexedDB) until "Start over". The made-up content exists in both languages, so in the demo the language switch translates it too. A bar at the top says that it is a demo and signs in as a demo teacher with one click. There is no administrator in it, and its news are made up.
 
-`npm run preview:demo` opens the result at http://localhost:4173/EduBase4Teachers/. The workflow `.github/workflows/pages.yml` publishes it, only when started by hand and with GitHub Pages switched on in the repository settings. The ordinary build contains nothing of the demo; CI checks that.
+`npm run preview:demo` opens the result at http://localhost:4173/EduBase4Teachers/. The workflow `.github/workflows/pages.yml` publishes it at https://gredescerber.github.io/EduBase4Teachers/ and runs only when started by hand. The ordinary build contains nothing of the demo; CI checks that.
 
 ## Scripts
 
