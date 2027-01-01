@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -16,9 +16,19 @@ const serverEnv = new URL('./server/.env', import.meta.url)
 const PORT = process.env.PORT ?? (fs.existsSync(serverEnv) ? parseEnv(fs.readFileSync(serverEnv, 'utf8')).PORT : undefined)
 const API = `http://127.0.0.1:${PORT || 4000}`
 
+// `--mode demo` builds the site that works without a server (src/demo), for GitHub Pages under this address
+const DEMO_BASE = '/EduBase4Teachers/'
+const demoBuild: Plugin = {
+  name: 'demo-build',
+  transformIndexHtml: { order: 'pre', handler: (html) => html.replace('/src/main.tsx', '/src/demo/main.tsx') },
+  // GitHub Pages answers an address it has no file for, such as /materials, with 404.html: there it is the site itself
+  writeBundle: ({ dir }) => fs.copyFileSync(`${dir}/index.html`, `${dir}/404.html`),
+}
+
 // https://vitejs.dev/config/
-export default defineConfig({
-  plugins: [react()],
+export default defineConfig(({ mode }) => ({
+  ...(mode === 'demo' && { base: DEMO_BASE, build: { outDir: 'dist-demo' } }),
+  plugins: [react(), mode === 'demo' && demoBuild],
   resolve: {
     alias: {
       '@': '/src',
@@ -64,4 +74,4 @@ export default defineConfig({
     },
   },
   preview: { port: 4173 },
-})
+}))
