@@ -71,38 +71,39 @@ export default function FileInput({
 
   return (
     <div className={className}>
-      {label && <span className="block text-sm font-medium mb-1">{label}</span>}
+      {label && <span className="label">{label}</span>}
       <div className="flex items-center gap-2">
         <button
           type="button"
-          className="btn btn-outline bg-white shadow-sm"
+          className="btn btn-outline"
           onClick={openPicker}
           disabled={disabled}
         >
           {buttonText ?? t('pages.fileInput.choose')}
         </button>
         {(selected.length > 0 || emptyNames.length > 0 || largeNames.length > 0 || tooMany) && (
-          <button type="button" className="text-sm text-slate-600 hover:text-slate-900" onClick={clear}>{t('pages.fileInput.clear')}</button>
+          <button type="button" className="link py-2 text-sm" onClick={clear}>{t('pages.fileInput.clear')}</button>
         )}
       </div>
       <input
         ref={inputRef}
         type="file"
         className="sr-only"
+        tabIndex={-1}
         accept={accept}
         multiple={multiple}
         onChange={onChange}
       />
       {emptyNames.length > 0 && (
-        <div role="alert" className="mt-1 text-sm text-red-600 break-words">{t('pages.fileInput.empty', { names: emptyNames.join(', ') })}</div>
+        <div role="alert" className="mt-1 text-sm text-danger break-words">{t('pages.fileInput.empty', { names: emptyNames.join(', ') })}</div>
       )}
       {largeNames.length > 0 && (
-        <div role="alert" className="mt-1 text-sm text-red-600 break-words">{largeNames.join(', ')}: {t('errors.file_too_large')}</div>
+        <div role="alert" className="mt-1 text-sm text-danger break-words">{largeNames.join(', ')}: {t('errors.file_too_large')}</div>
       )}
-      {tooMany && <div role="alert" className="mt-1 text-sm text-red-600">{t('errors.too_many_files')}</div>}
-      {hint && <div className="mt-1 text-xs text-slate-500">{hint}</div>}
+      {tooMany && <div role="alert" className="mt-1 text-sm text-danger">{t('errors.too_many_files')}</div>}
+      {hint && <div className="mt-2 text-sm text-soft">{hint}</div>}
       {selected.length > 0 && (
-        <ul className="mt-2 text-sm text-slate-700 space-y-1 list-disc ml-5">
+        <ul className="mt-2 space-y-1 text-sm break-all">
           {selected.map((f, i) => (
             <li key={i}>
               {f.name}

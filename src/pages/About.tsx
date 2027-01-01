@@ -1,38 +1,40 @@
+import { Link } from 'react-router-dom'
+import PageHead from '@/components/PageHead'
+import { REPO_URL } from '@/constants/links'
 import { useI18n } from '@/i18n/I18nContext'
 
 export default function About() {
   const { t } = useI18n()
+  const can = [
+    { title: t('pages.about.find'), text: t('pages.about.findText'), to: '/materials', link: t('pages.home.toMaterials') },
+    { title: t('pages.about.share'), text: t('pages.about.shareText'), to: '/account/my', link: t('account.add.title') },
+    { title: t('pages.about.discuss'), text: t('pages.about.discussText'), to: '/experience/forum', link: t('pages.home.toForum') },
+  ]
   return (
-    <div className="space-y-6 max-w-3xl">
-      <div>
-        <h1 className="text-2xl font-bold mb-2">{t('pages.about.title')}</h1>
-        <p className="text-slate-700">{t('pages.about.intro')}</p>
+    <>
+      <PageHead title={t('pages.about.title')} text={t('pages.about.intro')} />
+      <div className="wrap space-y-12 py-8 md:space-y-16 md:py-12">
+        <ul className="grid gap-5 md:grid-cols-3">
+          {can.map((c) => (
+            <li key={c.to} className="panel flex flex-col items-start">
+              <h2 className="text-2xl">{c.title}</h2>
+              <p className="mt-3 mb-5">{c.text}</p>
+              <Link to={c.to} className="link mt-auto py-2 font-semibold">{c.link}</Link>
+            </li>
+          ))}
+        </ul>
+        <div className="grid gap-10 md:grid-cols-2">
+          <section>
+            <h2 className="text-3xl">{t('pages.about.forTitle')}</h2>
+            <p className="mt-4 max-w-prose text-lg">{t('pages.about.for')}</p>
+          </section>
+          <section>
+            <h2 className="text-3xl">{t('pages.about.madeTitle')}</h2>
+            <p className="mt-4 max-w-prose text-lg">{t('pages.about.made')}</p>
+            <a href={REPO_URL} className="btn btn-primary mt-5">{t('pages.footer.code')}</a>
+          </section>
+        </div>
       </div>
-
-      <section className="space-y-4">
-        <h2 className="text-xl font-semibold">{t('pages.about.findTitle')}</h2>
-        <ul className="list-disc ml-6 space-y-1 text-slate-700">
-          <li>{t('pages.about.find1')}</li>
-          <li>{t('pages.about.find2')}</li>
-          <li>{t('pages.about.find3')}</li>
-          <li>{t('pages.about.find4')}</li>
-        </ul>
-      </section>
-
-      <section className="space-y-4">
-        <h2 className="text-xl font-semibold">{t('pages.about.forTitle')}</h2>
-        <ul className="list-disc ml-6 space-y-1 text-slate-700">
-          <li>{t('pages.about.for1')}</li>
-          <li>{t('pages.about.for2')}</li>
-          <li>{t('pages.about.for3')}</li>
-          <li>{t('pages.about.for4')}</li>
-        </ul>
-      </section>
-
-      <section className="space-y-4">
-        <h2 className="text-xl font-semibold">{t('pages.about.missionTitle')}</h2>
-        <p className="text-slate-700">{t('pages.about.mission')}</p>
-      </section>
-    </div>
+    </>
   )
 }

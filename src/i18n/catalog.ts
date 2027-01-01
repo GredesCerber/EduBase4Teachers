@@ -18,3 +18,8 @@ export function subjectLabel(value: string, lang: Lang): string {
 export function typeLabel(value: string, lang: Lang): string {
   return lang === 'en' ? TYPE_EN.get(value) ?? value : value
 }
+
+/** Canonical value of a material type: code cannot hold the Russian values themselves. */
+export function typeByEnglishLabel(en: string): string | undefined {
+  return (catalog.types as Entry[]).find((t) => t.en === en)?.value
+}

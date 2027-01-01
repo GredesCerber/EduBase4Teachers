@@ -15,8 +15,8 @@ afterEach(() => {
 
 describe('pages i18n', () => {
   it.each([
-    ['en', 'Browse materials'],
-    ['ru', 'Перейти к материалам'],
+    ['en', 'Full catalogue'],
+    ['ru', 'Весь каталог'],
   ] as const)('Home in %s', (lang, text) => {
     renderWithProviders(<Home />, { lang })
     expect(screen.getByRole('link', { name: text })).toBeInTheDocument()
@@ -40,8 +40,8 @@ describe('pages i18n', () => {
   })
 
   it.each([
-    ['en', '404 — Page not found'],
-    ['ru', '404 — Страница не найдена'],
+    ['en', 'Page not found'],
+    ['ru', 'Страница не найдена'],
   ] as const)('NotFound in %s', (lang, heading) => {
     renderWithProviders(<NotFound />, { lang })
     expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument()

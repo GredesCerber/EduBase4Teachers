@@ -72,7 +72,7 @@ npm run dev:all
 
 Open http://localhost:5173. `npm install` also creates `.env` and `server/.env` from the example files, and the uploads folder.
 
-Optional demo data (three fictional teachers, eight materials, forum threads). While the API is running, run in a second terminal:
+Optional demo data (five fictional teachers, 18 materials, four forum threads; the content is in `shared/demo.json`). While the API is running, run in a second terminal:
 
 ```bash
 npm run seed:demo              # Russian demo content

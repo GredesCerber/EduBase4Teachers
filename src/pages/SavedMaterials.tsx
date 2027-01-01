@@ -1,161 +1,84 @@
 import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
-import AccountNav from '@/components/AccountNav'
-import type { UserMaterial } from '@/types/material'
-import { getFavoriteMaterials, removeFavorite as apiRemoveFavorite, serverUrl } from '@/api/axios'
-import StarButton from '@/components/StarButton'
+import AccountHead from '@/components/AccountHead'
 import ConfirmDialog from '@/components/ConfirmDialog'
+import MaterialCard from '@/components/MaterialCard'
+import MaterialDialog from '@/components/MaterialDialog'
+import type { UserMaterial } from '@/types/material'
+import { getFavoriteMaterials, removeFavorite as apiRemoveFavorite } from '@/api/axios'
 import { useI18n } from '@/i18n/I18nContext'
-import { externalUrl } from '@/utils/link'
+import { toMaterial } from '@/utils/material'
 
 export default function SavedMaterials() {
-  const { t, errorText, formatDate, subjectLabel, typeLabel } = useI18n()
-  const [all, setAll] = useState<UserMaterial[]>([])
+  const { t, errorText } = useI18n()
+  const [all, setAll] = useState<UserMaterial[] | null>(null)
   const [loadError, setLoadError] = useState<{ error: unknown } | null>(null)
   const [removeError, setRemoveError] = useState<{ error: unknown } | null>(null)
-  const [confirmOpen, setConfirmOpen] = useState(false)
-  const [pendingUnsaveId, setPendingUnsaveId] = useState<number | null>(null)
+  const [pendingUnsaveId, setPendingUnsaveId] = useState<string | null>(null)
+  const [openId, setOpenId] = useState<string | null>(null)
 
   useEffect(() => {
-    (async () => {
-      const res = await getFavoriteMaterials()
-      const list: UserMaterial[] = res.materials.map((m: any) => ({
-        id: String(m.id),
-        title: m.title,
-        subject: m.subject,
-        grade: m.grade,
-        type: m.type,
-        authorName: m.author_name,
-        authorId: m.author_id,
-        description: m.description ?? null,
-        link: m.link || undefined,
-        fileUrl: m.file_url || undefined,
-        fileName: m.file_name || undefined,
-        size: m.size || undefined,
-        mimeType: m.mime_type || undefined,
-        createdAt: m.created_at,
-        attachments: m.attachments || [],
-      }))
-      setAll(list)
-    })().catch((error) => setLoadError({ error }))
+    getFavoriteMaterials()
+      .then((res) => setAll(res.materials.map(toMaterial)))
+      .catch((error) => setLoadError({ error }))
   }, [])
 
-  const isSaved = (id: number | string) => all.some((m) => Number(m.id) === Number(id))
-  const requestUnsave = (id: number) => {
-    setPendingUnsaveId(id)
-    setConfirmOpen(true)
-  }
   const confirmUnsave = async () => {
     if (pendingUnsaveId == null) return
     setRemoveError(null)
     try {
-      await apiRemoveFavorite(pendingUnsaveId)
-      setAll((prev) => prev.filter((x) => Number(x.id) !== pendingUnsaveId))
+      await apiRemoveFavorite(Number(pendingUnsaveId))
+      setAll((prev) => prev && prev.filter((x) => x.id !== pendingUnsaveId))
     } catch (error) {
       setRemoveError({ error })
     }
     setPendingUnsaveId(null)
-    setConfirmOpen(false)
   }
 
-  return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold">{t('nav.account')}</h1>
-      <AccountNav />
+  const opened = all?.find((m) => m.id === openId)
 
-      <section className="space-y-3">
-        <h2 className="font-semibold">{t('nav.saved')}</h2>
-        {removeError && <div role="alert" className="text-sm text-red-600">{errorText(removeError.error, 'admin.actionFailed')}</div>}
-        <ul className="divide-y bg-white border rounded-md">
-          {all.map((m) => (
-            <li key={m.id} className="p-4 hover:bg-sky-50 flex items-start justify-between gap-4">
-              <div className="flex-1 min-w-0">
-                <div className="font-medium break-words sm:truncate" title={m.title}>{m.title}</div>
-                <div className="text-sm text-slate-600">{subjectLabel(m.subject)} · {t('common.grade', { n: m.grade })} · {typeLabel(m.type)}<span className="sm:hidden"> · {formatDate(m.createdAt)}</span></div>
-                {m.authorName && (
-                  <div className="text-sm text-slate-700">{t('common.author')}: {m.authorName}</div>
-                )}
-                {m.link && (
-                  <div className="text-sm mt-1">
-                    {t('materials.link')}: <a href={externalUrl(m.link)} target="_blank" rel="noreferrer" className="underline">{t('materials.linkOpen')}</a>
-                  </div>
-                )}
-                {(() => {
-                  const attachments = Array.isArray(m.attachments) ? m.attachments : []
-                  const mainFiles = attachments.filter((f: any) => f?.is_main === 1)
-                  const extraFiles = attachments.filter((f: any) => f?.is_main !== 1)
-                  const hasLegacyMain = Boolean(m.fileUrl)
-                  return (
-                    <>
-                      {(hasLegacyMain || mainFiles.length > 0) && (
-                        <div className="text-sm mt-2 space-y-1">
-                          <div className="font-medium">{t('materials.mainFiles')}:</div>
-                          <ul className="list-disc ml-5">
-                            {hasLegacyMain && (
-                              <li>
-                                <a href={serverUrl(`/api/materials/${m.id}/download`)} className="inline-flex underline break-all py-1.5 sm:py-0">
-                                  {m.fileName || t('materials.downloadMain')}
-                                </a>
-                              </li>
-                            )}
-                            {mainFiles.map((f: any) => (
-                              <li key={f.id}>
-                                <a href={serverUrl(`/api/files/${f.id}/download`)} className="inline-flex underline break-all py-1.5 sm:py-0">{f.file_name}</a>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                      {extraFiles.length > 0 && (
-                        <div className="text-sm mt-2 space-y-1">
-                          <div className="font-medium">{t('materials.extraFiles')}:</div>
-                          <ul className="list-disc ml-5">
-                            {extraFiles.map((f: any) => (
-                              <li key={f.id}>
-                                <a href={serverUrl(`/api/files/${f.id}/download`)} className="inline-flex underline break-all py-1.5 sm:py-0">{f.file_name}</a>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                    </>
-                  )
-                })()}
-                {m.description && (
-                  <div className="text-sm mt-2 whitespace-pre-wrap">{m.description}</div>
-                )}
-              </div>
-              <div className="flex items-center gap-3 shrink-0">
-                <div className="hidden sm:block text-xs text-slate-500 whitespace-nowrap self-start">
-                  {formatDate(m.createdAt)}
-                </div>
-                <StarButton
-                  title={t('materials.removeFromSaved')}
-                  active={isSaved(m.id)}
-                  onClick={() => requestUnsave(Number(m.id))}
-                  className={'text-yellow-500'}
-                />
-              </div>
+  return (
+    <>
+      <AccountHead />
+      <div className="wrap py-8 md:py-10">
+        <h2 className="mb-6 text-3xl">{t('nav.saved')}</h2>
+        {removeError && <p role="alert" className="mb-5 text-danger">{errorText(removeError.error, 'admin.actionFailed')}</p>}
+        {loadError && <p role="alert" className="text-danger">{errorText(loadError.error, 'materials.loadError')}</p>}
+        {!loadError && !all && <p role="status" className="text-soft">{t('common.loading')}</p>}
+        {all?.length === 0 && (
+          <div className="panel max-w-2xl">
+            <p className="text-lg">{t('materials.savedEmpty')}</p>
+            <Link to="/materials" className="btn btn-primary mt-5">{t('pages.home.toMaterials')}</Link>
+          </div>
+        )}
+        <ul className="grid grid-cols-2 gap-x-4 gap-y-9 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-6 xl:grid-cols-5">
+          {all?.map((m) => (
+            <li key={m.id}>
+              <MaterialCard
+                material={m}
+                onOpen={() => setOpenId(m.id)}
+                star={{ active: true, title: t('materials.removeFromSaved'), onClick: () => setPendingUnsaveId(m.id) }}
+              />
             </li>
           ))}
-          {loadError && <li role="alert" className="p-4 text-red-600">{errorText(loadError.error, 'materials.loadError')}</li>}
-          {!loadError && all.length === 0 && (
-            <li className="p-4 text-slate-500">
-              <p>{t('materials.savedEmpty')}</p>
-              <Link to="/materials" className="btn btn-outline mt-3">{t('pages.home.toMaterials')}</Link>
-            </li>
-          )}
         </ul>
-      </section>
+      </div>
+      {opened && (
+        <MaterialDialog
+          material={opened}
+          onClose={() => setOpenId(null)}
+          onViewed={(id) => setAll((prev) => prev && prev.map((m) => (m.id === id ? { ...m, views: (m.views ?? 0) + 1 } : m)))}
+        />
+      )}
       <ConfirmDialog
-        open={confirmOpen}
+        open={pendingUnsaveId !== null}
         title={t('materials.removeSavedTitle')}
         description={t('materials.removeSavedDesc')}
         confirmText={t('materials.remove')}
         cancelText={t('common.cancel')}
         onConfirm={confirmUnsave}
-        onCancel={() => { setConfirmOpen(false); setPendingUnsaveId(null) }}
+        onCancel={() => setPendingUnsaveId(null)}
       />
-    </div>
+    </>
   )
 }

@@ -1,15 +1,19 @@
+import { Link } from 'react-router-dom'
+import { REPO_URL } from '@/constants/links'
 import { useI18n } from '@/i18n/I18nContext'
 
 export default function Footer() {
   const { t } = useI18n()
+  const link = 'inline-block py-2 underline-offset-4 hover:underline'
   return (
-    <footer className="border-t bg-white">
-      <div className="container py-6 text-sm text-slate-600 flex flex-col md:flex-row gap-2 md:items-center md:justify-between">
-        <div>© {new Date().getFullYear()} EduBase4Teachers</div>
-        <div>
-          {t('pages.footer.contacts')} <a href="mailto:contact@edubase.local" className="underline">contact@edubase.local</a> <span className="hidden sm:inline">·</span>
-          <a href="tel:+7-000-000-00-00" className="underline block sm:inline sm:ml-2 whitespace-nowrap">+7 000 000-00-00</a>
-        </div>
+    <footer className="bg-ink text-white [&_:focus-visible]:outline-sun [&_:focus-visible]:shadow-none">
+      <div className="wrap flex flex-col gap-4 py-8 md:flex-row md:items-center md:justify-between">
+        <p>EduBase4Teachers, {t('pages.footer.about')}</p>
+        <ul className="flex flex-wrap gap-x-6">
+          <li><Link to="/about" className={link}>{t('nav.about')}</Link></li>
+          <li><a href={REPO_URL} className={link}>{t('pages.footer.code')}</a></li>
+          <li><a href={`${REPO_URL}/issues`} className={link}>{t('pages.footer.issues')}</a></li>
+        </ul>
       </div>
     </footer>
   )

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import Section from '@/components/Section'
+import PageHead from '@/components/PageHead'
 import { getInformNews, serverUrl } from '@/api/axios'
 import { useI18n } from '@/i18n/I18nContext'
 
@@ -40,48 +40,42 @@ export default function News() {
   }, [])
 
   return (
-    <div className="space-y-6 max-w-5xl">
-      <h1 className="text-2xl font-bold">{t('nav.news')}</h1>
-      <Section title={t('pages.news.sectionTitle')} description={t('pages.news.sectionDescription')}>
-        {loading && <div className="text-slate-600">{t('common.loading')}</div>}
-        {error && <div className="text-red-600">{t('pages.news.loadFailed')}</div>}
-        {!loading && !error && (
-          <ul className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {items.map((n, i) => (
-              <li key={i} className="border rounded-md overflow-hidden bg-white">
-                <a href={n.url} target="_blank" rel="noreferrer" className="block w-full h-40 bg-slate-100">
-                  {n.image ? (
-                    <img
-                      src={serverUrl(n.image)}
-                      alt=""
-                      className="w-full h-40 object-cover"
-                      onError={(e) => {
-                        // Hide broken image; keep placeholder background
-                        (e.currentTarget as HTMLImageElement).style.display = 'none'
-                      }}
-                    />
-                  ) : null}
-                </a>
-                <div className="p-3 space-y-2">
-                  <a href={n.url} target="_blank" rel="noreferrer" className="font-medium hover:underline line-clamp-3 block">
-                    {n.title}
-                  </a>
-                  {n.publishedAt && <div className="text-xs text-slate-500">{n.publishedAt}</div>}
-                  {n.summary && <div className="text-sm text-slate-700 line-clamp-3">{n.summary}</div>}
-                  <div className="pt-1">
-                    <a href={n.url} target="_blank" rel="noreferrer" className="text-primary-600 hover:underline">{t('pages.news.openSource')}</a>
-                  </div>
-                </div>
-              </li>
-            ))}
-            {items.length === 0 && !loading && !error && (
-              <li className="text-slate-600">
-                {unavailable ? t('pages.news.unavailable') : t('pages.news.empty')}
-              </li>
-            )}
-          </ul>
+    <>
+      <PageHead title={t('nav.news')} text={t('pages.news.sectionDescription')} />
+      <div className="wrap py-8 md:py-10">
+        {loading && <p role="status" className="text-soft">{t('common.loading')}</p>}
+        {error && <p role="alert" className="text-danger">{t('pages.news.loadFailed')}</p>}
+        {!loading && !error && items.length === 0 && (
+          <div className="panel max-w-2xl">
+            <p className="text-lg">{unavailable ? t('pages.news.unavailable') : t('pages.news.empty')}</p>
+            <a href="https://www.inform.kz" target="_blank" rel="noreferrer" className="btn btn-primary mt-5">{t('pages.news.openSource')}</a>
+          </div>
         )}
-      </Section>
-    </div>
+        <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+          {items.map((n, i) => (
+            <li key={i} className="relative">
+              <div className="mb-4 h-48 overflow-hidden rounded-2xl bg-sand">
+                {n.image ? (
+                  <img
+                    src={serverUrl(n.image)}
+                    alt=""
+                    className="h-full w-full object-cover"
+                    onError={(e) => {
+                      // Hide broken image; keep placeholder background
+                      (e.currentTarget as HTMLImageElement).style.display = 'none'
+                    }}
+                  />
+                ) : null}
+              </div>
+              <h2 className="text-xl leading-snug">
+                <a href={n.url} target="_blank" rel="noreferrer" className="decoration-2 underline-offset-4 after:absolute after:inset-0 after:content-[''] hover:underline">{n.title}</a>
+              </h2>
+              {n.summary && <p className="mt-2 line-clamp-4">{n.summary}</p>}
+              {n.publishedAt && <p className="mt-2 text-sm text-soft">{n.publishedAt}</p>}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </>
   )
 }

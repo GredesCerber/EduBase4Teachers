@@ -1,27 +1,25 @@
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { authLinkState } from '@/auth/returnTo'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '@/auth/AuthContext'
 import { useI18n } from '@/i18n/I18nContext'
 import { LANGS } from '@/i18n/lang'
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
-  `px-3 py-2 rounded-md text-sm font-medium whitespace-nowrap leading-tight ${
-    isActive ? 'bg-primary-100 text-primary-900' : 'text-slate-700 hover:bg-sky-100'
-  }`
+  `py-2 font-medium whitespace-nowrap border-b-[3px] ${isActive ? 'border-ink' : 'border-transparent hover:border-ink/35'}`
 
-/** EN | RU toggle; the choice is saved in localStorage by the I18nProvider. */
+/** RU | EN toggle; the choice is saved in localStorage by the I18nProvider. */
 export function LanguageSwitch() {
   const { lang, setLang, t } = useI18n()
   return (
-    <div role="group" aria-label={t('nav.language')} className="shrink-0 flex items-center rounded-md border border-slate-200 overflow-hidden text-xs font-semibold">
+    <div role="group" aria-label={t('nav.language')} className="flex shrink-0 items-center text-sm">
       {LANGS.map((l) => (
         <button
           key={l}
           type="button"
           onClick={() => setLang(l)}
           aria-pressed={lang === l}
-          className={`px-3 py-2.5 xl:px-2 xl:py-1 ${lang === l ? 'bg-primary-600 text-white' : 'text-slate-600 hover:bg-sky-100'}`}
+          className={`min-h-11 px-2 ${lang === l ? 'font-bold underline decoration-[3px] underline-offset-[6px]' : 'hover:underline underline-offset-[6px]'}`}
         >
           {l.toUpperCase()}
         </button>
@@ -34,144 +32,93 @@ export default function Header() {
   const { user, logout } = useAuth()
   const { t } = useI18n()
   const location = useLocation()
-  const isExperienceActive = location.pathname.startsWith('/experience')
-  const isAccountActive = location.pathname.startsWith('/account')
   const [open, setOpen] = useState(false)
+  const menuButton = useRef<HTMLButtonElement | null>(null)
+
+  useEffect(() => setOpen(false), [location])
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setOpen(false)
+      menuButton.current?.focus()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
+
+  const pages = [
+    ['/materials', t('nav.materials')],
+    ['/experience/forum', t('nav.forum')],
+    ['/news', t('nav.news')],
+    ['/about', t('nav.about')],
+    ...(user?.is_admin ? [['/admin/materials', t('nav.admin')]] : []),
+  ]
+  const auth = authLinkState(location)
+  const mobileLink = 'block border-b-2 border-ink/15 py-3.5 text-xl font-semibold'
+
   return (
-    <header className="fixed top-0 inset-x-0 z-20 bg-white border-b shadow-sm">
-      <div className="container flex items-center justify-between h-16">
-        <Link to="/" className="font-bold text-primary-700 text-lg">
-          EduBase4Teachers
-        </Link>
-        <div className="xl:hidden flex items-center gap-1">
+    <header className="sticky top-0 z-20 bg-sun">
+      <div className="wrap flex h-16 items-center gap-x-2 sm:gap-x-4 xl:h-[76px] xl:gap-x-7">
+        <Link to="/" className="mr-auto text-lg font-extrabold tracking-[-0.03em] min-[360px]:text-xl">EduBase4Teachers</Link>
+
+        <nav aria-label={t('nav.main')} className="hidden items-center gap-7 xl:flex">
+          {pages.map(([to, label]) => <NavLink key={to} to={to} className={navLinkClass}>{label}</NavLink>)}
+        </nav>
         <LanguageSwitch />
+        <div className="hidden min-w-0 items-center gap-6 xl:flex">
+          {user ? (
+            <>
+              {/* The name gives way first: a long one must not push "Log out" off the screen */}
+              <NavLink to="/account/my" className={(s) => `${navLinkClass(s)} max-w-44 truncate`} title={`${t('nav.account')}: ${user.name}`}>{user.name}</NavLink>
+              <button type="button" onClick={logout} className={navLinkClass({ isActive: false })}>{t('nav.logout')}</button>
+            </>
+          ) : (
+            <>
+              <NavLink to="/login" state={auth} className={navLinkClass}>{t('nav.login')}</NavLink>
+              <NavLink to="/register" state={auth} className={navLinkClass}>{t('nav.register')}</NavLink>
+            </>
+          )}
+          <Link to="/account/my" className="btn btn-primary shrink-0">{t('account.add.title')}</Link>
+        </div>
+
         <button
-          className="xl:hidden px-3 py-2 rounded hover:bg-sky-100"
-          aria-label={t('nav.menuOpen')}
+          ref={menuButton}
+          type="button"
+          className="-mr-2.5 flex size-11 items-center justify-center rounded-full xl:hidden"
+          aria-label={open ? t('nav.menuClose') : t('nav.menuOpen')}
           aria-expanded={open}
+          aria-controls="mobile-menu"
           onClick={() => setOpen((v) => !v)}
         >
-          ☰
+          <svg className="size-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+            {open ? <path d="M5 5l14 14M19 5 5 19" /> : <path d="M3 7h18M3 12h18M3 17h18" />}
+          </svg>
         </button>
-        </div>
-  <nav className="hidden xl:flex gap-2 items-center min-w-0">
-          <NavLink to="/" className={navLinkClass}>{t('nav.home')}</NavLink>
-          <NavLink to="/materials" className={navLinkClass}>
-            {t('nav.materials')}
-          </NavLink>
-          {user?.is_admin ? (
-            <NavLink to="/admin/materials" className={navLinkClass}>
-              {t('nav.admin')}
-            </NavLink>
-          ) : null}
-          <div className="relative group">
-            <Link to="/experience/forum" className={navLinkClass({ isActive: isExperienceActive })}>
-              {t('nav.experience')}
-            </Link>
-            <div className="absolute left-0 top-full z-20 w-64 bg-white border rounded-md shadow-md p-2 flex flex-col
-                            opacity-0 invisible translate-y-1 pointer-events-none transition
-                            group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:pointer-events-auto">
-              <NavLink to="/experience/forum" className={navLinkClass}>
-                {t('nav.forum')}
-              </NavLink>
-              <NavLink to="/experience/best-practices" className={navLinkClass}>
-                {t('nav.best')}
-              </NavLink>
-            </div>
-          </div>
-          {user && (
-            <div className="relative group">
-              <Link to="/account/my" className={navLinkClass({ isActive: isAccountActive })}>
-                {t('nav.account')}
-              </Link>
-              <div className="absolute left-0 top-full z-20 w-64 bg-white border rounded-md shadow-md p-2 flex flex-col
-                              opacity-0 invisible translate-y-1 pointer-events-none transition
-                              group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:pointer-events-auto">
-                <NavLink to="/account/my" className={navLinkClass}>
-                  {t('nav.my')}
-                </NavLink>
-                <NavLink to="/account/saved" className={navLinkClass}>
-                  {t('nav.saved')}
-                </NavLink>
-                <NavLink to="/account/settings" className={navLinkClass}>
-                  {t('nav.settings')}
-                </NavLink>
-                {user.is_admin ? (
-                  <NavLink to="/admin/materials" className={navLinkClass}>
-                    {t('nav.adminMaterials')}
-                  </NavLink>
-                ) : null}
-              </div>
-            </div>
-          )}
-          <NavLink to="/news" className={navLinkClass}>
-            {t('nav.news')}
-          </NavLink>
-          <NavLink to="/about" className={navLinkClass}>
-            {t('nav.about')}
-          </NavLink>
-          <LanguageSwitch />
-          <div className="ml-3 pl-3 border-l min-w-0">
-            {!user ? (
-              <div className="flex gap-1">
-                <NavLink to="/login" state={authLinkState(location)} className={navLinkClass}>{t('nav.login')}</NavLink>
-                <NavLink to="/register" state={authLinkState(location)} className={navLinkClass}>{t('nav.register')}</NavLink>
-              </div>
+      </div>
+
+      {open && (
+        <nav id="mobile-menu" aria-label={t('nav.main')} className="absolute inset-x-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto bg-sun shadow-[0_24px_40px_rgb(23_21_15/0.25)] xl:hidden">
+          <div className="wrap pb-6">
+            {pages.map(([to, label]) => <NavLink key={to} to={to} className={mobileLink}>{label}</NavLink>)}
+            {user ? (
+              <>
+                <p className="mt-5 break-words text-sm">{user.name}</p>
+                <NavLink to="/account/my" className={mobileLink}>{t('nav.my')}</NavLink>
+                <NavLink to="/account/saved" className={mobileLink}>{t('nav.saved')}</NavLink>
+                <NavLink to="/account/settings" className={mobileLink}>{t('nav.settings')}</NavLink>
+                <button type="button" onClick={() => { logout(); setOpen(false) }} className="btn btn-primary mt-5 w-full">{t('nav.logout')}</button>
+              </>
             ) : (
-              <div className="flex items-center gap-2">
-                {/* The name gives way first: a long one must not push "Log out" off the screen */}
-                <span className="text-sm text-slate-700 truncate" title={user.name}>{user.name}</span>
-                {user.is_admin ? (
-                  <span
-                    className="px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-medium bg-primary-100 text-primary-800 border border-primary-200"
-                    title={t('nav.adminBadgeTitle')}
-                  >
-                    {t('nav.adminBadge')}
-                  </span>
-                ) : null}
-                <button
-                  onClick={logout}
-                  className="btn btn-primary shrink-0 whitespace-nowrap"
-                >
-                  {t('nav.logout')}
-                </button>
+              <div className="mt-5 grid grid-cols-2 gap-3">
+                <Link to="/login" state={auth} className="btn btn-primary">{t('nav.login')}</Link>
+                <Link to="/register" state={auth} className="btn btn-outline">{t('nav.register')}</Link>
               </div>
             )}
           </div>
         </nav>
-        {open && (
-          <div className="xl:hidden absolute left-0 right-0 top-16 max-h-[calc(100dvh-4rem)] overflow-y-auto bg-white border-b shadow-sm">
-            <div className="container py-2 flex flex-col gap-1 [&>a]:py-3">
-              <NavLink to="/" className={`${navLinkClass({ isActive: false })} whitespace-nowrap`} onClick={() => setOpen(false)}>{t('nav.home')}</NavLink>
-              <NavLink to="/materials" className={`${navLinkClass({ isActive: false })} whitespace-nowrap`} onClick={() => setOpen(false)}>{t('nav.materials')}</NavLink>
-              <NavLink to="/experience/forum" className={`${navLinkClass({ isActive: false })} whitespace-nowrap`} onClick={() => setOpen(false)}>{t('nav.experience')}</NavLink>
-              <NavLink to="/news" className={`${navLinkClass({ isActive: false })} whitespace-nowrap`} onClick={() => setOpen(false)}>{t('nav.news')}</NavLink>
-              <NavLink to="/about" className={`${navLinkClass({ isActive: false })} whitespace-nowrap`} onClick={() => setOpen(false)}>{t('nav.about')}</NavLink>
-              {!user ? (
-                <>
-                  <NavLink to="/login" state={authLinkState(location)} className={navLinkClass} onClick={() => setOpen(false)}>{t('nav.login')}</NavLink>
-                  <NavLink to="/register" state={authLinkState(location)} className={navLinkClass} onClick={() => setOpen(false)}>{t('nav.register')}</NavLink>
-                </>
-              ) : (
-                <>
-                  <NavLink to="/account/my" className={`${navLinkClass({ isActive: false })} whitespace-nowrap`} onClick={() => setOpen(false)}>{t('nav.my')}</NavLink>
-                  <NavLink to="/account/saved" className={`${navLinkClass({ isActive: false })} whitespace-nowrap`} onClick={() => setOpen(false)}>{t('nav.saved')}</NavLink>
-                  <NavLink to="/account/settings" className={`${navLinkClass({ isActive: false })} whitespace-nowrap`} onClick={() => setOpen(false)}>{t('nav.settings')}</NavLink>
-                  {user.is_admin ? (
-                    <NavLink to="/admin/materials" className={`${navLinkClass({ isActive: false })} whitespace-nowrap`} onClick={() => setOpen(false)}>{t('nav.adminMaterials')}</NavLink>
-                  ) : null}
-                  <button
-                    onClick={() => { logout(); setOpen(false) }}
-                    className="btn btn-outline mt-3 mb-1 min-h-11"
-                  >
-                    {t('nav.logout')}
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
+      )}
     </header>
   )
 }

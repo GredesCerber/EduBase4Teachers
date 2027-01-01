@@ -3,6 +3,8 @@
 // or `npm run seed:demo -- --lang en` (English content).
 // Target another API with API_URL=http://host:port/api. Demo password: demo1234.
 
+import { readFileSync } from 'node:fs'
+
 const API = (process.env.API_URL || 'http://localhost:4000/api').replace(/\/+$/, '')
 const PASSWORD = 'demo1234'
 
@@ -11,97 +13,12 @@ const PASSWORD = 'demo1234'
 const langArg = process.argv.find((a, i, all) => all[i - 1] === '--lang') || process.argv.find((a) => a.startsWith('--lang='))?.slice(7)
 const LANG = (langArg || process.env.SEED_LANG || 'ru').toLowerCase()
 
-// Subjects and types are canonical values (see shared/catalog.json); the UI shows them translated.
-const DATA = {
-  ru: {
-    users: [
-      { email: 'aigerim.demo@example.com', name: 'Айгерим С. (демо)' },
-      { email: 'ivan.demo@example.com', name: 'Иван П. (демо)' },
-      { email: 'dana.demo@example.com', name: 'Дана К. (демо)' },
-    ],
-    materials: [
-      { by: 0, title: 'Квадратные уравнения: конспект урока', subject: 'Алгебра', grade: '8', type: 'Конспект', description: 'Разбор дискриминанта, теорема Виета, 12 задач с ответами.' },
-      { by: 1, title: 'Законы Ньютона в примерах', subject: 'Физика', grade: '9', type: 'Презентация', description: 'Презентация на 20 слайдов с опытами и вопросами для обсуждения.' },
-      { by: 2, title: 'СОР: Клетка и её строение', subject: 'Биология', grade: '7', type: 'СОР', description: 'Суммативное оценивание за раздел, два варианта, критерии и дескрипторы.' },
-      { by: 0, title: 'Алгоритмы и блок-схемы', subject: 'Информатика', grade: '6', type: 'Планы уроков', description: 'Серия из трёх уроков: линейные, ветвящиеся и циклические алгоритмы.' },
-      { by: 1, title: 'Present Simple vs Present Continuous', subject: 'Английский язык', grade: '5', type: 'Раздаточные материалы', description: 'Карточки с заданиями и ключи для проверки.' },
-      { by: 2, title: 'Абай Кунанбаев: слова назидания', subject: 'Казахская литература', grade: '10', type: 'Методические рекомендации', description: 'Как организовать обсуждение текста в группах.' },
-      { by: 0, title: 'Тест по теме «Площади фигур»', subject: 'Геометрия', grade: '8', type: 'Тесты', description: '20 вопросов с выбором ответа, время выполнения 25 минут.' },
-      { by: 1, title: 'Периодическая система: КСП на четверть', subject: 'Химия', grade: '8', type: 'КСП', description: 'Краткосрочные планы на 8 уроков с целями обучения.' },
-    ],
-    threads: [
-      {
-        by: 1,
-        title: 'Как вы проводите рефлексию в конце урока?',
-        posts: [
-          { by: 1, content: 'Коллеги, поделитесь приёмами рефлексии, которые занимают не больше 3 минут.' },
-          { by: 0, content: '«Три предложения»: что узнал, что было трудно, что хочу спросить. Дети пишут на стикерах.' },
-          { by: 2, content: 'Использую «светофор» — зелёный, жёлтый, красный. Быстро и сразу видно, кому нужна помощь.' },
-        ],
-      },
-      {
-        by: 2,
-        title: 'Подборка онлайн-тренажёров по математике',
-        posts: [{ by: 2, content: 'Собираю список бесплатных тренажёров для 5–9 классов. Что используете вы?' }],
-      },
-      {
-        by: 0,
-        title: 'Критерии оценивания для проектной работы',
-        posts: [
-          { by: 0, content: 'Ищу удобный шаблон критериев для групповых проектов по информатике.' },
-          { by: 1, content: 'Делюсь своим: 4 критерия по 5 баллов, отдельно оцениваем презентацию.' },
-        ],
-      },
-    ],
-  },
-  en: {
-    users: [
-      { email: 'aigerim.demo@example.com', name: 'Aigerim S. (demo)' },
-      { email: 'ivan.demo@example.com', name: 'Ivan P. (demo)' },
-      { email: 'dana.demo@example.com', name: 'Dana K. (demo)' },
-    ],
-    materials: [
-      { by: 0, title: 'Quadratic equations: lesson notes', subject: 'Алгебра', grade: '8', type: 'Конспект', description: 'The discriminant, Vieta\'s theorem and 12 practice problems with answers.' },
-      { by: 1, title: "Newton's laws through examples", subject: 'Физика', grade: '9', type: 'Презентация', description: 'A 20-slide presentation with experiments and discussion questions.' },
-      { by: 2, title: 'Unit assessment: the cell and its structure', subject: 'Биология', grade: '7', type: 'СОР', description: 'Summative assessment for the unit: two versions, criteria and descriptors.' },
-      { by: 0, title: 'Algorithms and flowcharts', subject: 'Информатика', grade: '6', type: 'Планы уроков', description: 'Three lessons: linear, branching and looping algorithms.' },
-      { by: 1, title: 'Present Simple vs Present Continuous', subject: 'Английский язык', grade: '5', type: 'Раздаточные материалы', description: 'Task cards with answer keys.' },
-      { by: 2, title: 'Abai Kunanbayev: the Book of Words', subject: 'Казахская литература', grade: '10', type: 'Методические рекомендации', description: 'How to run a group discussion of the text.' },
-      { by: 0, title: 'Quiz: area of shapes', subject: 'Геометрия', grade: '8', type: 'Тесты', description: '20 multiple-choice questions, 25 minutes.' },
-      { by: 1, title: 'The periodic table: lesson plans for the term', subject: 'Химия', grade: '8', type: 'КСП', description: 'Short-term plans for 8 lessons with learning objectives.' },
-    ],
-    threads: [
-      {
-        by: 1,
-        title: 'How do you run reflection at the end of a lesson?',
-        posts: [
-          { by: 1, content: 'Colleagues, please share reflection techniques that take no more than 3 minutes.' },
-          { by: 0, content: '"Three sentences": what I learned, what was hard, what I want to ask. Students write them on sticky notes.' },
-          { by: 2, content: 'I use a "traffic light": green, yellow, red. It is quick and shows at once who needs help.' },
-        ],
-      },
-      {
-        by: 2,
-        title: 'Online math practice tools: a collection',
-        posts: [{ by: 2, content: 'I am putting together a list of free practice tools for grades 5-9. What do you use?' }],
-      },
-      {
-        by: 0,
-        title: 'Assessment criteria for project work',
-        posts: [
-          { by: 0, content: 'Looking for a handy criteria template for group projects in computer science.' },
-          { by: 1, content: 'Here is mine: 4 criteria, 5 points each, and the presentation is graded separately.' },
-        ],
-      },
-    ],
-  },
-}
-
-if (!DATA[LANG]) {
-  console.error(`[seed] Unknown --lang "${LANG}". Use: ${Object.keys(DATA).join(', ')}`)
+// The content is shared with the demo build (src/demo). Subjects and types are canonical values (see shared/catalog.json); the UI shows them translated.
+const DEMO = JSON.parse(readFileSync(new URL('../shared/demo.json', import.meta.url), 'utf8'))
+if (!(LANG in DEMO.users[0].name)) {
+  console.error(`[seed] Unknown --lang "${LANG}". Use: ${Object.keys(DEMO.users[0].name).join(', ')}`)
   process.exit(1)
 }
-const { users, materials, threads } = DATA[LANG]
 
 // A minimal valid one-page PDF with an ASCII caption.
 function demoPdf(caption) {
@@ -153,42 +70,40 @@ async function main() {
   const health = await call('GET', '/health').catch(() => null)
   if (!health || health.status !== 200) throw new Error(`API is not reachable at ${API}. Start it with: npm run dev:server`)
 
+  const { users, materials, threads } = DEMO
   const tokens = []
-  for (const u of users) tokens.push(await signIn(u))
+  for (const u of users) tokens.push(await signIn({ email: u.email, name: u.name[LANG] }))
   console.log(`[seed] language: ${LANG}; users: ${users.length} (password: ${PASSWORD})`)
 
-  const createdIds = []
-  for (const [i, m] of materials.entries()) {
+  // The oldest first. The server orders by whole seconds, so neighbours may change places
+  for (const m of [...materials].sort((x, y) => y.daysAgo - x.daysAgo)) {
     const form = new FormData()
-    for (const k of ['title', 'subject', 'grade', 'type', 'description']) form.append(k, m[k])
-    form.append('file', demoPdf(`EduBase4Teachers demo material ${i + 1}`), `demo-material-${i + 1}.pdf`)
+    for (const k of ['subject', 'grade', 'type']) form.append(k, m[k])
+    for (const k of ['title', 'description']) form.append(k, m[k][LANG])
+    form.append('file', demoPdf(`EduBase4Teachers demo: ${m.title.en}`), `${m.file.name[LANG]}.pdf`)
     const r = await call('POST', '/materials', { token: tokens[m.by], form })
-    if (r.status !== 201) throw new Error(`Material "${m.title}": ${r.status} ${JSON.stringify(r.data)}`)
-    createdIds.push(r.data.material.id)
+    if (r.status !== 201) throw new Error(`Material "${m.title[LANG]}": ${r.status} ${JSON.stringify(r.data)}`)
+    const id = r.data.material.id
+    // Views, downloads and favorites, so that sorting by popularity has something to show
+    const count = (times, path, method) => Promise.all(Array.from({ length: times }, () => fetch(`${API}/materials/${id}/${path}`, { method }).then((res) => res.arrayBuffer())))
+    await count(m.views, 'view', 'POST')
+    await count(m.downloads, 'download', 'GET')
+    for (const by of m.savedBy) await call('POST', `/materials/${id}/favorite`, { token: tokens[by] })
   }
-  console.log(`[seed] materials: ${createdIds.length}`)
+  console.log(`[seed] materials: ${materials.length}`)
 
-  // Some views and favorites so sorting by popularity has something to show
-  for (const [i, id] of createdIds.entries()) {
-    for (let v = 0; v < (i * 7) % 23; v++) await call('POST', `/materials/${id}/view`)
-    if (i % 2 === 0) await call('POST', `/materials/${id}/favorite`, { token: tokens[(i + 1) % tokens.length] })
-  }
-
-  for (const t of threads) {
-    const r = await call('POST', '/forum/threads', { token: tokens[t.by], json: { title: t.title } })
-    if (r.status !== 201) throw new Error(`Thread "${t.title}": ${r.status} ${JSON.stringify(r.data)}`)
+  for (const t of [...threads].reverse()) {
+    const r = await call('POST', '/forum/threads', { token: tokens[t.by], json: { title: t.title[LANG] } })
+    if (r.status !== 201) throw new Error(`Thread "${t.title[LANG]}": ${r.status} ${JSON.stringify(r.data)}`)
     const threadId = r.data.thread.id
     for (const p of t.posts) {
       const form = new FormData()
-      form.append('content', p.content)
+      form.append('content', p.content[LANG])
       const pr = await call('POST', `/forum/threads/${threadId}/posts`, { token: tokens[p.by], form })
-      const postId = pr.data?.postId
-      if (postId) {
-        await call('POST', `/forum/posts/${postId}/react`, { token: tokens[(p.by + 1) % tokens.length], json: { type: 'like' } })
-        await call('POST', `/forum/posts/${postId}/react`, { token: tokens[(p.by + 2) % tokens.length], json: { type: 'emoji', emoji: '👍' } })
-      }
+      if (pr.status !== 201) throw new Error(`Message in "${t.title[LANG]}": ${pr.status} ${JSON.stringify(pr.data)}`)
+      for (const { by, ...json } of p.reactions) await call('POST', `/forum/posts/${pr.data.postId}/react`, { token: tokens[by], json })
     }
-    await call('POST', `/forum/threads/${threadId}/like`, { token: tokens[(t.by + 1) % tokens.length] })
+    for (const by of t.likedBy) await call('POST', `/forum/threads/${threadId}/like`, { token: tokens[by] })
   }
   console.log(`[seed] forum threads: ${threads.length}`)
   console.log('[seed] Done. Sign in as', users[0].email, '/', PASSWORD)

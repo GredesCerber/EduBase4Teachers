@@ -3,17 +3,15 @@ import { Suspense, lazy } from 'react'
 import ProtectedRoute from '@/auth/ProtectedRoute'
 import AdminRoute from '@/auth/AdminRoute'
 import { useI18n } from '@/i18n/I18nContext'
+import { typeByEnglishLabel } from '@/i18n/catalog'
+import { catalogPath } from '@/utils/catalogPath'
 
 const MainLayout = lazy(() => import('./layouts/MainLayout'))
 const Home = lazy(() => import('./pages/Home'))
 const Materials = lazy(() => import('./pages/Materials'))
-const Notes = lazy(() => import('./pages/Notes'))
-const Presentations = lazy(() => import('./pages/Presentations'))
-const Programs = lazy(() => import('./pages/Programs'))
 // Split forum list and thread into separate chunks to improve cold-start
 const Forum = lazy(() => import('./pages/Forum'))
 const ForumThreadPage = lazy(() => import('./pages/Forum').then((m) => ({ default: m.ForumThreadPage })))
-const BestPractices = lazy(() => import('./pages/BestPractices'))
 const MyMaterials = lazy(() => import('./pages/MyMaterials'))
 const SavedMaterials = lazy(() => import('./pages/SavedMaterials'))
 const Settings = lazy(() => import('./pages/Settings'))
@@ -24,21 +22,28 @@ const Register = lazy(() => import('./pages/Register'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 const AdminMaterials = lazy(() => import('./pages/admin/AdminMaterials'))
 
+// Addresses of former sections: each is now a filter of the catalogue
+const SECTIONS = [
+  ['materials/notes', 'Lesson notes'],
+  ['materials/presentations', 'Presentation'],
+  ['materials/programs', 'Curriculum'],
+]
+
 export default function App() {
   const { t } = useI18n()
   return (
-    <Suspense fallback={<div className="p-4 text-slate-600">{t('app.loading')}</div>}>
+    <Suspense fallback={<div className="wrap py-10" role="status">{t('app.loading')}</div>}>
       <Routes>
         <Route path="/" element={<MainLayout />}>
           <Route index element={<Home />} />
           <Route path="materials" element={<Materials />} />
-          <Route path="materials/notes" element={<Notes />} />
-          <Route path="materials/presentations" element={<Presentations />} />
-          <Route path="materials/programs" element={<Programs />} />
+          {SECTIONS.map(([path, type]) => (
+            <Route key={path} path={path} element={<Navigate to={catalogPath({ type: typeByEnglishLabel(type) })} replace />} />
+          ))}
 
           <Route path="experience/forum" element={<Forum />} />
           <Route path="experience/forum/:id" element={<ForumThreadPage />} />
-          <Route path="experience/best-practices" element={<BestPractices />} />
+          <Route path="experience/best-practices" element={<Navigate to="/experience/forum" replace />} />
           <Route element={<ProtectedRoute />}>
             <Route path="account/my" element={<MyMaterials />} />
             <Route path="account/saved" element={<SavedMaterials />} />

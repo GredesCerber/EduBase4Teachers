@@ -35,20 +35,16 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 // Interface labels the script clicks, and the fictional content it types.
 const TEXT = {
   en: {
-    signIn: 'Log in', password: 'Password', materials: 'Materials', search: 'Start typing a material title',
-    subject: 'Subject', preview: 'Preview', save: 'Save', close: 'Close', account: 'My account',
-    experience: 'Teacher community', forum: 'Forum', fieldTitle: 'Title', grade: 'Grade', type: 'Type',
-    pickFile: 'Choose a file', submit: 'Save',
-    query: 'quadratic', thread: 'How do you run reflection at the end of a lesson?', other: 'RU',
+    signIn: 'Log in', password: 'Password', materials: 'Materials', search: 'Search by title', subjectName: 'Algebra',
+    subject: 'Subject', preview: 'Open', close: 'Close', forum: 'Forum', fieldTitle: 'Title', grade: 'Grade', type: 'Type',
+    pickFile: 'Choose a file', thread: 'How do you run reflection at the end of a lesson?', other: 'RU', query: 'quadratic',
     shared: { title: 'Quadratic equations: practice sheet', description: 'Six problems to solve in class.', sheet: 'Quadratic equations', task: 'Solve the equations' },
     own: { title: 'Linear functions: exit ticket' },
   },
   ru: {
-    signIn: 'Войти', password: 'Пароль', materials: 'Материалы', search: 'Начните вводить название материала',
-    subject: 'Предмет', preview: 'Превью', save: 'В избранное', close: 'Закрыть', account: 'Личный кабинет',
-    experience: 'Опыт учителей', forum: 'Форум', fieldTitle: 'Название', grade: 'Класс', type: 'Тип',
-    pickFile: 'Выберите файл', submit: 'Сохранить',
-    query: 'квадратн', thread: 'Как вы проводите рефлексию в конце урока?', other: 'EN',
+    signIn: 'Войти', password: 'Пароль', materials: 'Материалы', search: 'Поиск по названию', subjectName: 'Алгебра',
+    subject: 'Предмет', preview: 'Открыть', close: 'Закрыть', forum: 'Форум', fieldTitle: 'Название', grade: 'Класс', type: 'Тип',
+    pickFile: 'Выберите файл', thread: 'Как вы проводите рефлексию в конце урока?', other: 'EN', query: 'квадратн',
     shared: { title: 'Квадратные уравнения: карточка с задачами', description: 'Шесть задач для работы на уроке.', sheet: 'Квадратные уравнения', task: 'Решите уравнения' },
     own: { title: 'Линейная функция: выходной билет' },
   },
@@ -123,10 +119,10 @@ async function api(route, { token, json, form } = {}) {
 async function addSharedMaterial(browser, t, dir) {
   const page = await browser.newPage({ viewport: { width: 900, height: 620 } })
   const equations = ['x² − 5x + 6 = 0', 'x² + 4x + 4 = 0', '2x² − 8 = 0', 'x² − x − 12 = 0', '3x² − 7x + 2 = 0', 'x² + 2x − 15 = 0']
-  await page.setContent(`<body style="margin:0;padding:48px;font-family:Segoe UI,Arial,sans-serif;background:#fff;color:#0f172a">
-    <h1 style="margin:0;font-size:40px;color:#0369a1">${t.shared.sheet}</h1><p style="font-size:24px">${t.shared.task}:</p>
+  await page.setContent(`<body style="margin:0;padding:48px;font-family:Segoe UI,Arial,sans-serif;background:#fff;color:#17150f">
+    <h1 style="margin:0;font-size:40px;color:#2647e8">${t.shared.sheet}</h1><p style="font-size:24px">${t.shared.task}:</p>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">${equations.map((e, i) =>
-      `<div style="border:2px solid #bae6fd;border-radius:12px;padding:26px;font-size:28px">${i + 1}.&nbsp; ${e}</div>`).join('')}</div></body>`)
+      `<div style="border:3px solid #17150f;border-radius:12px;padding:26px;font-size:28px">${i + 1}.&nbsp; ${e}</div>`).join('')}</div></body>`)
   const png = await page.screenshot()
   await page.close()
   fs.writeFileSync(path.join(dir, 'exit-ticket.png'), png) // the file the demo user uploads on camera
@@ -152,7 +148,7 @@ function showCursor() {
     }, true)
     window.addEventListener('mousedown', (e) => {
       const ring = document.createElement('div')
-      ring.style.cssText = `position:fixed;left:${e.clientX - 18}px;top:${e.clientY - 18}px;width:36px;height:36px;border-radius:50%;background:rgba(14,165,233,.35);z-index:2147483646;pointer-events:none;transition:transform .35s,opacity .35s`
+      ring.style.cssText = `position:fixed;left:${e.clientX - 18}px;top:${e.clientY - 18}px;width:36px;height:36px;border-radius:50%;background:rgba(38,71,232,.4);z-index:2147483646;pointer-events:none;transition:transform .35s,opacity .35s`
       document.documentElement.appendChild(ring)
       window.requestAnimationFrame(() => { ring.style.transform = 'scale(1.5)'; ring.style.opacity = '0' })
       setTimeout(() => ring.remove(), 400)
@@ -198,7 +194,7 @@ async function scenario(page, t, uploadFile, skip) {
     await locator.evaluate((el, offset) => window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - offset, behavior: 'smooth' }), top)
     await sleep(700)
   }
-  const nav = page.locator('header nav')
+  const header = page.locator('header')
   const field = (label) => page.locator('label').filter({ has: page.locator(`span:text-is("${label}")`) }).first()
 
   // Click, then cut the loading screen until the new content is there
@@ -210,24 +206,25 @@ async function scenario(page, t, uploadFile, skip) {
 
   // Sign in with the demo account
   await sleep(900)
-  await open(nav.getByRole('link', { name: t.signIn, exact: true }), page.getByLabel('Email'), 400)
+  await open(header.getByRole('link', { name: t.signIn, exact: true }), page.getByLabel('Email'), 400)
   await type(page.getByLabel('Email'), EMAIL)
   await type(page.getByLabel(t.password, { exact: true }), PASSWORD)
   await open(page.locator('main form button.btn'), field(t.fieldTitle))
 
-  // Catalogue: search, filter, preview, save to favorites
-  await open(nav.getByRole('link', { name: t.materials, exact: true }), page.locator('main ul.divide-y > li').first(), 600)
-  await type(page.getByPlaceholder(t.search), t.query)
+  // Catalogue: search, filter, details, preview, save to favorites
+  const rows = page.locator('main article')
+  await open(header.getByRole('link', { name: t.materials, exact: true }), rows.first(), 600)
+  await type(page.getByLabel(t.search), t.query)
   await sleep(600)
-  await choose(field(t.subject).locator('select'), 'Алгебра')
-  const shared = page.locator('main ul.divide-y > li').filter({ hasText: t.shared.title })
-  await reveal(page.getByPlaceholder(t.search), 130)
-  await click(shared.getByRole('button', { name: t.preview, exact: true }), 1600)
-  await click(page.getByRole('button', { name: t.close }))
+  await click(page.getByRole('button', { name: t.subjectName, exact: true }), 700)
+  const shared = rows.filter({ hasText: t.shared.title })
+  await click(shared.getByRole('button', { name: t.shared.title }), 1100)
+  await click(page.getByRole('dialog').getByRole('button', { name: t.preview, exact: true }), 1600)
+  await click(page.getByRole('button', { name: t.close, exact: true }))
   await click(shared.locator('button[aria-pressed]'), 1100)
 
   // My materials: create a material with a file
-  await click(nav.getByRole('link', { name: t.account, exact: true }), 700)
+  await click(header.locator('a[href="/account/my"]').first(), 700)
   await reveal(field(t.fieldTitle), 200)
   await type(field(t.fieldTitle).locator('input'), t.own.title)
   await choose(field(t.subject).locator('select'), 'Алгебра')
@@ -239,17 +236,15 @@ async function scenario(page, t, uploadFile, skip) {
   await click(pick)
   await (await chooser).setFiles(uploadFile)
   await sleep(700)
-  const created = page.locator('main ul.divide-y > li').filter({ hasText: t.own.title })
+  const created = page.locator('main li').filter({ hasText: t.own.title })
   await click(page.locator('main form button.btn').last(), 0)
   await skip(() => created.waitFor()) // cut the upload
   await reveal(created, 150)
   await sleep(900)
 
   // Forum: open a thread and react
-  await hover(nav.getByRole('link', { name: t.experience, exact: true }))
-  await sleep(350)
   const threadLink = page.getByRole('link').filter({ hasText: t.thread })
-  await click(nav.getByRole('link', { name: t.forum, exact: true }), 0)
+  await click(header.getByRole('link', { name: t.forum, exact: true }), 0)
   await skip(async () => {
     await threadLink.waitFor()
     await page.evaluate(() => window.scrollTo(0, 0))
@@ -261,7 +256,7 @@ async function scenario(page, t, uploadFile, skip) {
   await click(post.getByRole('button', { name: /^🎉/ }), 900)
 
   // Switch the interface language
-  await click(nav.getByRole('button', { name: t.other, exact: true }), 2200)
+  await click(header.getByRole('button', { name: t.other, exact: true }), 2200)
 }
 
 // Capture the page as PNG frames with their timestamps (sharper than the built-in video recording).

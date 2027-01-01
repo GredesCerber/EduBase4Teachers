@@ -81,7 +81,7 @@ function Probe() {
   return (
     <div>
       <span data-testid="lang">{lang}</span>
-      <span data-testid="home">{t('nav.home')}</span>
+      <span data-testid="news">{t('nav.news')}</span>
       <span data-testid="grade">{t('common.grade', { n: 5 })}</span>
       <span data-testid="num">{formatNumber(12345)}</span>
       <span data-testid="plural">{tp('common.grade', 1)}</span>
@@ -105,13 +105,13 @@ describe('I18nProvider', () => {
         <Probe />
       </I18nProvider>
     )
-    expect(screen.getByTestId('home')).toHaveTextContent('Home')
+    expect(screen.getByTestId('news')).toHaveTextContent('News')
     expect(screen.getByTestId('grade')).toHaveTextContent('Grade 5')
     expect(screen.getByTestId('num')).toHaveTextContent('12,345')
     expect(screen.getByRole('button', { name: 'EN' })).toHaveAttribute('aria-pressed', 'true')
 
     await userEvent.click(screen.getByRole('button', { name: 'RU' }))
-    expect(screen.getByTestId('home')).toHaveTextContent('Главная')
+    expect(screen.getByTestId('news')).toHaveTextContent('Новости')
     expect(screen.getByTestId('grade')).toHaveTextContent('5 класс')
     expect(screen.getByTestId('num').textContent?.replace(/\s/g, ' ')).toBe('12 345')
     expect(localStorage.getItem(LANG_STORAGE_KEY)).toBe('ru')

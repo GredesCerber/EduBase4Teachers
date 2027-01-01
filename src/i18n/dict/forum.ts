@@ -9,7 +9,6 @@ export const ru = {
   'forum.sortNew': 'Новые',
   'forum.sortActive': 'Активные',
   'forum.sortTop': 'Лучшие',
-  'forum.searchBtn': 'Искать',
   'forum.meta': 'Автор: {author} · Сообщений: {count} · Обновлено: {date}',
   'forum.noThreads': 'Пока нет обсуждений',
   'forum.notFound': 'Ничего не нашлось. Измените запрос.',
@@ -38,6 +37,11 @@ export const ru = {
   'forum.deleteThreadTitle': 'Удалить тему?',
   'forum.deleteThreadText': 'Тема, все сообщения в ней и их файлы исчезнут навсегда.',
   'forum.deleteFailed': 'Не удалось удалить',
+  'forum.postsCount': '{n} сообщение|{n} сообщения|{n} сообщений',
+  'forum.likes': 'Нравится: {n}',
+  'forum.loginToReact': 'Войдите, чтобы ставить реакции',
+  'forum.allThreads': 'Все темы',
+  'forum.posts': 'Сообщения',
 }
 
 export const en: Record<keyof typeof ru, string> = {
@@ -49,7 +53,6 @@ export const en: Record<keyof typeof ru, string> = {
   'forum.sortNew': 'Newest',
   'forum.sortActive': 'Most active',
   'forum.sortTop': 'Top rated',
-  'forum.searchBtn': 'Search',
   'forum.meta': 'Author: {author} · Posts: {count} · Updated: {date}',
   'forum.noThreads': 'No discussions yet',
   'forum.notFound': 'Nothing found. Change the search.',
@@ -78,4 +81,9 @@ export const en: Record<keyof typeof ru, string> = {
   'forum.deleteThreadTitle': 'Delete this thread?',
   'forum.deleteThreadText': 'The thread, all its messages and their files will be gone for good.',
   'forum.deleteFailed': 'Could not delete',
+  'forum.postsCount': '{n} message|{n} messages',
+  'forum.likes': 'Likes: {n}',
+  'forum.loginToReact': 'Log in to react',
+  'forum.allThreads': 'All topics',
+  'forum.posts': 'Messages',
 }

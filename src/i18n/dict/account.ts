@@ -85,14 +85,13 @@ export const ru = {
   'account.settings.currentPassword': 'Текущий пароль',
   'account.settings.newPassword': 'Новый пароль',
   'account.settings.repeatPassword': 'Повторите новый пароль',
-  'account.settings.hidePassword': 'Скрыть пароль',
-  'account.settings.showPassword': 'Показать пароль',
   'account.settings.currentRequired': 'Введите текущий пароль',
   'account.settings.tooShort': 'Новый пароль должен быть не короче 6 символов',
   'account.settings.mismatch': 'Новые пароли не совпадают',
   'account.settings.passwordChanged': 'Пароль изменён',
   'account.settings.passwordError': 'Ошибка смены пароля',
   'account.settings.changePassword': 'Изменить пароль',
+  'account.add.cover': 'Так материал будет выглядеть в каталоге',
 }
 
 export const en: Record<keyof typeof ru, string> = {
@@ -174,12 +173,11 @@ export const en: Record<keyof typeof ru, string> = {
   'account.settings.currentPassword': 'Current password',
   'account.settings.newPassword': 'New password',
   'account.settings.repeatPassword': 'Repeat new password',
-  'account.settings.hidePassword': 'Hide password',
-  'account.settings.showPassword': 'Show password',
   'account.settings.currentRequired': 'Enter your current password',
   'account.settings.tooShort': 'The new password must be at least 6 characters long',
   'account.settings.mismatch': 'The new passwords do not match',
   'account.settings.passwordChanged': 'Password changed',
   'account.settings.passwordError': 'Failed to change the password',
   'account.settings.changePassword': 'Change password',
+  'account.add.cover': 'How the material will look in the catalogue',
 }
