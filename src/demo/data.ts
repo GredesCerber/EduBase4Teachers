@@ -1,7 +1,7 @@
 import content from '../../shared/demo.json'
 import { LANGS, type Lang } from '@/i18n/lang'
 
-/** Made-up content exists in both languages; what a visitor writes is kept as written. */
+/** Made-up content exists in every language of the site; what a visitor writes is kept as written. */
 export type Text = string | Record<Lang, string>
 
 export type DemoFile = {
@@ -43,7 +43,7 @@ export type DemoState = {
 }
 
 /** Raise it when the shape or the content changes: older data in a browser is then replaced. */
-export const STATE_VERSION = 1
+export const STATE_VERSION = 2
 
 /** The made-up teachers share this password, which the README prints. */
 export const SAMPLE_PASSWORD = 'demo1234'

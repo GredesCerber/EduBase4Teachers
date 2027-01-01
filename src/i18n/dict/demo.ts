@@ -13,3 +13,11 @@ export const en: Record<keyof typeof ru, string> = {
   'demo.signIn': 'Sign in as {name}',
   'demo.reset': 'Start over',
 }
+
+export const kk: Record<keyof typeof ru, string> = {
+  'demo.label': 'Демо туралы',
+  'demo.note': 'Бұл демо: адамдар мен материалдар ойдан шығарылған, ал сіз жасаған өзгерістердің бәрі браузеріңізде қалады.',
+  'demo.unsaved': 'Бұл браузер өзгерістерді сақтамайды: бетті жапқанда немесе жаңартқанда олар жоғалады.',
+  'demo.signIn': '{name} ретінде кіру',
+  'demo.reset': 'Басынан бастау',
+}

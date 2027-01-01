@@ -4,35 +4,40 @@
       "email": "aigerim.demo@example.com",
       "name": {
         "ru": "Айгерим С.",
-        "en": "Aigerim S."
+        "en": "Aigerim S.",
+        "kk": "Айгерім С."
       }
     },
     {
       "email": "ivan.demo@example.com",
       "name": {
         "ru": "Иван П.",
-        "en": "Ivan P."
+        "en": "Ivan P.",
+        "kk": "Иван П."
       }
     },
     {
       "email": "dana.demo@example.com",
       "name": {
         "ru": "Дана К.",
-        "en": "Dana K."
+        "en": "Dana K.",
+        "kk": "Дана К."
       }
     },
     {
       "email": "marat.demo@example.com",
       "name": {
         "ru": "Марат Ж.",
-        "en": "Marat Zh."
+        "en": "Marat Zh.",
+        "kk": "Марат Ж."
       }
     },
     {
       "email": "olga.demo@example.com",
       "name": {
         "ru": "Ольга В.",
-        "en": "Olga V."
+        "en": "Olga V.",
+        "kk": "Ольга В."
       }
     }
   ],
@@ -51,21 +56,25 @@
       ],
       "title": {
         "ru": "Квадратные уравнения: конспект урока",
-        "en": "Quadratic equations: lesson notes"
+        "en": "Quadratic equations: lesson notes",
+        "kk": "Квадрат теңдеулер: сабақ конспектісі"
       },
       "description": {
         "ru": "Разбор дискриминанта, теорема Виета и 12 задач с ответами.",
-        "en": "The discriminant, Vieta's theorem and 12 practice problems with answers."
+        "en": "The discriminant, Vieta's theorem and 12 practice problems with answers.",
+        "kk": "Дискриминантты талдау, Виет теоремасы және жауаптары бар 12 есеп."
       },
       "file": {
         "ext": "pdf",
         "name": {
           "ru": "квадратные-уравнения",
-          "en": "quadratic-equations"
+          "en": "quadratic-equations",
+          "kk": "квадрат-теңдеулер"
         },
         "size": {
           "ru": 68163,
-          "en": 56153
+          "en": 56153,
+          "kk": 72480
         }
       },
       "sheet": {
@@ -86,6 +95,15 @@
           "2)  2x² + 3x − 2 = 0",
           "3)  x² + 4x + 4 = 0",
           "Answers:  1) 2; 3    2) −2; 0.5    3) −2"
+        ],
+        "kk": [
+          "Мақсаты: квадрат теңдеулерді дискриминант арқылы шешу.",
+          "D = b² − 4ac",
+          "D > 0: екі түбір;  D = 0: бір түбір;  D < 0: түбірі жоқ",
+          "1)  x² − 5x + 6 = 0",
+          "2)  2x² + 3x − 2 = 0",
+          "3)  x² + 4x + 4 = 0",
+          "Жауаптары:  1) 2; 3    2) −2; 0,5    3) −2"
         ]
       }
     },
@@ -104,21 +122,25 @@
       ],
       "title": {
         "ru": "Законы Ньютона в примерах",
-        "en": "Newton's laws through examples"
+        "en": "Newton's laws through examples",
+        "kk": "Ньютон заңдары мысалдармен"
       },
       "description": {
         "ru": "Опыты, которые можно показать на столе, и вопросы для обсуждения.",
-        "en": "Experiments you can show on a desk, with discussion questions."
+        "en": "Experiments you can show on a desk, with discussion questions.",
+        "kk": "Үстел үстінде көрсетуге болатын тәжірибелер және талқылауға арналған сұрақтар."
       },
       "file": {
         "ext": "pdf",
         "name": {
           "ru": "законы-ньютона",
-          "en": "newtons-laws"
+          "en": "newtons-laws",
+          "kk": "ньютон-заңдары"
         },
         "size": {
           "ru": 61059,
-          "en": 53927
+          "en": 53927,
+          "kk": 67324
         }
       },
       "sheet": {
@@ -135,6 +157,13 @@
           "Third law: how hard does the table push the book?",
           "Experiment: a coin on a card over a glass.",
           "Ask the class: what would change on the Moon?"
+        ],
+        "kk": [
+          "Бірінші заң: көлік тежегенде жолаушы неге алға еңкейеді?",
+          "Екінші заң: F = ma",
+          "Үшінші заң: үстел кітапты қандай күшпен итереді?",
+          "Тәжірибе: стақан үстіндегі картонға қойылған тиын.",
+          "Сыныпқа сұрақ: Айда не өзгереді?"
         ]
       }
     },
@@ -151,21 +180,25 @@
       ],
       "title": {
         "ru": "Клетка и её строение",
-        "en": "The cell and its structure"
+        "en": "The cell and its structure",
+        "kk": "Жасуша және оның құрылысы"
       },
       "description": {
         "ru": "Суммативная работа за раздел: два варианта, критерии и дескрипторы.",
-        "en": "Summative assessment for the unit: two versions, criteria and descriptors."
+        "en": "Summative assessment for the unit: two versions, criteria and descriptors.",
+        "kk": "Бөлім бойынша жиынтық жұмыс: екі нұсқа, критерийлер мен дескрипторлар."
       },
       "file": {
         "ext": "png",
         "name": {
           "ru": "клетка-и-её-строение",
-          "en": "cell-structure"
+          "en": "cell-structure",
+          "kk": "жасуша-құрылысы"
         },
         "size": {
           "ru": 72079,
-          "en": 67613
+          "en": 67613,
+          "kk": 78794
         }
       },
       "sheet": {
@@ -184,6 +217,14 @@
           "3.  What does the nucleus do?",
           "4.  True or false: bacteria have a nucleus.",
           "Total: 10 points, 20 minutes"
+        ],
+        "kk": [
+          "1-нұсқа",
+          "1.  Суреттегі жасуша бөліктерінің атауын жазыңыз.",
+          "2.  Өсімдік жасушасының жануар жасушасынан айырмашылығы неде?",
+          "3.  Ядро қандай қызмет атқарады?",
+          "4.  Бактерияларда ядро бар деген дұрыс па?",
+          "Барлығы: 10 балл, 20 минут"
         ]
       }
     },
@@ -200,21 +241,25 @@
       ],
       "title": {
         "ru": "Алгоритмы и блок-схемы",
-        "en": "Algorithms and flowcharts"
+        "en": "Algorithms and flowcharts",
+        "kk": "Алгоритмдер және блок-схемалар"
       },
       "description": {
         "ru": "Три урока: линейные, ветвящиеся и циклические алгоритмы.",
-        "en": "Three lessons: linear, branching and looping algorithms."
+        "en": "Three lessons: linear, branching and looping algorithms.",
+        "kk": "Үш сабақ: сызықтық, тармақталған және циклдік алгоритмдер."
       },
       "file": {
         "ext": "pdf",
         "name": {
           "ru": "алгоритмы-и-блок-схемы",
-          "en": "algorithms-and-flowcharts"
+          "en": "algorithms-and-flowcharts",
+          "kk": "алгоритмдер-және-блок-схемалар"
         },
         "size": {
           "ru": 62856,
-          "en": 56520
+          "en": 56520,
+          "kk": 67257
         }
       },
       "sheet": {
@@ -229,6 +274,12 @@
           "Lesson 2. Branching: is it raining? yes / no.",
           "Lesson 3. A loop: while there are dishes, wash them.",
           "Homework: a flowchart of your favourite game."
+        ],
+        "kk": [
+          "1-сабақ. Сызықтық алгоритм: мектепке жиналамыз.",
+          "2-сабақ. Тармақталу: жаңбыр жауып тұр ма? иә / жоқ.",
+          "3-сабақ. Цикл: кір ыдыс бар болса, жуа бер.",
+          "Үй жұмысы: сүйікті ойынның блок-схемасы."
         ]
       }
     },
@@ -247,21 +298,25 @@
       ],
       "title": {
         "ru": "Present Simple vs Present Continuous",
-        "en": "Present Simple vs Present Continuous"
+        "en": "Present Simple vs Present Continuous",
+        "kk": "Present Simple vs Present Continuous"
       },
       "description": {
         "ru": "Карточки с заданиями и ключи для проверки.",
-        "en": "Task cards with answer keys."
+        "en": "Task cards with answer keys.",
+        "kk": "Тапсырмалары бар карточкалар және тексеруге арналған жауаптар."
       },
       "file": {
         "ext": "png",
         "name": {
           "ru": "present-simple-continuous",
-          "en": "present-simple-continuous"
+          "en": "present-simple-continuous",
+          "kk": "present-simple-continuous"
         },
         "size": {
           "ru": 73862,
-          "en": 73250
+          "en": 73250,
+          "kk": 72611
         }
       },
       "sheet": {
@@ -274,6 +329,14 @@
           "Keys: is reading, play, is raining, doesn't like"
         ],
         "en": [
+          "Choose: do or doing?",
+          "1.  She (read) a book now.",
+          "2.  They (play) football every Sunday.",
+          "3.  Look! It (rain).",
+          "4.  He (not like) tea.",
+          "Keys: is reading, play, is raining, doesn't like"
+        ],
+        "kk": [
           "Choose: do or doing?",
           "1.  She (read) a book now.",
           "2.  They (play) football every Sunday.",
@@ -296,21 +359,25 @@
       ],
       "title": {
         "ru": "Абай Кунанбаев: слова назидания",
-        "en": "Abai Kunanbayev: the Book of Words"
+        "en": "Abai Kunanbayev: the Book of Words",
+        "kk": "Абай Құнанбаев: қара сөздер"
       },
       "description": {
         "ru": "Как организовать обсуждение текста в группах.",
-        "en": "How to run a group discussion of the text."
+        "en": "How to run a group discussion of the text.",
+        "kk": "Мәтінді топтарда талқылауды қалай ұйымдастыруға болады."
       },
       "file": {
         "ext": "pdf",
         "name": {
           "ru": "абай-слова-назидания",
-          "en": "abai-book-of-words"
+          "en": "abai-book-of-words",
+          "kk": "абай-қара-сөздер"
         },
         "size": {
           "ru": 66434,
-          "en": 56316
+          "en": 56316,
+          "kk": 71826
         }
       },
       "sheet": {
@@ -325,6 +392,12 @@
           "2.  Read aloud and find one main idea: 10 minutes.",
           "3.  A question for the next group.",
           "4.  Whole class: what would we argue with today?"
+        ],
+        "kk": [
+          "1.  4 адамнан топтар, әр топта өз қара сөзі.",
+          "2.  Дауыстап оқу және бір басты ой: 10 минут.",
+          "3.  Көрші топқа сұрақ.",
+          "4.  Ортақ талқылау: бүгін не даулы?"
         ]
       }
     },
@@ -342,21 +415,25 @@
       ],
       "title": {
         "ru": "Площади фигур: тест",
-        "en": "Area of shapes: a test"
+        "en": "Area of shapes: a test",
+        "kk": "Фигуралардың ауданы: тест"
       },
       "description": {
         "ru": "20 вопросов с выбором ответа на 25 минут.",
-        "en": "20 multiple-choice questions for 25 minutes."
+        "en": "20 multiple-choice questions for 25 minutes.",
+        "kk": "Жауап нұсқалары бар 20 сұрақ, 25 минутқа арналған."
       },
       "file": {
         "ext": "pdf",
         "name": {
           "ru": "площади-фигур",
-          "en": "area-of-shapes"
+          "en": "area-of-shapes",
+          "kk": "фигуралардың-ауданы"
         },
         "size": {
           "ru": 69054,
-          "en": 54447
+          "en": 54447,
+          "kk": 73598
         }
       },
       "sheet": {
@@ -373,6 +450,13 @@
           "3.  The sides of a rectangle are doubled. Its area?",
           "4.  Area of a rhombus with diagonals 6 and 8",
           "Answers: b, 30, 4 times larger, 24"
+        ],
+        "kk": [
+          "1.  Қабырғасы 7 см квадраттың ауданы:   а) 28   б) 49   в) 14",
+          "2.  Үшбұрыштың ауданы: a = 10, h = 6",
+          "3.  Тіктөртбұрыштың қабырғаларын екі есе ұзартса, ауданы қалай өзгереді?",
+          "4.  Диагональдары 6 және 8 болатын ромбының ауданы",
+          "Жауаптары: б, 30, 4 есе артады, 24"
         ]
       }
     },
@@ -387,21 +471,25 @@
       "savedBy": [],
       "title": {
         "ru": "Периодическая система: планы на четверть",
-        "en": "The periodic table: plans for the term"
+        "en": "The periodic table: plans for the term",
+        "kk": "Периодтық жүйе: тоқсандық жоспарлар"
       },
       "description": {
         "ru": "Краткосрочные планы на 8 уроков с целями обучения.",
-        "en": "Short-term plans for 8 lessons with learning objectives."
+        "en": "Short-term plans for 8 lessons with learning objectives.",
+        "kk": "Оқу мақсаттары көрсетілген 8 сабақтың қысқа мерзімді жоспарлары."
       },
       "file": {
         "ext": "pdf",
         "name": {
           "ru": "периодическая-система",
-          "en": "periodic-table"
+          "en": "periodic-table",
+          "kk": "периодтық-жүйе"
         },
         "size": {
           "ru": 59935,
-          "en": 55726
+          "en": 55726,
+          "kk": 63081
         }
       },
       "sheet": {
@@ -418,6 +506,13 @@
           "Lesson 3.  Alkali metals: sodium in water (video)",
           "Lesson 4.  Halogens",
           "For each lesson: goal, steps, a quick check."
+        ],
+        "kk": [
+          "1-сабақ.  Топтар мен периодтар",
+          "2-сабақ.  Металдар мен бейметалдар",
+          "3-сабақ.  Сілтілік металдар: натриймен тәжірибе (бейне)",
+          "4-сабақ.  Галогендер",
+          "Әр сабақта: мақсаты, барысы, түсінгенін тексеру."
         ]
       }
     },
@@ -434,21 +529,25 @@
       ],
       "title": {
         "ru": "Климатические пояса Земли",
-        "en": "Climate zones of the Earth"
+        "en": "Climate zones of the Earth",
+        "kk": "Жердің климаттық белдеулері"
       },
       "description": {
         "ru": "Карты, схемы и практическая работа по климатограммам.",
-        "en": "Maps, diagrams and a task with climate charts."
+        "en": "Maps, diagrams and a task with climate charts.",
+        "kk": "Карталар, сызбалар және климатограммалар бойынша практикалық жұмыс."
       },
       "file": {
         "ext": "pdf",
         "name": {
           "ru": "климатические-пояса",
-          "en": "climate-zones"
+          "en": "climate-zones",
+          "kk": "климаттық-белдеулер"
         },
         "size": {
           "ru": 59246,
-          "en": 49351
+          "en": 49351,
+          "kk": 65510
         }
       },
       "sheet": {
@@ -465,6 +564,13 @@
           "Temperate: four seasons",
           "Arctic: cold all year",
           "Task: name the zone from a temperature chart."
+        ],
+        "kk": [
+          "Экваторлық: жыл бойы жылы әрі ылғалды",
+          "Тропиктік: құрғақ, температура ауытқуы үлкен",
+          "Қоңыржай: төрт жыл мезгілі",
+          "Арктикалық: жыл бойы суық",
+          "Практика: температура графигі бойынша белдеуді анықтаңыз."
         ]
       }
     },
@@ -481,21 +587,25 @@
       ],
       "title": {
         "ru": "Великий Шёлковый путь",
-        "en": "The Great Silk Road"
+        "en": "The Great Silk Road",
+        "kk": "Ұлы Жібек жолы"
       },
       "description": {
         "ru": "Рассказ, карта маршрутов и роли для игры в караван.",
-        "en": "A story, a map of routes and roles for a caravan game."
+        "en": "A story, a map of routes and roles for a caravan game.",
+        "kk": "Әңгіме, бағыттар картасы және керуен ойынына арналған рөлдер."
       },
       "file": {
         "ext": "pdf",
         "name": {
           "ru": "шёлковый-путь",
-          "en": "silk-road"
+          "en": "silk-road",
+          "kk": "жібек-жолы"
         },
         "size": {
           "ru": 61262,
-          "en": 53049
+          "en": 53049,
+          "kk": 60884
         }
       },
       "sheet": {
@@ -510,6 +620,12 @@
           "Cities on the way: Otrar, Taraz, Turkistan",
           "Game: the class becomes a caravan.",
           "Roles: merchant, guide, interpreter, guard"
+        ],
+        "kk": [
+          "Не тасыды: жібек, дәмдеуіштер, қағаз, жылқы",
+          "Жол бойындағы қалалар: Отырар, Тараз, Түркістан",
+          "Ойын: сынып керуенге айналады.",
+          "Рөлдер: көпес, жолбасшы, аудармашы, күзетші"
         ]
       }
     },
@@ -524,21 +640,25 @@
       "savedBy": [],
       "title": {
         "ru": "Твёрдый и мягкий знак: карточки",
-        "en": "Hard and soft sign: task cards"
+        "en": "Hard and soft sign: task cards",
+        "kk": "Айыру және жіңішкелік белгілері: карточкалар"
       },
       "description": {
         "ru": "Двенадцать карточек для работы в парах.",
-        "en": "Twelve cards for work in pairs."
+        "en": "Twelve cards for work in pairs.",
+        "kk": "Жұппен жұмыс істеуге арналған он екі карточка."
       },
       "file": {
         "ext": "png",
         "name": {
           "ru": "твёрдый-и-мягкий-знак",
-          "en": "hard-and-soft-sign"
+          "en": "hard-and-soft-sign",
+          "kk": "айыру-және-жіңішкелік-белгілері"
         },
         "size": {
           "ru": 61676,
-          "en": 62095
+          "en": 62095,
+          "kk": 67204
         }
       },
       "sheet": {
@@ -555,6 +675,13 @@
           "под_езд      руч_и",
           "с_едобный      сем_я",
           "Make a sentence with two of the words."
+        ],
+        "kk": [
+          "ъ немесе ь әрпін қойыңыз:",
+          "об_явление      в_юга",
+          "под_езд      руч_и",
+          "с_едобный      сем_я",
+          "Екі сөзді қатыстырып сөйлем құраңыз."
         ]
       }
     },
@@ -571,21 +698,25 @@
       ],
       "title": {
         "ru": "Дроби: самостоятельная на 15 минут",
-        "en": "Fractions: a 15-minute quiz"
+        "en": "Fractions: a 15-minute quiz",
+        "kk": "Бөлшектер: 15 минуттық өздік жұмыс"
       },
       "description": {
         "ru": "Два варианта с рисунками и ответами.",
-        "en": "Two versions with pictures and answers."
+        "en": "Two versions with pictures and answers.",
+        "kk": "Суреттері мен жауаптары бар екі нұсқа."
       },
       "file": {
         "ext": "png",
         "name": {
           "ru": "дроби-самостоятельная",
-          "en": "fractions-quiz"
+          "en": "fractions-quiz",
+          "kk": "бөлшектер-өздік-жұмыс"
         },
         "size": {
           "ru": 61435,
-          "en": 58633
+          "en": 58633,
+          "kk": 65067
         }
       },
       "sheet": {
@@ -602,6 +733,13 @@
           "3.  Simplify:  12/18",
           "4.  1/2 + 1/3 = ?",
           "Answers:  <,  2/3,  5/6"
+        ],
+        "kk": [
+          "1.  Дөңгелектің 3/8 бөлігін бояңыз.",
+          "2.  Салыстырыңыз:  2/3  және  3/4",
+          "3.  Қысқартыңыз:  12/18",
+          "4.  1/2 + 1/3 = ?",
+          "Жауаптары:  <,  2/3,  5/6"
         ]
       }
     },
@@ -616,21 +754,25 @@
       "savedBy": [],
       "title": {
         "ru": "Буквы Қ, Ғ, Ң: прописи",
-        "en": "The letters Қ, Ғ, Ң: handwriting"
+        "en": "The letters Қ, Ғ, Ң: handwriting",
+        "kk": "Қ, Ғ, Ң әріптері: жазу үлгілері"
       },
       "description": {
         "ru": "Прописи и слова с картинками для начальной школы.",
-        "en": "Handwriting lines and picture words for primary school."
+        "en": "Handwriting lines and picture words for primary school.",
+        "kk": "Бастауыш мектепке арналған жазу үлгілері және суретті сөздер."
       },
       "file": {
         "ext": "png",
         "name": {
           "ru": "буквы-қ-ғ-ң",
-          "en": "letters-handwriting"
+          "en": "letters-handwriting",
+          "kk": "қ-ғ-ң-әріптері"
         },
         "size": {
           "ru": 43259,
-          "en": 51341
+          "en": 51341,
+          "kk": 46908
         }
       },
       "sheet": {
@@ -645,6 +787,12 @@
           "Ғ ғ     Ғ ғ     Ғ ғ",
           "Ң ң     Ң ң     Ң ң",
           "қалам (pen),  ғарыш (space),  таң (dawn)"
+        ],
+        "kk": [
+          "Қ қ     Қ қ     Қ қ",
+          "Ғ ғ     Ғ ғ     Ғ ғ",
+          "Ң ң     Ң ң     Ң ң",
+          "қалам,  ғарыш,  таң"
         ]
       }
     },
@@ -661,21 +809,25 @@
       ],
       "title": {
         "ru": "Планеты Солнечной системы",
-        "en": "Planets of the Solar System"
+        "en": "Planets of the Solar System",
+        "kk": "Күн жүйесінің планеталары"
       },
       "description": {
         "ru": "Размеры и расстояния в понятных сравнениях.",
-        "en": "Sizes and distances in comparisons that make sense."
+        "en": "Sizes and distances in comparisons that make sense.",
+        "kk": "Өлшемдер мен қашықтықтар түсінікті салыстырулар арқылы."
       },
       "file": {
         "ext": "pdf",
         "name": {
           "ru": "планеты",
-          "en": "planets"
+          "en": "planets",
+          "kk": "планеталар"
         },
         "size": {
           "ru": 60492,
-          "en": 51906
+          "en": 51906,
+          "kk": 62260
         }
       },
       "sheet": {
@@ -690,6 +842,12 @@
           "Sunlight takes 8 minutes to reach the Earth.",
           "A day on Venus is longer than its year.",
           "Task: build a model as long as the school corridor."
+        ],
+        "kk": [
+          "Жер бұршақ дәніндей болса, Юпитер апельсиндей.",
+          "Күн сәулесі Жерге 8 минутта жетеді.",
+          "Шолпандағы тәулік оның жылынан ұзақ.",
+          "Тапсырма: дәліз масштабында модель жасаңыз."
         ]
       }
     },
@@ -704,21 +862,25 @@
       "savedBy": [],
       "title": {
         "ru": "Подвижные игры с мячом",
-        "en": "Ball games for the gym"
+        "en": "Ball games for the gym",
+        "kk": "Доппен ойналатын қимылды ойындар"
       },
       "description": {
         "ru": "Шесть игр на 10 минут, для зала и двора.",
-        "en": "Six games of 10 minutes, for the gym or the yard."
+        "en": "Six games of 10 minutes, for the gym or the yard.",
+        "kk": "Зал мен аулаға арналған, 10 минуттық алты ойын."
       },
       "file": {
         "ext": "pdf",
         "name": {
           "ru": "игры-с-мячом",
-          "en": "ball-games"
+          "en": "ball-games",
+          "kk": "доп-ойындары"
         },
         "size": {
           "ru": 60526,
-          "en": 53154
+          "en": 53154,
+          "kk": 63704
         }
       },
       "sheet": {
@@ -733,6 +895,12 @@
           "2.  Hunters and ducks",
           "3.  Ball to a neighbour",
           "Safety: throw below the shoulders only."
+        ],
+        "kk": [
+          "1.  Ыстық доп: санап тұрып, шеңбер бойымен береміз.",
+          "2.  Аңшылар мен үйректер",
+          "3.  Допты көршіге бер",
+          "Қауіпсіздік: доп тек иықтан төмен."
         ]
       }
     },
@@ -747,21 +915,25 @@
       "savedBy": [],
       "title": {
         "ru": "«Евгений Онегин»: вопросы к первой главе",
-        "en": "Eugene Onegin: questions on chapter one"
+        "en": "Eugene Onegin: questions on chapter one",
+        "kk": "«Евгений Онегин»: бірінші тарауға сұрақтар"
       },
       "description": {
         "ru": "Вопросы от простых к сложным и тема для спора.",
-        "en": "Questions from easy to hard and a topic to argue about."
+        "en": "Questions from easy to hard and a topic to argue about.",
+        "kk": "Қарапайымнан күрделіге қарай сұрақтар және пікірталас тақырыбы."
       },
       "file": {
         "ext": "pdf",
         "name": {
           "ru": "онегин-глава-1",
-          "en": "onegin-chapter-1"
+          "en": "onegin-chapter-1",
+          "kk": "онегин-1-тарау"
         },
         "size": {
           "ru": 63306,
-          "en": 54755
+          "en": 54755,
+          "kk": 70486
         }
       },
       "sheet": {
@@ -776,6 +948,12 @@
           "2.  What does the author say about himself?",
           "3.  Why is the hero bored?",
           "Debate: is Onegin a superfluous man?"
+        ],
+        "kk": [
+          "1.  Онегиннің күні қалай өтеді?",
+          "2.  Автор өзі туралы не айтады?",
+          "3.  Кейіпкер неге зерігеді?",
+          "Пікірталас: Онегинді «артық адам» деуге бола ма?"
         ]
       }
     },
@@ -790,21 +968,25 @@
       "savedBy": [],
       "title": {
         "ru": "Слушаем оркестр: семь коротких заданий",
-        "en": "Listening to an orchestra: seven short tasks"
+        "en": "Listening to an orchestra: seven short tasks",
+        "kk": "Оркестр тыңдаймыз: жеті қысқа тапсырма"
       },
       "description": {
         "ru": "Что делать, пока звучит музыка, чтобы слушали все.",
-        "en": "What to do while the music plays so that everyone listens."
+        "en": "What to do while the music plays so that everyone listens.",
+        "kk": "Бәрі тыңдауы үшін музыка ойнап тұрғанда не істеу керек."
       },
       "file": {
         "ext": "pdf",
         "name": {
           "ru": "слушаем-оркестр",
-          "en": "listening-to-an-orchestra"
+          "en": "listening-to-an-orchestra",
+          "kk": "оркестр-тыңдаймыз"
         },
         "size": {
           "ru": 61053,
-          "en": 48840
+          "en": 48840,
+          "kk": 64576
         }
       },
       "sheet": {
@@ -819,6 +1001,12 @@
           "2.  Draw the melody with one line.",
           "3.  Show the volume with your hands.",
           "4.  What colour is this music?"
+        ],
+        "kk": [
+          "1.  Скрипка қосылғанда қолыңызды көтеріңіз.",
+          "2.  Әуенді бір сызықпен салыңыз.",
+          "3.  Дыбыстың қаттылығын алақанмен көрсетіңіз.",
+          "4.  Бұл музыканың түсі қандай?"
         ]
       }
     },
@@ -833,21 +1021,25 @@
       "savedBy": [],
       "title": {
         "ru": "Дебаты в классе: правила и роли",
-        "en": "Classroom debates: rules and roles"
+        "en": "Classroom debates: rules and roles",
+        "kk": "Сыныптағы дебат: ережелер мен рөлдер"
       },
       "description": {
         "ru": "Регламент, карточки ролей и лист для судей.",
-        "en": "Timing, role cards and a sheet for the judges."
+        "en": "Timing, role cards and a sheet for the judges.",
+        "kk": "Регламент, рөл карточкалары және төрешілер парағы."
       },
       "file": {
         "ext": "pdf",
         "name": {
           "ru": "дебаты-в-классе",
-          "en": "classroom-debates"
+          "en": "classroom-debates",
+          "kk": "сыныптағы-дебат"
         },
         "size": {
           "ru": 64446,
-          "en": 54205
+          "en": 54205,
+          "kk": 66652
         }
       },
       "sheet": {
@@ -862,6 +1054,12 @@
           "Speech: 2 minutes, question: 30 seconds",
           "Judges score the arguments, not the opinion.",
           "Topics: school uniform, homework, phones"
+        ],
+        "kk": [
+          "3 адамнан екі команда, 3 төреші",
+          "Сөз сөйлеу: 2 минут, сұрақ: 30 секунд",
+          "Төрешілер пікірді емес, дәлелді бағалайды.",
+          "Тақырыптар: мектеп формасы, үй тапсырмасы, телефондар"
         ]
       }
     }
@@ -877,7 +1075,8 @@
       ],
       "title": {
         "ru": "Как вы проводите рефлексию в конце урока?",
-        "en": "How do you run reflection at the end of a lesson?"
+        "en": "How do you run reflection at the end of a lesson?",
+        "kk": "Сабақ соңында рефлексияны қалай өткізесіз?"
       },
       "posts": [
         {
@@ -885,7 +1084,8 @@
           "hoursAfter": 0,
           "content": {
             "ru": "Коллеги, поделитесь приёмами рефлексии, которые занимают не больше 3 минут.",
-            "en": "Colleagues, please share reflection techniques that take no more than 3 minutes."
+            "en": "Colleagues, please share reflection techniques that take no more than 3 minutes.",
+            "kk": "Әріптестер, 3 минуттан аспайтын рефлексия тәсілдерімен бөлісіңіздерші."
           },
           "reactions": [
             {
@@ -903,7 +1103,8 @@
           "hoursAfter": 2,
           "content": {
             "ru": "«Три предложения»: что узнал, что было трудно, что хочу спросить. Дети пишут на стикерах.",
-            "en": "\"Three sentences\": what I learned, what was hard, what I want to ask. Students write them on sticky notes."
+            "en": "\"Three sentences\": what I learned, what was hard, what I want to ask. Students write them on sticky notes.",
+            "kk": "«Үш сөйлем»: не білдім, не қиын болды, не сұрағым келеді. Балалар стикерге жазады."
           },
           "reactions": [
             {
@@ -927,7 +1128,8 @@
           "hoursAfter": 5,
           "content": {
             "ru": "Использую «светофор»: зелёный, жёлтый, красный. Быстро, и сразу видно, кому нужна помощь.",
-            "en": "I use a \"traffic light\": green, yellow, red. It is quick and shows at once who needs help."
+            "en": "I use a \"traffic light\": green, yellow, red. It is quick and shows at once who needs help.",
+            "kk": "Мен «бағдаршам» қолданамын: жасыл, сары, қызыл. Тез, әрі кімге көмек керегі бірден көрінеді."
           },
           "reactions": [
             {
@@ -950,7 +1152,8 @@
           "hoursAfter": 21,
           "content": {
             "ru": "У меня выходной билет: один вопрос на листочке. Листочки собираю у двери.",
-            "en": "I use an exit ticket: one question on a slip of paper, collected at the door."
+            "en": "I use an exit ticket: one question on a slip of paper, collected at the door.",
+            "kk": "Менде шығу билеті: параққа бір сұрақ. Парақтарды есік алдында жинап аламын."
           },
           "reactions": [
             {
@@ -971,7 +1174,8 @@
       ],
       "title": {
         "ru": "Подборка онлайн-тренажёров по математике",
-        "en": "A list of online maths practice tools"
+        "en": "A list of online maths practice tools",
+        "kk": "Математикадан онлайн тренажёрлер жинағы"
       },
       "posts": [
         {
@@ -979,7 +1183,8 @@
           "hoursAfter": 0,
           "content": {
             "ru": "Собираю список бесплатных тренажёров для 5-9 классов. Что используете вы?",
-            "en": "I am collecting free practice tools for grades 5-9. What do you use?"
+            "en": "I am collecting free practice tools for grades 5-9. What do you use?",
+            "kk": "5-9-сыныптарға арналған тегін тренажёрлер тізімін жинап жүрмін. Сіздер не қолданасыздар?"
           },
           "reactions": [
             {
@@ -993,7 +1198,8 @@
           "hoursAfter": 6,
           "content": {
             "ru": "Мне важно, чтобы работало с телефона и без регистрации. Присоединяюсь к вопросу.",
-            "en": "For me it must work on a phone and without sign-up. I would like to know too."
+            "en": "For me it must work on a phone and without sign-up. I would like to know too.",
+            "kk": "Маған телефоннан және тіркелусіз жұмыс істегені маңызды. Сұраққа қосыламын."
           },
           "reactions": [
             {
@@ -1012,7 +1218,8 @@
       ],
       "title": {
         "ru": "Критерии оценивания для проектной работы",
-        "en": "Assessment criteria for project work"
+        "en": "Assessment criteria for project work",
+        "kk": "Жобалық жұмысты бағалау критерийлері"
       },
       "posts": [
         {
@@ -1020,7 +1227,8 @@
           "hoursAfter": 0,
           "content": {
             "ru": "Ищу удобный шаблон критериев для групповых проектов по информатике.",
-            "en": "I am looking for a good criteria template for group projects in computer science."
+            "en": "I am looking for a good criteria template for group projects in computer science.",
+            "kk": "Информатикадан топтық жобаларға ыңғайлы критерийлер үлгісін іздеп жүрмін."
           },
           "reactions": [
             {
@@ -1034,7 +1242,8 @@
           "hoursAfter": 3,
           "content": {
             "ru": "Делюсь своим: 4 критерия по 5 баллов, отдельно оцениваем презентацию.",
-            "en": "Here is mine: 4 criteria of 5 points each, and the presentation is assessed separately."
+            "en": "Here is mine: 4 criteria of 5 points each, and the presentation is assessed separately.",
+            "kk": "Өзімдікімен бөлісейін: 5 балдан 4 критерий, презентацияны бөлек бағалаймыз."
           },
           "reactions": [
             {
@@ -1059,7 +1268,8 @@
       ],
       "title": {
         "ru": "Как вернуть внимание класса после перемены?",
-        "en": "How do you get the class back after a break?"
+        "en": "How do you get the class back after a break?",
+        "kk": "Үзілістен кейін сыныптың назарын қалай қайтаруға болады?"
       },
       "posts": [
         {
@@ -1067,7 +1277,8 @@
           "hoursAfter": 0,
           "content": {
             "ru": "Пятый класс после физкультуры: первые десять минут уходят на тишину. Что помогает вам?",
-            "en": "Grade five after PE: the first ten minutes go on getting quiet. What works for you?"
+            "en": "Grade five after PE: the first ten minutes go on getting quiet. What works for you?",
+            "kk": "Дене шынықтырудан кейінгі бесінші сынып: алғашқы он минут тыныштандыруға кетеді. Сіздерге не көмектеседі?"
           },
           "reactions": [
             {
@@ -1081,7 +1292,8 @@
           "hoursAfter": 8,
           "content": {
             "ru": "Загадка на доске ещё до звонка. Садятся и начинают думать сами.",
-            "en": "A riddle on the board before the bell. They sit down and start thinking on their own."
+            "en": "A riddle on the board before the bell. They sit down and start thinking on their own.",
+            "kk": "Қоңырауға дейін тақтаға жұмбақ жазып қоямын. Отыра сала өздері ойлана бастайды."
           },
           "reactions": [
             {
@@ -1107,11 +1319,13 @@
     {
       "title": {
         "ru": "В каталог добавили карточки по русскому языку",
-        "en": "Russian language task cards are in the catalogue"
+        "en": "Russian language task cards are in the catalogue",
+        "kk": "Каталогқа орыс тілінен карточкалар қосылды"
       },
       "summary": {
         "ru": "Двенадцать карточек на твёрдый и мягкий знак для работы в парах. Подойдут для пятого класса.",
-        "en": "Twelve cards on the hard and the soft sign for work in pairs. Made for grade five."
+        "en": "Twelve cards on the hard and the soft sign for work in pairs. Made for grade five.",
+        "kk": "Айыру және жіңішкелік белгілері бойынша, жұппен жұмыс істеуге арналған он екі карточка. Бесінші сыныпқа лайық."
       },
       "path": "/materials?subject=Русский язык",
       "daysAgo": 1
@@ -1119,11 +1333,13 @@
     {
       "title": {
         "ru": "Восьмой класс: что взять на урок",
-        "en": "Grade eight: what to take to class"
+        "en": "Grade eight: what to take to class",
+        "kk": "Сегізінші сынып: сабаққа не алуға болады"
       },
       "summary": {
         "ru": "Конспект о квадратных уравнениях, тест по площадям и планы по химии собраны на одной полке.",
-        "en": "Notes on quadratic equations, a test on areas and chemistry plans are on one shelf."
+        "en": "Notes on quadratic equations, a test on areas and chemistry plans are on one shelf.",
+        "kk": "Квадрат теңдеулер конспектісі, аудан тесті және химия жоспарлары бір сөреге жиналды."
       },
       "path": "/materials?grade=8",
       "daysAgo": 3
@@ -1131,11 +1347,13 @@
     {
       "title": {
         "ru": "На форуме спорят о тишине после перемены",
-        "en": "The forum discusses how to get quiet after a break"
+        "en": "The forum discusses how to get quiet after a break",
+        "kk": "Форумда үзілістен кейінгі тыныштық талқыланып жатыр"
       },
       "summary": {
         "ru": "Учителя делятся приёмами, которые помогают начать урок за две минуты.",
-        "en": "Teachers share ways to start a lesson in two minutes."
+        "en": "Teachers share ways to start a lesson in two minutes.",
+        "kk": "Мұғалімдер сабақты екі минутта бастауға көмектесетін тәсілдермен бөлісуде."
       },
       "path": "/experience/forum",
       "daysAgo": 6

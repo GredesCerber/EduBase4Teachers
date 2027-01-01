@@ -1,6 +1,6 @@
 // Fill a running local server with clearly fictional demo data (users, materials, forum).
 // Usage: start the API (npm run dev:server), then `npm run seed:demo` (Russian content)
-// or `npm run seed:demo -- --lang en` (English content).
+// or `npm run seed:demo -- --lang en` (English), `-- --lang kk` (Kazakh).
 // Target another API with API_URL=http://host:port/api. Demo password: demo1234.
 
 import { readFileSync } from 'node:fs'

@@ -55,7 +55,7 @@ describe('demo content', () => {
     }
   })
 
-  it('has a file for every material in both languages', async () => {
+  it('has a file for every material in every language', async () => {
     for (const l of LANGS) {
       lang = l
       const { data } = await call('GET', '/materials', { params: { limit: 100 } })

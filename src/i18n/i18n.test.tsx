@@ -3,7 +3,7 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MODULES as SITE } from './dicts'
 import * as demo from './dict/demo'
-import { LANG_STORAGE_KEY, PLURAL_ORDER, detectLang } from './lang'
+import { LANGS, LANG_STORAGE_KEY, PLURAL_ORDER, detectLang } from './lang'
 import { I18nProvider, useI18n } from './I18nContext'
 import { LanguageSwitch } from '@/components/Header'
 import catalog from '../../shared/catalog.json'
@@ -11,23 +11,23 @@ import catalog from '../../shared/catalog.json'
 // The demo build adds its own dictionary
 const MODULES = { ...SITE, demo }
 
+// Words that Kazakh shares with Russian
+const SAME_IN_KAZAKH = ['EduBase4Teachers', 'Форум', 'Автор', 'Админ', 'Email', '{n} КБ', 'Автор: {name} (id {id})']
+
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort()
 
 describe('dictionaries', () => {
   for (const [area, mod] of Object.entries(MODULES)) {
-    it(`${area}: en and ru have the same keys, non-empty values and the same placeholders`, () => {
+    it(`${area}: every language has the same keys, non-empty values, placeholders and its plural forms`, () => {
       const ru = mod.ru as Record<string, string>
-      const en = mod.en as Record<string, string>
-      expect(Object.keys(en).sort()).toEqual(Object.keys(ru).sort())
-      for (const key of Object.keys(ru)) {
-        expect(ru[key].trim(), `ru ${key}`).not.toBe('')
-        expect(en[key].trim(), `en ${key}`).not.toBe('')
-        expect(new Set(placeholders(en[key])), `placeholders of ${key}`).toEqual(new Set(placeholders(ru[key])))
-        const ruForms = ru[key].split('|').length
-        const enForms = en[key].split('|').length
-        if (ruForms > 1 || enForms > 1) {
-          expect(ruForms, `ru plural forms of ${key}`).toBe(PLURAL_ORDER.ru.length)
-          expect(enForms, `en plural forms of ${key}`).toBe(PLURAL_ORDER.en.length)
+      for (const lang of LANGS) {
+        const dict = mod[lang] as Record<string, string>
+        expect(Object.keys(dict).sort(), lang).toEqual(Object.keys(ru).sort())
+        for (const key of Object.keys(ru)) {
+          expect(dict[key].trim(), `${lang} ${key}`).not.toBe('')
+          expect(new Set(placeholders(dict[key])), `${lang} placeholders of ${key}`).toEqual(new Set(placeholders(ru[key])))
+          const forms = ru[key].includes('|') ? PLURAL_ORDER[lang].length : 1
+          expect(dict[key].split('|').length, `${lang} plural forms of ${key}`).toBe(forms)
         }
       }
     })
@@ -51,10 +51,21 @@ describe('dictionaries', () => {
     }
   })
 
-  it('every subject and material type has an English label', () => {
+  it('every subject and material type has an English and a Kazakh label', () => {
     for (const e of [...catalog.subjects, ...catalog.types]) {
       expect(e.en.trim(), e.value).not.toBe('')
       expect(/[\u0400-\u04FF]/.test(e.en), e.en).toBe(false)
+      expect(e.kk.trim(), e.value).not.toBe('')
+    }
+    for (const entries of [catalog.subjects, catalog.types]) expect(new Set(entries.map((e) => e.kk)).size).toBe(entries.length)
+  })
+
+  it('Kazakh values are not left in Russian', () => {
+    for (const [area, mod] of Object.entries(MODULES)) {
+      for (const [key, value] of Object.entries(mod.kk as Record<string, string>)) {
+        const ru = (mod.ru as Record<string, string>)[key]
+        if (value === ru) expect(SAME_IN_KAZAKH, `${area} ${key}: ${value}`).toContain(value)
+      }
     }
   })
 })
@@ -121,6 +132,32 @@ describe('I18nProvider', () => {
     expect(localStorage.getItem(LANG_STORAGE_KEY)).toBe('ru')
     expect(document.documentElement.lang).toBe('ru')
     expect(screen.getByRole('button', { name: 'RU' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('speaks Kazakh: KZ in the switch, kk in the page, the catalogue and the counts', async () => {
+    let ctx!: ReturnType<typeof useI18n>
+    function Grab() {
+      ctx = useI18n()
+      return null
+    }
+    render(
+      <I18nProvider>
+        <LanguageSwitch />
+        <Grab />
+      </I18nProvider>
+    )
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['EN', 'RU', 'KZ'])
+    await userEvent.click(screen.getByRole('button', { name: 'KZ' }))
+    expect(document.documentElement.lang).toBe('kk')
+    expect(localStorage.getItem(LANG_STORAGE_KEY)).toBe('kk')
+    expect(detectLang()).toBe('kk')
+    expect(ctx.t('nav.news')).toBe('Жаңалықтар')
+    expect(ctx.subjectLabel('Русский язык')).toBe('Орыс тілі')
+    expect(ctx.typeLabel('СОР')).toBe('БЖБ')
+    expect(ctx.subjectLabel('not in the catalogue')).toBe('not in the catalogue')
+    expect(ctx.formatDate('2026-12-31T10:00:00Z')).toBe('31.12.2026')
+    expect(ctx.formatNumber(12345).replace(/\s/g, ' ')).toBe('12 345')
+    for (const n of [1, 3, 18]) expect(ctx.tp('materials.found', n)).toBe(`${n} материал табылды`)
   })
 
   it('translates API error codes and falls back for generic ones', () => {

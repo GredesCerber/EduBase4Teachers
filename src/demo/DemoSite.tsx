@@ -7,7 +7,7 @@ import DemoBar from './DemoBar'
 type Field = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
 
 /**
- * The site under the demo bar. The made-up content is in both languages, and the pages ask for it when they open:
+ * The site under the demo bar. The made-up content is in every language, and the pages ask for it when they open:
  * after a change of the language the page opens anew, unless the visitor has something typed or chosen on it.
  */
 export default function DemoSite({ onReset }: { onReset: () => void }) {

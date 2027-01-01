@@ -16,16 +16,17 @@ const { chromium } = createRequire(dir ? path.resolve(dir, 'package.json') : imp
 
 const demo = JSON.parse(fs.readFileSync(DATA, 'utf8'))
 const catalog = JSON.parse(fs.readFileSync(path.join(ROOT, 'shared/catalog.json'), 'utf8'))
-const NOTE = { ru: 'Выдуманный материал для демонстрации EduBase4Teachers', en: 'A made-up material for the EduBase4Teachers demo' }
-const GRADE = { ru: (g) => `${g} класс`, en: (g) => `Grade ${g}` }
+const NOTE = { ru: 'Выдуманный материал для демонстрации EduBase4Teachers', en: 'A made-up material for the EduBase4Teachers demo', kk: 'EduBase4Teachers демосына арналған ойдан шығарылған материал' }
+const GRADE = { ru: (g) => `${g} класс`, en: (g) => `Grade ${g}`, kk: (g) => `${g}-сынып` }
 
 const fonts = path.join(ROOT, 'node_modules/@fontsource-variable/geologica/files')
-const faces = [['latin', 'U+0000-024F,U+2000-22FF'], ['cyrillic', 'U+0400-045F'], ['cyrillic-ext', 'U+0460-052F']]
+const faces = [['latin', 'U+0000-024F,U+2000-22FF'], ['cyrillic', 'U+0400-045F,U+0490-0491,U+04B0-04B1'], ['cyrillic-ext', 'U+0460-048F,U+0492-04AF,U+04B2-052F']]
   .map(([set, range]) => {
     const data = fs.readFileSync(path.join(fonts, `geologica-${set}-wght-normal.woff2`)).toString('base64')
     return `@font-face{font-family:G;font-weight:100 900;src:url(data:font/woff2;base64,${data});unicode-range:${range}}`
   })
   .join('')
+const LANGS = Object.keys(NOTE)
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 
 function sheet(m, lang) {
@@ -36,7 +37,7 @@ function sheet(m, lang) {
     .top{font-weight:600;font-size:18px;border-bottom:3px solid #17150f;padding-bottom:14px;display:flex;justify-content:space-between}
     h1{font-size:46px;line-height:1.1;letter-spacing:-.03em;font-weight:800;margin:44px 0 40px;text-wrap:balance}
     p{margin-bottom:26px;white-space:pre-wrap}.foot{margin:auto 0 0;font-size:14px;color:#5d5849}
-  </style><div class="top"><span>${esc(lang === 'ru' ? subject.value : subject.en)}</span><span>${GRADE[lang](m.grade)}</span></div>
+  </style><div class="top"><span>${esc(lang === 'ru' ? subject.value : subject[lang])}</span><span>${GRADE[lang](m.grade)}</span></div>
   <h1>${esc(m.title[lang])}</h1>${m.sheet[lang].map((l) => `<p>${esc(l)}</p>`).join('')}<p class="foot">${NOTE[lang]}</p>`
 }
 
@@ -44,7 +45,7 @@ const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 794, height: 1122 } })
 fs.rmSync(OUT, { recursive: true, force: true })
 let total = 0
-for (const lang of ['ru', 'en']) {
+for (const lang of LANGS) {
   fs.mkdirSync(path.join(OUT, lang), { recursive: true })
   for (const [i, m] of demo.materials.entries()) {
     await page.setContent(sheet(m, lang))
@@ -58,4 +59,4 @@ for (const lang of ['ru', 'en']) {
 }
 await browser.close()
 fs.writeFileSync(DATA, JSON.stringify(demo, null, 2) + '\n')
-console.log(`[demo files] ${demo.materials.length * 2} files, ${Math.round(total / 1024)} KB`)
+console.log(`[demo files] ${demo.materials.length * LANGS.length} files, ${Math.round(total / 1024)} KB`)
