@@ -47,6 +47,8 @@ export const STATE_VERSION = 1
 
 /** The made-up teachers share this password, which the README prints. */
 export const SAMPLE_PASSWORD = 'demo1234'
+/** Signs in as the first of them without a password (the demo bar). Not an address, so no account can have it. */
+export const ONE_CLICK_LOGIN = 'demo-teacher'
 export const DEMO_TEACHER = content.users[0]
 
 const HOUR = 3_600_000

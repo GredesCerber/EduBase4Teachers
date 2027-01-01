@@ -40,6 +40,7 @@ Each step is its own branch and PR into `main`.
 - 2027-01-01 Demo without a server for GitHub Pages, prepared and not published: `npm run build:demo`, `src/demo/`, workflow `pages.yml` (started by hand).
   - Same frontend; axios gets an adapter that answers from data in the browser. Statuses, error codes and search results were compared with the real server on about a hundred requests (once, by hand).
   - Checked in Chromium from a static server under `/EduBase4Teachers/` with a 404.html fallback: search, filters, preview address, downloads, upload and its survival of a reload, favorites, forum, languages, reset, reload of inner pages; no request left the site. CI checks that the ordinary build has nothing of the demo.
+  - Reviewed in a fresh context before the pull requests were called ready; 12 findings, all fixed. Among them: two tabs of the demo overwrote each other's changes, and the one-click sign-in could erase them.
   - The news page names the source on each piece of news instead of in its heading.
 - 2027-01-01 New look, "a shelf of textbooks" (chosen by the user from three directions), on every page, phone and desktop, EN and RU ([PR #38](https://github.com/GredesCerber/EduBase4Teachers/pull/38)):
   - a cover drawn for each of the 27 subjects (`src/covers/art.tsx`, key `art` in `shared/catalog.json`), the Geologica font served with the site, colours and shared classes in `src/index.css`;

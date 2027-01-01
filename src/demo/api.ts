@@ -3,7 +3,7 @@
 import catalog from '../../shared/catalog.json'
 import { formatDate } from '@/utils/date'
 import { LOCALES, type Lang } from '@/i18n/lang'
-import { NEWS, SAMPLE_PASSWORD, type DemoFile, type DemoMaterial, type DemoPost, type DemoThread, type DemoUser, type Text } from './data'
+import { NEWS, ONE_CLICK_LOGIN, SAMPLE_PASSWORD, type DemoFile, type DemoMaterial, type DemoPost, type DemoThread, type DemoUser, type Text } from './data'
 import type { DemoStore } from './store'
 
 export type DemoRequest = {
@@ -18,8 +18,10 @@ export type DemoRequest = {
 export type DemoResponse = { status: number; data: any }
 export type DemoApi = {
   handle: (request: DemoRequest) => Promise<DemoResponse>
-  /** The address and the name of a file to download; counts the download as the server does. */
-  download: (kind: 'materials' | 'files', id: number) => { url: string; name: string } | null
+  /** The address and the name of a file to download. */
+  file: (kind: 'materials' | 'files', id: number) => { url: string; name: string } | null
+  /** Counts a download, as the server does. */
+  countDownload: (kind: 'materials' | 'files', id: number) => Promise<void>
   /** The name to save a file under when its address is one the browser cannot show. */
   attachmentName: (url: string) => string | null
 }
@@ -73,8 +75,12 @@ async function newPassword(password: string) {
   return { salt, hash: await hashPassword(password, salt) }
 }
 
-async function passwordMatches(user: DemoUser, password: string) {
-  return user.password ? (await hashPassword(password, user.password.salt)) === user.password.hash : password === SAMPLE_PASSWORD
+async function passwordMatches(user: DemoUser, typed: string) {
+  // As typed, or else without the spaces around it
+  for (const password of new Set([typed, typed.trim()])) {
+    if (user.password ? (await hashPassword(password, user.password.salt)) === user.password.hash : password === SAMPLE_PASSWORD) return true
+  }
+  return false
 }
 
 function checkFiles(files: File[], allowed: (file: File) => boolean) {
@@ -89,9 +95,8 @@ const isMaterialFile = (f: File) => MATERIAL_MIMES.has(f.type)
 const isForumFile = (f: File) => FORUM_MIMES.has(f.type) || ((!f.type || f.type === 'application/octet-stream') && FORUM_ENDINGS.test(f.name))
 
 export function createDemoApi(store: DemoStore, getLang: () => Lang): DemoApi {
-  const { state, uploads } = store
   const urls = new Map<string, string>()
-  const nextId = () => state.nextId++
+  const nextId = () => store.state.nextId++
   const now = () => new Date().toISOString()
 
   const read = (text: Text) => (typeof text === 'string' ? text : text[getLang()])
@@ -105,7 +110,7 @@ export function createDemoApi(store: DemoStore, getLang: () => Lang): DemoApi {
     if (kind === 'sample') return SAMPLES[`../../shared/demo-files/${getLang()}/${key}`]
     let url = urls.get(key)
     if (!url) {
-      url = URL.createObjectURL(uploads.get(key) ?? new Blob())
+      url = URL.createObjectURL(store.uploads.get(key) ?? new Blob())
       urls.set(key, url)
     }
     return url
@@ -114,8 +119,9 @@ export function createDemoApi(store: DemoStore, getLang: () => Lang): DemoApi {
   function addFiles(files: File[], isMain: 0 | 1, changed: string[]): DemoFile[] {
     return files.map((f) => {
       const id = nextId()
-      const key = `upload-${id}`
-      uploads.set(key, f)
+      // Ids start over after a reset, the keys do not repeat
+      const key = `upload-${id}-${Math.random().toString(36).slice(2)}`
+      store.uploads.set(key, f)
       changed.push(key)
       return { id, name: f.name.replace(/[<>:"/\\|?*]/g, '_'), source: `upload:${key}`, size: f.size, mime_type: f.type || 'application/octet-stream', is_main: isMain, created_at: now() }
     })
@@ -125,7 +131,7 @@ export function createDemoApi(store: DemoStore, getLang: () => Lang): DemoApi {
     for (const f of files) {
       const key = f?.source.startsWith('upload:') ? f.source.slice('upload:'.length) : null
       if (!key) continue
-      uploads.delete(key)
+      store.uploads.delete(key)
       changed.push(key)
       const url = urls.get(key)
       if (url) URL.revokeObjectURL(url)
@@ -138,11 +144,12 @@ export function createDemoApi(store: DemoStore, getLang: () => Lang): DemoApi {
   // Rows as the server sends them
 
   const nameOf = (userId: number) => {
-    const user = state.users.find((u) => u.id === userId)
+    const user = store.state.users.find((u) => u.id === userId)
     return user ? read(user.name) : ''
   }
   const userRow = (u: DemoUser) => ({ id: u.id, email: u.email, name: read(u.name), is_admin: false })
-  const fileRows = (m: DemoMaterial) => m.files.map((f) => ({ id: f.id, material_id: m.id, ...fileFields(f), is_main: f.is_main, created_at: f.created_at }))
+  // The latest first, by whole seconds
+  const fileRows = (m: DemoMaterial) => [...m.files].sort((a, b) => b.created_at.slice(0, 19).localeCompare(a.created_at.slice(0, 19))).map((f) => ({ id: f.id, material_id: m.id, ...fileFields(f), is_main: f.is_main, created_at: f.created_at }))
   const plainMaterial = ({ file, files: _files, ...m }: DemoMaterial) => ({
     ...m,
     title: read(m.title),
@@ -175,7 +182,7 @@ export function createDemoApi(store: DemoStore, getLang: () => Lang): DemoApi {
 
   // Looking things up
 
-  const visitor = (req: DemoRequest) => state.users.find((u) => tokenOf(u) === req.token)
+  const visitor = (req: DemoRequest) => store.state.users.find((u) => tokenOf(u) === req.token)
   const signedIn = (req: DemoRequest) => visitor(req) ?? fail(401, 'unauthorized')
   const idFrom = (value: unknown) => {
     const id = Number(value)
@@ -183,7 +190,7 @@ export function createDemoApi(store: DemoStore, getLang: () => Lang): DemoApi {
   }
   const materialBy = (id: unknown) => {
     const number = idFrom(id)
-    return state.materials.find((m) => m.id === number) ?? fail(404, 'not_found')
+    return store.state.materials.find((m) => m.id === number) ?? fail(404, 'not_found')
   }
   const ownMaterial = (id: unknown, user: DemoUser) => {
     const m = materialBy(id)
@@ -191,17 +198,17 @@ export function createDemoApi(store: DemoStore, getLang: () => Lang): DemoApi {
   }
   const ownFile = (id: unknown, user: DemoUser) => {
     const number = idFrom(id)
-    const m = state.materials.find((x) => x.files.some((f) => f.id === number)) ?? fail(404, 'not_found')
+    const m = store.state.materials.find((x) => x.files.some((f) => f.id === number)) ?? fail(404, 'not_found')
     if (m.user_id !== user.id) fail(403, 'forbidden')
     return { m, file: m.files.find((f) => f.id === number)! }
   }
   const threadBy = (id: unknown) => {
     const number = idFrom(id)
-    return state.threads.find((t) => t.id === number) ?? fail(404, 'not_found')
+    return store.state.threads.find((t) => t.id === number) ?? fail(404, 'not_found')
   }
   const postBy = (id: unknown) => {
     const number = idFrom(id)
-    const thread = state.threads.find((t) => t.posts.some((p) => p.id === number)) ?? fail(404, 'not_found')
+    const thread = store.state.threads.find((t) => t.posts.some((p) => p.id === number)) ?? fail(404, 'not_found')
     return { thread, post: thread.posts.find((p) => p.id === number)! }
   }
 
@@ -249,15 +256,17 @@ export function createDemoApi(store: DemoStore, getLang: () => Lang): DemoApi {
       if (!email || !name || !password) fail(400, 'missing_fields')
       if (String(password).length < MIN_PASSWORD_LENGTH) fail(400, 'password_too_short')
       const secret = await newPassword(String(password))
-      if (state.users.some((u) => u.email === email)) fail(409, 'email_in_use')
+      if (store.state.users.some((u) => u.email === email)) fail(409, 'email_in_use')
       const user: DemoUser = { id: nextId(), email, name: String(name), created_at: now(), password: secret }
-      state.users.push(user)
+      store.state.users.push(user)
       return { status: 201, data: { token: tokenOf(user), user: userRow(user) }, changed: true }
     }],
     ['POST', /^\/auth\/login$/, async (req) => {
       const { email, password } = fields(req)
       if (!email || !password) fail(400, 'missing_fields')
-      const user = state.users.find((u) => u.email === normalizeEmail(email))
+      // The button of the demo bar works also after the visitor changed the address or the password of this teacher
+      if (email === ONE_CLICK_LOGIN) return { data: { token: tokenOf(store.state.users[0]), user: userRow(store.state.users[0]) } }
+      const user = store.state.users.find((u) => u.email === normalizeEmail(email))
       if (!user || !(await passwordMatches(user, String(password)))) return fail(401, 'invalid_credentials')
       return { data: { token: tokenOf(user), user: userRow(user) } }
     }],
@@ -267,7 +276,7 @@ export function createDemoApi(store: DemoStore, getLang: () => Lang): DemoApi {
       const { name } = fields(req)
       const email = normalizeEmail(fields(req).email)
       if (!name || !email) fail(400, 'missing_fields')
-      if (state.users.some((u) => u.email === email && u !== user)) fail(409, 'email_in_use')
+      if (store.state.users.some((u) => u.email === email && u !== user)) fail(409, 'email_in_use')
       Object.assign(user, { name: written(user.name, String(name)), email })
       return { data: { user: userRow(user) }, changed: true }
     }],
@@ -285,9 +294,9 @@ export function createDemoApi(store: DemoStore, getLang: () => Lang): DemoApi {
     ['GET', /^\/materials$/, (req) => {
       const { q = '', subject, grade, type, sort, limit, offset, favorite } = (req.params ?? {}) as Record<string, any>
       const user = visitor(req)
-      const list = state.materials
+      const list = store.state.materials
         .filter((m) => (!subject || m.subject === subject) && (!grade || m.grade === String(grade)) && (!type || m.type === type))
-        .filter((m) => String(favorite) !== '1' || !user || state.favorites.some((f) => f.user_id === user.id && f.material_id === m.id))
+        .filter((m) => String(favorite) !== '1' || !user || store.state.favorites.some((f) => f.user_id === user.id && f.material_id === m.id))
         .sort(sort === 'popular' ? (a, b) => b.downloads - a.downloads || b.views - a.views || byDate(a, b) : byDate)
       const found = search(list, String(q ?? ''))
       if (sort === 'popular') found.sort((a, b) => b.downloads - a.downloads || b.views - a.views || byDate(a, b))
@@ -296,12 +305,12 @@ export function createDemoApi(store: DemoStore, getLang: () => Lang): DemoApi {
     }],
     ['GET', /^\/materials\/mine$/, (req) => {
       const user = signedIn(req)
-      return { data: { materials: state.materials.filter((m) => m.user_id === user.id).sort(byDate).map(materialRow) } }
+      return { data: { materials: store.state.materials.filter((m) => m.user_id === user.id).sort(byDate).map(materialRow) } }
     }],
     ['GET', /^\/materials\/favorites$/, (req) => {
       const user = signedIn(req)
-      const saved = new Set(state.favorites.filter((f) => f.user_id === user.id).map((f) => f.material_id))
-      return { data: { materials: state.materials.filter((m) => saved.has(m.id)).sort(byDate).slice(0, 100).map(materialRow) } }
+      const saved = new Set(store.state.favorites.filter((f) => f.user_id === user.id).map((f) => f.material_id))
+      return { data: { materials: store.state.materials.filter((m) => saved.has(m.id)).sort(byDate).slice(0, 100).map(materialRow) } }
     }],
     ['POST', /^\/materials$/, (req) => {
       const user = signedIn(req)
@@ -329,7 +338,7 @@ export function createDemoApi(store: DemoStore, getLang: () => Lang): DemoApi {
         file,
         files: others,
       }
-      state.materials.push(m)
+      store.state.materials.push(m)
       return { status: 201, data: { material: { ...plainMaterial(m), author_id: user.id, author_name: nameOf(user.id) } }, changed }
     }],
     ['PUT', /^\/materials\/(\w+)$/, (req, id) => {
@@ -358,20 +367,20 @@ export function createDemoApi(store: DemoStore, getLang: () => Lang): DemoApi {
       const m = ownMaterial(id, signedIn(req))
       const changed: string[] = []
       dropFiles([m.file, ...m.files], changed)
-      state.materials.splice(state.materials.indexOf(m), 1)
-      state.favorites = state.favorites.filter((f) => f.material_id !== m.id)
+      store.state.materials.splice(store.state.materials.indexOf(m), 1)
+      store.state.favorites = store.state.favorites.filter((f) => f.material_id !== m.id)
       return { data: { ok: true }, changed }
     }],
     ['POST', /^\/materials\/(\w+)\/favorite$/, (req, id) => {
       const user = signedIn(req)
       const m = materialBy(id)
-      if (!state.favorites.some((f) => f.user_id === user.id && f.material_id === m.id)) state.favorites.push({ user_id: user.id, material_id: m.id })
+      if (!store.state.favorites.some((f) => f.user_id === user.id && f.material_id === m.id)) store.state.favorites.push({ user_id: user.id, material_id: m.id })
       return { data: { ok: true }, changed: true }
     }],
     ['DELETE', /^\/materials\/(\w+)\/favorite$/, (req, id) => {
       const user = signedIn(req)
       const number = idFrom(id)
-      state.favorites = state.favorites.filter((f) => f.user_id !== user.id || f.material_id !== number)
+      store.state.favorites = store.state.favorites.filter((f) => f.user_id !== user.id || f.material_id !== number)
       return { data: { ok: true }, changed: true }
     }],
     ['POST', /^\/materials\/(\w+)\/view$/, (_req, id) => {
@@ -382,7 +391,7 @@ export function createDemoApi(store: DemoStore, getLang: () => Lang): DemoApi {
     // Files of a material
     ['GET', /^\/materials\/(\w+)\/files$/, (_req, id) => {
       const number = idFrom(id)
-      const m = state.materials.find((x) => x.id === number)
+      const m = store.state.materials.find((x) => x.id === number)
       return { data: { files: m ? fileRows(m) : [] } }
     }],
     ['POST', /^\/materials\/(\w+)\/files$/, addMaterialFiles(0)],
@@ -416,7 +425,7 @@ export function createDemoApi(store: DemoStore, getLang: () => Lang): DemoApi {
       const user = visitor(req)
       const query = clean(q).toLowerCase()
       const from = clamp(offset, 0, 10000, 0)
-      const threads = state.threads
+      const threads = store.state.threads
         .filter((t) => read(t.title).toLowerCase().includes(query))
         .sort((a, b) => (sort === 'top' ? b.likes.length - a.likes.length : 0) || lastPostAt(b).localeCompare(lastPostAt(a)))
         .slice(from, from + clamp(limit, 1, 50, 20))
@@ -427,7 +436,7 @@ export function createDemoApi(store: DemoStore, getLang: () => Lang): DemoApi {
       const title = clean(fields(req).title ?? '').trim()
       if (title.length < 3) fail(400, 'title_too_short')
       const t: DemoThread = { id: nextId(), user_id: user.id, title, created_at: now(), likes: [], posts: [] }
-      state.threads.push(t)
+      store.state.threads.push(t)
       return { status: 201, data: { thread: threadRow(t) }, changed: true }
     }],
     ['GET', /^\/forum\/threads\/(\w+)$/, (req, id) => {
@@ -515,7 +524,7 @@ export function createDemoApi(store: DemoStore, getLang: () => Lang): DemoApi {
         const match = method === req.method.toUpperCase() ? path.exec(req.path) : null
         if (!match) continue
         const { status = 200, data, changed } = await answer(req, match[1])
-        if (changed) void store.save(changed === true ? [] : changed)
+        if (changed) await store.save(changed === true ? [] : changed)
         // A copy, as if it came over the network: a page cannot change the data behind
         return { status, data: JSON.parse(JSON.stringify(data)) }
       }
@@ -526,20 +535,25 @@ export function createDemoApi(store: DemoStore, getLang: () => Lang): DemoApi {
     }
   }
 
+  const materialOfFile = (kind: 'materials' | 'files', id: number) => store.state.materials.find((m) => (kind === 'materials' ? m.id === id : m.files.some((f) => f.id === id)))
+
   return {
-    handle,
-    download(kind, id) {
-      const m = state.materials.find((x) => (kind === 'materials' ? x.id === id : x.files.some((f) => f.id === id)))
+    handle: (req) => store.run(() => handle(req)),
+    file(kind, id) {
+      const m = materialOfFile(kind, id)
       const file = kind === 'materials' ? m?.file : m?.files.find((f) => f.id === id)
-      if (!m || !file) return null
-      m.downloads += 1
-      void store.save()
-      return { url: urlOf(file.source), name: read(file.name) }
+      return file ? { url: urlOf(file.source), name: read(file.name) } : null
     },
+    countDownload: (kind, id) => store.run(async () => {
+      const m = materialOfFile(kind, id)
+      if (!m) return
+      m.downloads += 1
+      await store.save()
+    }),
     attachmentName(url) {
       const key = [...urls].find(([, known]) => known === url)?.[0]
       if (!key) return null
-      const all = [...state.materials.flatMap((m) => [m.file, ...m.files]), ...state.threads.flatMap((t) => t.posts.flatMap((p) => p.files))]
+      const all = [...store.state.materials.flatMap((m) => [m.file, ...m.files]), ...store.state.threads.flatMap((t) => t.posts.flatMap((p) => p.files))]
       const file = all.find((f) => f?.source === `upload:${key}`)
       return file && !SHOWN_MIMES.has(file.mime_type) ? read(file.name) : null
     },

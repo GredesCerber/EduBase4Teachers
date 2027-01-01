@@ -83,7 +83,7 @@ Use one of them per database. Then sign in as `aigerim.demo@example.com` with th
 
 ## Demo in the browser
 
-`npm run build:demo` builds the same site without a server, for GitHub Pages: the API is replaced by one that runs in the browser (`src/demo/`) over made-up teachers, materials and forum threads. Search, filters, preview, downloads, favorites, uploads, the forum and the language switch work; whatever a visitor does stays in their browser (IndexedDB) until "Start over". A bar at the top says that it is a demo and signs in as a demo teacher with one click. There is no administrator in it, and its news are made up.
+`npm run build:demo` builds the same site without a server, for GitHub Pages: the API is replaced by one that runs in the browser (`src/demo/`) over made-up teachers, materials and forum threads. Search, filters, preview, downloads, favorites, uploads, the forum and the language switch work; whatever a visitor does stays in their browser (IndexedDB) until "Start over". The made-up content exists in both languages, so in the demo the language switch translates it too. A bar at the top says that it is a demo and signs in as a demo teacher with one click. There is no administrator in it, and its news are made up.
 
 `npm run preview:demo` opens the result at http://localhost:4173/EduBase4Teachers/. The workflow `.github/workflows/pages.yml` publishes it, only when started by hand and with GitHub Pages switched on in the repository settings. The ordinary build contains nothing of the demo; CI checks that.
 

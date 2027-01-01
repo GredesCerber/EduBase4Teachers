@@ -1,32 +1,32 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import App from '@/App'
 import { api, createMaterial, getMaterials } from '@/api/axios'
 import { AuthProvider } from '@/auth/AuthContext'
-import { I18nProvider, useI18n } from '@/i18n/I18nContext'
-import { LANGS, type Lang } from '@/i18n/lang'
+import { I18nProvider } from '@/i18n/I18nContext'
+import { LANGS, detectLang, type Lang } from '@/i18n/lang'
 import content from '../../shared/demo.json'
 import catalog from '../../shared/catalog.json'
 import { demoAdapter } from './adapter'
 import { createDemoApi, type DemoApi, type DemoRequest } from './api'
 import { initialState } from './data'
-import DemoBar from './DemoBar'
+import DemoSite from './DemoSite'
 import { serveDownloads } from './downloads'
-import type { DemoStore } from './store'
+import { DEMO_UNSAVED_EVENT, type DemoStore } from './store'
 
 const original = { adapter: api.defaults.adapter, baseURL: api.defaults.baseURL }
 let store: DemoStore
 let demo: DemoApi
-let lang: Lang
+let lang: Lang | undefined
 let saved: string[][]
 
 beforeEach(() => {
   lang = 'en'
   saved = []
-  store = { state: initialState(), uploads: new Map(), save: async (keys = []) => void saved.push(keys), clear: async () => {} }
-  demo = createDemoApi(store, () => lang)
+  store = { state: initialState(), uploads: new Map(), run: (request) => request(), save: async (keys = []) => void saved.push(keys), clear: async () => {} }
+  demo = createDemoApi(store, () => lang ?? detectLang())
   URL.createObjectURL = vi.fn(() => `blob:http://localhost/${Math.random()}`)
   URL.revokeObjectURL = vi.fn()
 })
@@ -190,13 +190,13 @@ describe('demo API', () => {
 })
 
 describe('demo site', () => {
-  const useDemo = () => {
+  const connect = () => {
     api.defaults.baseURL = '/api'
     api.defaults.adapter = demoAdapter(demo, 0)
   }
 
   it('serves the ordinary API client, with upload progress and errors', async () => {
-    useDemo()
+    connect()
     localStorage.setItem('token', await signIn())
     const progress: number[] = []
     await createMaterial({ ...plan, file: png() }, (p) => progress.push(p))
@@ -212,7 +212,13 @@ describe('demo site', () => {
       downloads.push(this.download)
     })
     const stop = serveDownloads(demo)
-    render(<a href={`/api/materials/${m.id}/download`}><b>Download</b></a>)
+    const address = `/api/materials/${m.id}/download`
+    render(<a href={address}><b>Download</b></a>)
+    const link = screen.getByRole('link')
+    // The menu of the link takes the address of the file itself
+    fireEvent.contextMenu(link)
+    expect(link.getAttribute('href')).toMatch(/demo-files.*02\.pdf/)
+    await waitFor(() => expect(link).toHaveAttribute('href', address))
     await userEvent.click(screen.getByText('Download'))
     stop()
     expect(click).toHaveBeenCalledTimes(1)
@@ -220,28 +226,24 @@ describe('demo site', () => {
     expect((await call('GET', '/materials', { params: { q: 'newton' } })).data.materials[0].downloads).toBe(m.downloads + 1)
   })
 
-  function Site({ onReset }: { onReset: () => void }) {
-    const { lang: current } = useI18n()
-    lang = current
-    return (
-      <>
-        <DemoBar onReset={onReset} />
-        <App key={current} />
-      </>
-    )
-  }
-
-  it('signs in with one click, returns to the page, changes the language of the content and resets', async () => {
-    useDemo()
+  const renderSite = (route: string, onReset = vi.fn()) => {
+    connect()
+    // The content follows the language of the interface
+    lang = undefined
+    localStorage.setItem('lang', 'en')
     window.scrollTo = vi.fn()
-    const onReset = vi.fn()
     render(
-      <MemoryRouter initialEntries={['/account/saved']}>
+      <MemoryRouter initialEntries={[route]}>
         <AuthProvider>
-          <I18nProvider initialLang="en"><Site onReset={onReset} /></I18nProvider>
+          <I18nProvider><DemoSite onReset={onReset} /></I18nProvider>
         </AuthProvider>
       </MemoryRouter>
     )
+    return onReset
+  }
+
+  it('signs in with one click, returns to the page, changes the language of the content and resets', async () => {
+    const onReset = renderSite('/account/saved')
     const bar = await screen.findByRole('complementary', { name: 'About the demo' })
     expect(bar).toHaveTextContent('made up')
     await screen.findByLabelText('Email', undefined, { timeout: 4000 })
@@ -254,5 +256,32 @@ describe('demo site', () => {
     await waitFor(() => expect(screen.getByRole('banner')).toHaveTextContent(content.users[0].name.ru))
     await userEvent.click(within(bar).getAllByRole('button')[0])
     expect(onReset).toHaveBeenCalledTimes(1)
+  })
+
+  it('one click signs in also after the password of the teacher was changed, and keeps the changes', async () => {
+    const token = await signIn()
+    await call('POST', '/auth/change-password', { token, body: { currentPassword: 'demo1234 ', newPassword: 'another' } })
+    expect((await call('POST', '/auth/login', { body: { email: content.users[0].email, password: 'demo1234' } })).status).toBe(401)
+    await call('POST', '/forum/threads', { token, body: { title: 'Still here' } })
+    const onReset = renderSite('/experience/forum')
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign in as Aigerim S.' }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Sign in as/ })).not.toBeInTheDocument())
+    expect(onReset).not.toHaveBeenCalled()
+    expect(await screen.findByText('Still here')).toBeInTheDocument()
+  })
+
+  it('a change of the language keeps what is typed on the page', async () => {
+    localStorage.setItem('token', await signIn())
+    renderSite('/experience/forum')
+    await userEvent.type(await screen.findByLabelText('Topic', undefined, { timeout: 4000 }), 'My draft')
+    await act(async () => screen.getByRole('button', { name: 'RU' }).click())
+    expect(screen.getByDisplayValue('My draft')).toBeInTheDocument()
+  })
+
+  it('says when the browser does not keep the changes', async () => {
+    renderSite('/about')
+    await screen.findByRole('complementary', { name: 'About the demo' })
+    act(() => void window.dispatchEvent(new Event(DEMO_UNSAVED_EVENT)))
+    expect(screen.getByText(/does not keep the changes/)).toBeInTheDocument()
   })
 })
