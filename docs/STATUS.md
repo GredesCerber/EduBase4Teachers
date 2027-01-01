@@ -37,6 +37,7 @@ Each step is its own branch and PR into `main`.
 - (none)
 
 ## Done recently
+- 2027-01-01 New README in three languages (`README.kk.md` is new and shorter, it points to the others for the details): a banner and a link to the demo first, long technical sections folded. Pictures and GIFs retaken with the EN | RU | KZ switch.
 - 2027-01-01 Kazakh as the third language of the site (EN | RU | KZ, code `kk`): all UI text, subjects and types, the content and files of the demo. Translated by Claude and proofread in a fresh context; not yet read by a native speaker. Dates and numbers use `ru-KZ`, because Chromium has no Kazakh locale data.
 - 2027-01-01 Demo without a server, published at https://gredescerber.github.io/EduBase4Teachers/ after the user's "да" ([PR #39](https://github.com/GredesCerber/EduBase4Teachers/pull/39)): `npm run build:demo`, `src/demo/`, workflow `pages.yml`. It is not published on a push: after a change start "Demo on GitHub Pages" by hand.
   - Same frontend; axios gets an adapter that answers from data in the browser. Statuses, error codes and search results were compared with the real server on about a hundred requests (once, by hand).

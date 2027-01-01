@@ -1,10 +1,10 @@
-// Record the README demo GIFs (docs/demo/demo-en.gif and demo-ru.gif). Dev-only tool.
+// Record the README demo GIFs (docs/demo/demo-en.gif, demo-ru.gif and demo-kk.gif). Dev-only tool.
 //
 // Needs ffmpeg on PATH and Playwright installed outside the repository (it is not a project dependency):
 //   npm install --prefix ../demo-tools playwright && npx --prefix ../demo-tools playwright install chromium
 // Then, with ports 4000 and 5173 free:
 //   node scripts/record-demo.mjs --playwright ../demo-tools        (or set PLAYWRIGHT_DIR)
-// Options: --lang en|ru (default: both), --keep (keep the temporary folder with the captured frames).
+// Options: --lang en|ru|kk (default: all), --keep (keep the temporary folder with the captured frames).
 //
 // Each language gets a temporary database and uploads folder; server/auth.db and server/uploads are not touched.
 // The API runs with its default settings, whatever server/.env says, and the frontend is pointed at it whatever .env says.
@@ -47,6 +47,13 @@ const TEXT = {
     pickFile: 'Выберите файл', thread: 'Как вы проводите рефлексию в конце урока?', other: 'EN', query: 'квадратн',
     shared: { title: 'Квадратные уравнения: карточка с задачами', description: 'Шесть задач для работы на уроке.', sheet: 'Квадратные уравнения', task: 'Решите уравнения' },
     own: { title: 'Линейная функция: выходной билет' },
+  },
+  kk: {
+    signIn: 'Кіру', password: 'Құпиясөз', materials: 'Материалдар', search: 'Атауы бойынша іздеу', subjectName: 'Алгебра',
+    subject: 'Пән', preview: 'Ашу', close: 'Жабу', forum: 'Форум', fieldTitle: 'Атауы', grade: 'Сынып', type: 'Түрі',
+    pickFile: 'Файлды таңдаңыз', thread: 'Сабақ соңында рефлексияны қалай өткізесіз?', other: 'RU', query: 'квадрат',
+    shared: { title: 'Квадрат теңдеулер: жаттығу парағы', description: 'Сыныпта шығаруға арналған алты есеп.', sheet: 'Квадрат теңдеулер', task: 'Теңдеулерді шешіңіз' },
+    own: { title: 'Сызықтық функция: шығу билеті' },
   },
 }
 
@@ -325,7 +332,7 @@ async function recordLanguage(chromium, lang, dir) {
 
     browser = await chromium.launch({ handleSIGINT: false, handleSIGTERM: false })
     await addSharedMaterial(browser, t, dir)
-    const context = await browser.newContext({ viewport: SIZE, locale: lang === 'ru' ? 'ru-RU' : 'en-US' })
+    const context = await browser.newContext({ viewport: SIZE, locale: { en: 'en-US', ru: 'ru-RU', kk: 'kk-KZ' }[lang] })
     await context.addInitScript((value) => { if (!localStorage.getItem('lang')) localStorage.setItem('lang', value) }, lang)
     await context.addInitScript(showCursor)
     const page = await context.newPage()
