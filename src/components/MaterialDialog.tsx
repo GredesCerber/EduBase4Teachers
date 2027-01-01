@@ -18,6 +18,8 @@ type Props = {
 export default function MaterialDialog({ material: m, onClose, onViewed }: Props) {
   const { t, tp, formatDate, subjectLabel, typeLabel } = useI18n()
   const [preview, setPreview] = useState<MaterialFile | null>(null)
+  // The file the reader came back from: its button takes the focus
+  const [returned, setReturned] = useState('')
   const files = materialFiles(m)
   const mainFiles = files.filter((f) => f.main)
   const extraFiles = files.filter((f) => !f.main)
@@ -30,6 +32,11 @@ export default function MaterialDialog({ material: m, onClose, onViewed }: Props
       .catch(() => {}) // the preview works without the counter
   }
 
+  const closePreview = () => {
+    setReturned(preview?.key ?? '')
+    setPreview(null)
+  }
+
   const fileList = (title: string, list: MaterialFile[]) => list.length > 0 && (
     <div>
       <h4 className="font-semibold">{title}</h4>
@@ -40,7 +47,7 @@ export default function MaterialDialog({ material: m, onClose, onViewed }: Props
               {f.name ? t('materials.downloadFile', { name: f.name }) : t('materials.downloadMain')}
             </a>
             {f.previewUrl && (
-              <button type="button" className="btn btn-outline" onClick={() => openPreview(f)}>{t('materials.viewInBrowser')}</button>
+              <button type="button" autoFocus={f.key === returned} className="btn btn-outline" onClick={() => openPreview(f)}>{t('materials.viewInBrowser')}</button>
             )}
           </li>
         ))}
@@ -49,10 +56,10 @@ export default function MaterialDialog({ material: m, onClose, onViewed }: Props
   )
 
   return (
-    <Modal open title={preview ? preview.name || t('materials.filePreview') : m.title} onClose={onClose}>
+    <Modal open title={preview ? preview.name || t('materials.filePreview') : m.title} onClose={onClose} onEscape={preview ? closePreview : undefined}>
       {preview ? (
         <>
-          <button type="button" autoFocus className="link mb-3 py-2 font-semibold" onClick={() => setPreview(null)}>{t('materials.backToDetails')}</button>
+          <button type="button" autoFocus className="link mb-3 py-2 font-semibold" onClick={closePreview}>{t('materials.backToDetails')}</button>
           <div className="h-[65dvh] w-full">
             {preview.mimeType.startsWith('image/') ? (
               <img src={preview.previewUrl} alt={preview.name} className="mx-auto max-h-full max-w-full object-contain" />

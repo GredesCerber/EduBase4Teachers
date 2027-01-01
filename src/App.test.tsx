@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import * as apiModule from '@/api/axios'
 import App from '@/App'
 import catalog from '../shared/catalog.json'
@@ -50,5 +51,17 @@ describe('links of the home page', () => {
       expect(screen.queryByRole('heading', { name: 'Page not found' })).not.toBeInTheDocument()
       page.unmount()
     }
+  })
+})
+
+describe('scrolling', () => {
+  it('a filter keeps the place on the page, a new page starts at its top', async () => {
+    renderWithProviders(<App />, { route: '/materials' })
+    await userEvent.click(await screen.findByRole('button', { name: 'Grade 5' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Grade 6' }))
+    expect(window.scrollTo).not.toHaveBeenCalled()
+    await userEvent.click(screen.getAllByRole('link', { name: 'Forum' })[0])
+    await screen.findByRole('heading', { level: 1, name: 'Forum' })
+    expect(window.scrollTo).toHaveBeenCalledWith(0, 0)
   })
 })

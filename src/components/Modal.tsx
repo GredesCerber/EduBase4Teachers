@@ -5,12 +5,14 @@ type Props = {
   open: boolean
   title?: string
   onClose: () => void
+  /** What Escape does when it is not closing: one step back inside the dialog. */
+  onEscape?: () => void
   children?: React.ReactNode
 }
 
-export default function Modal({ open, title, onClose, children }: Props) {
+export default function Modal({ open, title, onClose, onEscape, children }: Props) {
   const { t } = useI18n()
-  const dialogRef = useDialog(open, onClose)
+  const dialogRef = useDialog(open, onEscape ?? onClose)
   if (!open) return null
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">

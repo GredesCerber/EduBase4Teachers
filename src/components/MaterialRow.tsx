@@ -29,9 +29,10 @@ export default function MaterialRow({ material: m, onOpen, star }: Props) {
       </div>
       <div className="relative z-10 flex items-center gap-2 justify-self-start max-sm:col-start-2 max-sm:mt-1 max-sm:w-full max-sm:justify-between sm:self-center">
         {file ? (
-          <a href={file.downloadUrl} className="link py-2.5 font-semibold" aria-label={file.name ? t('materials.downloadFile', { name: file.name }) : undefined}>
+          <a href={file.downloadUrl} className="link py-2.5 font-semibold">
             {t('materials.downloadKind', { kind: fileKind(file.name) }).trim()}
             {files.length > 1 && ` +${files.length - 1}`}
+            {file.name && <span className="sr-only">: {file.name}</span>}
           </a>
         ) : <span />}
         <StarButton {...star} />

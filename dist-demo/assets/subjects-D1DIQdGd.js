@@ -1,0 +1,1 @@
+import{r as e}from"./index-BZwOQDJw.js";var t=e,n=Array.from({length:11},(e,t)=>String(t+1));export{t as n,n as t};

@@ -149,7 +149,7 @@ export default function Materials() {
         <h2 id="filter-subject" className="mb-1.5 text-lg">{t('materials.subject')}</h2>
         <ul className="-mx-3">
           {option('subject', '', subject, t('materials.allSubjects'))}
-          {SUBJECTS.slice(0, allSubjects || SUBJECTS.indexOf(subject) >= SHORT_LIST ? undefined : SHORT_LIST).map((s) => option('subject', s, subject, subjectLabel(s)))}
+          {SUBJECTS.filter((s, i) => allSubjects || i < SHORT_LIST || s === subject).map((s) => option('subject', s, subject, subjectLabel(s)))}
         </ul>
         <button type="button" className="link mt-1 py-2 text-sm font-semibold" aria-expanded={allSubjects} onClick={() => setAllSubjects((v) => !v)}>{t(allSubjects ? 'materials.fewerSubjects' : 'materials.moreSubjects')}</button>
       </div>
