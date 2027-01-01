@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
@@ -7,12 +7,14 @@ import { useI18n } from '@/i18n/I18nContext'
 export default function MainLayout() {
   const { t } = useI18n()
   const { pathname } = useLocation()
-  const navigation = useNavigationType()
+  const navigationType = useNavigationType()
+  const navigation = useRef(navigationType)
+  navigation.current = navigationType
 
-  // A new page starts at its top; "Back" keeps the place where the reader was
+  // A new page starts at its top; "Back" keeps the place where the reader was, and so does a filter, which changes only the query
   useEffect(() => {
-    if (navigation !== 'POP') window.scrollTo(0, 0)
-  }, [pathname, navigation])
+    if (navigation.current !== 'POP') window.scrollTo(0, 0)
+  }, [pathname])
 
   return (
     <div className="min-h-screen flex flex-col">

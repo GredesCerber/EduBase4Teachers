@@ -31,9 +31,10 @@ export default function MaterialCard({ material: m, onOpen, star }: Props) {
       </div>
       <div className="relative z-10 mt-1.5 flex items-center justify-between gap-2 self-stretch">
         {file ? (
-          <a href={file.downloadUrl} className="link py-2.5 text-sm font-semibold" aria-label={file.name ? t('materials.downloadFile', { name: file.name }) : undefined}>
+          <a href={file.downloadUrl} className="link py-2.5 text-sm font-semibold">
             {t('materials.downloadKind', { kind: fileKind(file.name) }).trim()}
             {files.length > 1 && ` +${files.length - 1}`}
+            {file.name && <span className="sr-only">: {file.name}</span>}
           </a>
         ) : <span />}
         <StarButton {...star} className="-mr-2.5" />

@@ -94,6 +94,19 @@ describe('Materials page', () => {
     expect(within(item).getByText('Mathematics · Grade 5 · Lesson notes')).toBeInTheDocument()
   })
 
+  it('the list of subjects folds also when a subject from its end is chosen', async () => {
+    getMaterials.mockResolvedValue({ materials: [] })
+    renderWithProviders(<Materials />, { lang: 'en', route: `/materials?${new URLSearchParams({ subject: 'Астрономия' })}` })
+    const list = await screen.findByRole('group', { name: 'Subject' })
+    const count = () => within(list).getAllByRole('listitem').length
+    const folded = count()
+    expect(within(list).getByRole('button', { name: 'Astronomy' })).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(within(list).getByRole('button', { name: 'Show all subjects' }))
+    expect(count()).toBeGreaterThan(folded)
+    await userEvent.click(within(list).getByRole('button', { name: 'Show fewer' }))
+    expect(count()).toBe(folded)
+  })
+
   it('sends the canonical Russian value of a subject chosen in English', async () => {
     getMaterials.mockResolvedValue({ materials: [] })
     renderPage('en')
