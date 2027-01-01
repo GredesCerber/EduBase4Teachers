@@ -1,16 +1,26 @@
-import { Outlet } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
-// Breadcrumbs intentionally not rendered here
+import { useI18n } from '@/i18n/I18nContext'
 
 export default function MainLayout() {
+  const { t } = useI18n()
+  const { pathname } = useLocation()
+  const navigation = useNavigationType()
+
+  // A new page starts at its top; "Back" keeps the place where the reader was
+  useEffect(() => {
+    if (navigation !== 'POP') window.scrollTo(0, 0)
+  }, [pathname, navigation])
+
   return (
     <div className="min-h-screen flex flex-col">
+      <a href="#content" className="btn btn-primary fixed left-4 top-3 z-50 -translate-y-20 focus:translate-y-0">{t('nav.skip')}</a>
       <Header />
-      <main className="flex-1 pt-16">
-        <div className="container py-8">
-          <Outlet />
-        </div>
+      {/* Pages set their own width: each starts with a full-width yellow top (PageHead) */}
+      <main id="content" tabIndex={-1} className="flex flex-1 flex-col outline-none focus-visible:shadow-none">
+        <Outlet />
       </main>
       <Footer />
     </div>

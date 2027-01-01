@@ -80,9 +80,10 @@ describe('Materials page', () => {
     renderPage('en')
     expect(await screen.findByText('No materials uploaded yet')).toBeInTheDocument()
     expect(screen.getByLabelText('Search by title')).toBeInTheDocument()
-    expect(screen.getByLabelText('Subject')).toBeInTheDocument()
+    expect(screen.getByRole('group', { name: 'Subject' })).toBeInTheDocument()
     expect(screen.getByLabelText('Sort by')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Reset filters' })).toBeInTheDocument()
+    // Nothing is chosen yet, so there is nothing to reset
+    expect(screen.queryByRole('button', { name: 'Reset filters' })).not.toBeInTheDocument()
     expect(screen.queryByText('Пока нет загруженных материалов')).not.toBeInTheDocument()
   })
 
@@ -93,12 +94,25 @@ describe('Materials page', () => {
     expect(within(item).getByText('Mathematics · Grade 5 · Lesson notes')).toBeInTheDocument()
   })
 
-  it('keeps canonical Russian option values in the subject filter', async () => {
+  it('sends the canonical Russian value of a subject chosen in English', async () => {
     getMaterials.mockResolvedValue({ materials: [] })
     renderPage('en')
     await screen.findByText('No materials uploaded yet')
-    const option = screen.getByRole('option', { name: 'Mathematics' }) as HTMLOptionElement
-    expect(option.value).toBe('Математика')
+    await userEvent.click(screen.getByRole('button', { name: 'Mathematics' }))
+    await waitFor(() => expect(getMaterials).toHaveBeenLastCalledWith(expect.objectContaining({ subject: 'Математика' })))
+    expect(screen.getByRole('button', { name: 'Mathematics' })).toHaveAttribute('aria-pressed', 'true')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Reset filters' }))
+    await waitFor(() => expect(getMaterials).toHaveBeenLastCalledWith(expect.objectContaining({ subject: '' })))
+  })
+
+  it('takes the filters from the address and ignores unknown values', async () => {
+    getMaterials.mockResolvedValue({ materials: [] })
+    const query = new URLSearchParams({ q: 'plan', grade: '7', type: 'Конспект', subject: 'Nope', page: '2' })
+    renderWithProviders(<Materials />, { lang: 'en', route: `/materials?${query}` })
+    await waitFor(() => expect(getMaterials).toHaveBeenLastCalledWith(expect.objectContaining({ q: 'plan', grade: '7', type: 'Конспект', subject: '', offset: 20 })))
+    expect(screen.getByLabelText('Search by title')).toHaveValue('plan')
+    expect(screen.getByRole('button', { name: 'Grade 7' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('sends one favorite request when the star is clicked again before the reply', async () => {
@@ -125,14 +139,16 @@ describe('Materials page', () => {
     getMaterials.mockResolvedValue({ materials: [{ ...row(1, 'Fractions'), ...file }, row(2, 'Equations')] })
     renderPage('en')
     await screen.findByText('Fractions')
-    expect(screen.getAllByText(/Views: 3/)).toHaveLength(2)
+    expect(screen.getAllByText(/3 views/)).toHaveLength(2)
     expect(incrementView).not.toHaveBeenCalled()
 
+    await userEvent.click(screen.getByRole('button', { name: 'Fractions' }))
+    expect(incrementView).not.toHaveBeenCalled()
     await userEvent.click(screen.getByRole('button', { name: 'Open' }))
 
     expect(screen.getByTitle('plan.pdf')).toHaveAttribute('src', '/uploads/1_____plan.pdf')
-    expect(await screen.findByText(/Views: 4/)).toBeInTheDocument()
-    expect(screen.getAllByText(/Views: 3/)).toHaveLength(1)
+    expect(await screen.findByText(/4 views/)).toBeInTheDocument()
+    expect(screen.getAllByText(/3 views/)).toHaveLength(1)
     expect(incrementView).toHaveBeenCalledTimes(1)
     expect(incrementView).toHaveBeenCalledWith('1')
   })
@@ -142,8 +158,9 @@ describe('Materials page', () => {
     const file = { file_url: '/uploads/1_____plan.pdf', file_name: 'plan.pdf', mime_type: 'application/pdf' }
     getMaterials.mockResolvedValue({ materials: [{ ...row(1, 'Fractions'), ...file }] })
     renderPage('en')
-    await userEvent.click(await screen.findByRole('button', { name: 'Open' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Fractions' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }))
     expect(screen.getByTitle('plan.pdf')).toBeInTheDocument()
-    expect(screen.getByText(/Views: 3/)).toBeInTheDocument()
+    expect(screen.getByText(/3 views/)).toBeInTheDocument()
   })
 })

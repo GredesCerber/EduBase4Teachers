@@ -6,11 +6,8 @@ export const ru = {
   'app.loading': 'Загрузка…',
   'app.title': 'EduBase4Teachers',
 
-  'nav.home': 'Главная',
   'nav.materials': 'Материалы',
-  'nav.experience': 'Опыт учителей',
   'nav.forum': 'Форум',
-  'nav.best': 'Лучшие практики',
   'nav.account': 'Личный кабинет',
   'nav.my': 'Мои материалы',
   'nav.saved': 'Мои сохранённые',
@@ -22,9 +19,6 @@ export const ru = {
   'nav.logout': 'Выйти',
   'nav.menuOpen': 'Открыть меню',
   'nav.admin': 'Админ',
-  'nav.adminMaterials': 'Админ: Материалы',
-  'nav.adminBadge': 'Админ',
-  'nav.adminBadgeTitle': 'Администратор',
   'nav.language': 'Язык интерфейса',
 
   'common.cancel': 'Отмена',
@@ -68,17 +62,18 @@ export const ru = {
   'errors.invalid_subject': 'Неизвестный предмет',
   'errors.invalid_type': 'Неизвестный тип материала',
   'errors.invalid_grade': 'Неизвестный класс',
+  'nav.main': 'Основное меню',
+  'nav.menuClose': 'Закрыть меню',
+  'nav.skip': 'К содержанию',
+  'common.find': 'Найти',
 }
 
 export const en: Record<keyof typeof ru, string> = {
   'app.loading': 'Loading…',
   'app.title': 'EduBase4Teachers',
 
-  'nav.home': 'Home',
   'nav.materials': 'Materials',
-  'nav.experience': 'Teacher community',
   'nav.forum': 'Forum',
-  'nav.best': 'Best practices',
   'nav.account': 'My account',
   'nav.my': 'My materials',
   'nav.saved': 'Saved',
@@ -90,9 +85,6 @@ export const en: Record<keyof typeof ru, string> = {
   'nav.logout': 'Log out',
   'nav.menuOpen': 'Open menu',
   'nav.admin': 'Admin',
-  'nav.adminMaterials': 'Admin: Materials',
-  'nav.adminBadge': 'Admin',
-  'nav.adminBadgeTitle': 'Administrator',
   'nav.language': 'Interface language',
 
   'common.cancel': 'Cancel',
@@ -136,4 +128,8 @@ export const en: Record<keyof typeof ru, string> = {
   'errors.invalid_subject': 'Unknown subject',
   'errors.invalid_type': 'Unknown material type',
   'errors.invalid_grade': 'Unknown grade',
+  'nav.main': 'Main menu',
+  'nav.menuClose': 'Close menu',
+  'nav.skip': 'Skip to content',
+  'common.find': 'Find',
 }

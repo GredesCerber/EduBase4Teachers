@@ -13,15 +13,25 @@ export default function Modal({ open, title, onClose, children }: Props) {
   const dialogRef = useDialog(open, onClose)
   if (!open) return null
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center">
-      <div className="absolute inset-0 bg-black/50" onClick={onClose} aria-hidden />
-      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="outline-none relative z-10 bg-white rounded-lg shadow-lg max-w-5xl w-[95vw]">
-        <div className="flex items-center justify-between border-b px-4 py-2">
-          <h3 className="font-semibold text-slate-800 truncate mr-4">{title}</h3>
-          <button onClick={onClose} className="p-2 rounded hover:bg-slate-100" aria-label={t('common.close')}>✕</button>
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
+      <div className="absolute inset-0 bg-ink/60" onClick={onClose} aria-hidden />
+      <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="relative z-10 flex max-h-[94dvh] w-full max-w-4xl flex-col rounded-t-3xl bg-white outline-none focus-visible:shadow-none sm:rounded-3xl">
+        <div className="flex items-start justify-between gap-4 px-5 pt-4 pb-3 md:px-8 md:pt-6">
+          <h3 className="min-w-0 break-words text-xl leading-tight md:text-[28px]">{title}</h3>
+          <CloseButton onClick={onClose} label={t('common.close')} />
         </div>
-        <div className="p-4">{children}</div>
+        <div className="overflow-y-auto px-5 pt-1 pb-6 md:px-8 md:pb-8">{children}</div>
       </div>
     </div>
+  )
+}
+
+export function CloseButton({ onClick, label, disabled }: { onClick: () => void; label: string; disabled?: boolean }) {
+  return (
+    <button type="button" className="-mr-2 -mt-1 flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-sun disabled:opacity-50" aria-label={label} disabled={disabled} onClick={onClick}>
+      <svg className="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+        <path d="M5 5l14 14M19 5 5 19" />
+      </svg>
+    </button>
   )
 }

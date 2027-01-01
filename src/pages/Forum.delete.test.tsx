@@ -46,8 +46,8 @@ describe('Deleting on the forum', () => {
   it('lets a user delete only an own message, after a question', async () => {
     await open({ id: 1, is_admin: 0 })
     expect(screen.queryByRole('button', { name: 'Delete thread' })).not.toBeInTheDocument()
-    // Only the like is beside the title, no stray "0"
-    expect(screen.getByRole('heading', { name: 'Thread' }).parentElement).toHaveTextContent(/^Thread👍 0$/)
+    // Only the like is beside the link to the list, no stray "0"
+    expect(screen.getByRole('button', { name: 'Likes: 0' }).parentElement).toHaveTextContent(/^All topics👍 0$/)
     expect(within(item('Message 2')).queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
 
     await userEvent.click(within(item('Message 1')).getByRole('button', { name: 'Delete' }))

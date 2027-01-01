@@ -27,7 +27,8 @@ describe('SavedMaterials', () => {
 
   it('opens a link written without https:// on its own site', async () => {
     renderWithProviders(<SavedMaterials />, { lang: 'en' })
-    expect(await screen.findByRole('link', { name: /open/i })).toHaveAttribute('href', 'https://www.example.com/doc')
+    await userEvent.click(await screen.findByRole('button', { name: 'Fractions quiz' }))
+    expect(screen.getByRole('link', { name: 'www.example.com/doc' })).toHaveAttribute('href', 'https://www.example.com/doc')
   })
 
   it('keeps the material in the list when the server did not remove it', async () => {

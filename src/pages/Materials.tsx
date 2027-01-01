@@ -1,379 +1,243 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import type { SavedMaterial } from '@/types/material'
-import { Link } from 'react-router-dom'
-import { useAuth } from '@/auth/AuthContext'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { SUBJECTS_KZ as SUBJECTS, GRADES_KZ as GRADES } from '@/constants/subjects'
-import { addFavorite as apiAddFavorite, removeFavorite as apiRemoveFavorite, getMaterials, getFavoriteMaterials, incrementView, serverUrl } from '@/api/axios'
-import Section from '@/components/Section'
-import type { UserMaterial } from '@/types/material'
 import { MATERIAL_TYPES_KZ } from '@/constants/materialTypes'
-import StarButton from '@/components/StarButton'
-import ConfirmDialog from '@/components/ConfirmDialog'
-import Modal from '../components/Modal'
+import { getMaterials } from '@/api/axios'
+import { subjectColors } from '@/components/Cover'
+import MaterialDialog from '@/components/MaterialDialog'
+import MaterialRow from '@/components/MaterialRow'
+import PageHead from '@/components/PageHead'
+import SearchBox from '@/components/SearchBox'
 import { useI18n } from '@/i18n/I18nContext'
-import { externalUrl } from '@/utils/link'
+import type { UserMaterial } from '@/types/material'
+import { toMaterial } from '@/utils/material'
+import { useFavorites } from '@/utils/useFavorites'
 
-// Use centralized MaterialType
+const PAGE_SIZE = 20
+const SORTS = ['new', 'popular', 'relevance'] as const
+type Sort = (typeof SORTS)[number]
 
-type Preview = { url: string; type: string; name?: string }
+// Subjects shown before "All subjects" is opened
+const SHORT_LIST = 11
+
+const known = (value: string | null, list: readonly string[]) => (value && list.includes(value) ? value : '')
 
 export default function Materials() {
-  const { user } = useAuth()
-  const { t, errorText, formatDate, formatNumber, subjectLabel, typeLabel } = useI18n()
-  const userId = user?.id
-  const [subject, setSubject] = useState('')
-  const [grade, setGrade] = useState('')
-  const [type, setType] = useState('')
+  const { t, tp, errorText, subjectLabel, typeLabel } = useI18n()
+  const starOf = useFavorites()
+  // The filters live in the address: a link, a reload and "Back" keep them
+  const [params, setParams] = useSearchParams()
+  const subject = known(params.get('subject'), SUBJECTS)
+  const grade = known(params.get('grade'), GRADES)
+  const type = known(params.get('type'), MATERIAL_TYPES_KZ)
+  const sort = (known(params.get('sort'), SORTS) || 'new') as Sort
+  const page = Math.max(1, Math.trunc(Number(params.get('page'))) || 1)
+  const query = params.get('q') ?? ''
+
+  // Text in the box; it goes to the address after a short pause
+  const [q, setQ] = useState(query)
+  const sentQuery = useRef(query)
   const [items, setItems] = useState<UserMaterial[]>([])
-  const [q, setQ] = useState('')
-  const [sort, setSort] = useState<'new' | 'popular' | 'relevance'>('new')
-  const [saved, setSaved] = useState<SavedMaterial[]>([])
-  const [confirmOpen, setConfirmOpen] = useState(false)
-  const [pendingUnsaveId, setPendingUnsaveId] = useState<number | null>(null)
-  const [preview, setPreview] = useState<Preview | null>(null)
-  const [page, setPage] = useState(1)
-  const limit = 20
   const [hasMore, setHasMore] = useState(false)
-  const [debouncedQ, setDebouncedQ] = useState('')
   const [loading, setLoading] = useState(true)
   // The raw error is kept so the message is translated at render time (and follows a language switch)
   const [loadError, setLoadError] = useState<{ error: unknown } | null>(null)
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const [allSubjects, setAllSubjects] = useState(false)
+  const list = useRef<HTMLDivElement | null>(null)
+
+  /** Changes filters; any change but that of the page starts from the first page. */
+  const change = useCallback((next: Record<string, string>) => {
+    setParams((prev) => {
+      const out = new URLSearchParams(prev)
+      out.delete('page')
+      for (const [key, value] of Object.entries(next)) {
+        if (value) out.set(key, value)
+        else out.delete(key)
+      }
+      return out
+    }, { replace: true })
+  }, [setParams])
+
+  const sendQuery = useCallback((text: string) => {
+    sentQuery.current = text
+    change({ q: text })
+  }, [change])
+
+  // The address was changed by a link, not by typing here
+  useEffect(() => {
+    if (query === sentQuery.current) return
+    sentQuery.current = query
+    setQ(query)
+  }, [query])
 
   // Debounce text search to reduce server load
   useEffect(() => {
-    const id = setTimeout(() => setDebouncedQ(q.trim()), 300)
+    const text = q.trim()
+    if (text === query.trim()) return
+    const id = setTimeout(() => sendQuery(text), 300)
     return () => clearTimeout(id)
-  }, [q])
+  }, [q, query, sendQuery])
 
   useEffect(() => {
     // Ignore responses of requests that were superseded by newer filters
     let cancelled = false
-    ;(async () => {
-      setLoading(true)
-      setLoadError(null)
-      try {
-      const hasQuery = Boolean(debouncedQ)
-      const effectiveSort = hasQuery ? (sort === 'popular' ? 'popular' : 'relevance') : sort
-      const res = await getMaterials({ q: debouncedQ, subject, grade, type, limit, offset: (page - 1) * limit, sort: effectiveSort })
-      const list: UserMaterial[] = res.materials.map((m: any) => ({
-        id: String(m.id),
-        title: m.title,
-        subject: m.subject,
-        grade: m.grade,
-        type: m.type,
-        authorName: m.author_name,
-        authorId: m.author_id,
-        description: m.description ?? null,
-        link: m.link || undefined,
-        fileUrl: m.file_url || undefined,
-        fileName: m.file_name || undefined,
-        size: m.size || undefined,
-        mimeType: m.mime_type || undefined,
-        createdAt: m.created_at,
-        views: m.views || 0,
-        downloads: m.downloads || 0,
-        attachments: m.attachments || [],
-      }))
-      if (cancelled) return
-      setItems(list)
-      setHasMore(list.length === limit)
-      } catch (e) {
+    setLoading(true)
+    setLoadError(null)
+    const text = query.trim()
+    getMaterials({ q: text, subject, grade, type, limit: PAGE_SIZE, offset: (page - 1) * PAGE_SIZE, sort: text && sort !== 'popular' ? 'relevance' : sort })
+      .then((res) => {
+        if (cancelled) return
+        setItems(res.materials.map(toMaterial))
+        setHasMore(res.materials.length === PAGE_SIZE)
+      })
+      .catch((e) => {
         if (cancelled) return
         setItems([])
         setHasMore(false)
         setLoadError({ error: e })
-      } finally {
-        if (!cancelled) setLoading(false)
-      }
-    })()
+      })
+      .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
-  }, [debouncedQ, subject, grade, type, sort, page])
+  }, [query, subject, grade, type, sort, page])
 
-  // Reset page when filters change (except sort change to relevance default handled above)
-  useEffect(() => { setPage(1) }, [q, subject, grade, type])
-
-  // no-op: saved state is purely server-synced for authorized users
-
-  // When user logs in, sync server favorites into local saved
-  useEffect(() => {
-    (async () => {
-      if (!userId) return
-      try {
-        const res = await getFavoriteMaterials()
-        const list: SavedMaterial[] = (res.materials || []).map((m: any) => ({ id: Number(m.id), title: m.title, subject: m.subject, grade: m.grade, type: m.type }))
-        setSaved(list)
-      } catch {
-        // ignore
-      }
-    })()
-  }, [userId])
-
-  const pendingStars = useRef(new Set<number>())
-  const isSaved = (id: number | string) => saved.some((s) => s.id === Number(id))
-  // toggleSaved handled inline in StarButton onClick with server sync
-
-  const confirmUnsave = () => {
-    if (pendingUnsaveId == null) return
-    setSaved((prev) => prev.filter((x) => x.id !== pendingUnsaveId))
-    setPendingUnsaveId(null)
-    setConfirmOpen(false)
+  const goTo = (next: number) => {
+    change({ page: next > 1 ? String(next) : '' })
+    list.current?.scrollIntoView({ block: 'start' })
   }
 
-  // Opening a file on the page counts as a view of its material
-  const openPreview = (materialId: string, file: Preview) => {
-    setPreview(file)
-    incrementView(materialId)
-      .then(() => setItems((prev) => prev.map((m) => (m.id === materialId ? { ...m, views: (m.views ?? 0) + 1 } : m))))
-      .catch(() => {}) // the preview works without the counter
-  }
+  const filtered = Boolean(q || subject || type || grade)
+  const chosen = [subject, grade, type].filter(Boolean).length
+  const opened = items.find((m) => m.id === openId)
 
-  const list = useMemo(() => items, [items])
+  const option = (name: string, value: string, current: string, text: string) => (
+    <li key={value}>
+      <button
+        type="button"
+        aria-pressed={value === current}
+        onClick={() => change({ [name]: value === current ? '' : value })}
+        className={`flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-1.5 text-left leading-tight lg:min-h-9 ${value === current ? 'bg-ink font-semibold text-white' : 'hover:bg-sun'}`}
+      >
+        {name === 'subject' && value && <span aria-hidden="true" style={subjectColors(value)} className="h-5 w-3.5 shrink-0 rounded-[2px_4px_4px_2px] bg-(--cover) shadow-[inset_3px_0_0_rgb(0_0_0/0.18),inset_0_0_0_1px_rgb(23_21_15/0.12)]" />}
+        {text}
+      </button>
+    </li>
+  )
+
+  const filters = (
+    <div className="space-y-7">
+      <div role="group" aria-labelledby="filter-grade">
+        <h2 id="filter-grade" className="mb-2.5 text-lg">{t('materials.grade')}</h2>
+        <div className="grid grid-cols-6 gap-1.5">
+          {GRADES.map((g) => (
+            <button
+              key={g}
+              type="button"
+              aria-pressed={g === grade}
+              aria-label={t('common.grade', { n: g })}
+              onClick={() => change({ grade: g === grade ? '' : g })}
+              className={`min-h-11 rounded-lg border-2 border-ink font-bold lg:min-h-10 ${g === grade ? 'bg-ink text-white' : 'hover:bg-sun'}`}
+            >
+              {g}
+            </button>
+          ))}
+          <button type="button" aria-pressed={!grade} aria-label={t('materials.allGrades')} onClick={() => change({ grade: '' })} className={`min-h-11 rounded-lg border-2 border-ink text-sm font-bold lg:min-h-10 ${grade ? 'hover:bg-sun' : 'bg-ink text-white'}`}>{t('materials.all')}</button>
+        </div>
+      </div>
+      <div role="group" aria-labelledby="filter-subject">
+        <h2 id="filter-subject" className="mb-1.5 text-lg">{t('materials.subject')}</h2>
+        <ul className="-mx-3">
+          {option('subject', '', subject, t('materials.allSubjects'))}
+          {SUBJECTS.slice(0, allSubjects || SUBJECTS.indexOf(subject) >= SHORT_LIST ? undefined : SHORT_LIST).map((s) => option('subject', s, subject, subjectLabel(s)))}
+        </ul>
+        <button type="button" className="link mt-1 py-2 text-sm font-semibold" aria-expanded={allSubjects} onClick={() => setAllSubjects((v) => !v)}>{t(allSubjects ? 'materials.fewerSubjects' : 'materials.moreSubjects')}</button>
+      </div>
+      <div role="group" aria-labelledby="filter-type">
+        <h2 id="filter-type" className="mb-1.5 text-lg">{t('materials.type')}</h2>
+        <ul className="-mx-3">
+          {option('type', '', type, t('materials.allTypes'))}
+          {MATERIAL_TYPES_KZ.map((v) => option('type', v, type, typeLabel(v)))}
+        </ul>
+      </div>
+    </div>
+  )
 
   return (
-    <div className="space-y-6 max-w-5xl">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">{t('nav.materials')}</h1>
-        <Link to="/account/my" className="btn btn-outline bg-white">{t('account.add.title')}</Link>
-      </div>
+    <>
+      <PageHead
+        title={t('nav.materials')}
+        // Wide screens have the same button in the header
+        actions={<Link to="/account/my" className="btn btn-outline bg-transparent hover:bg-white xl:hidden">{t('account.add.title')}</Link>}
+      >
+        <div className="max-w-4xl">
+          <SearchBox label={t('materials.searchByTitle')} placeholder={t('materials.searchPlaceholder')} value={q} onChange={setQ} onSubmit={() => sendQuery(q.trim())} />
+        </div>
+      </PageHead>
 
-      <Section>
-        <div className="grid gap-4">
-          <label className="block">
-            <span className="block text-sm font-medium mb-1">{t('materials.searchByTitle')}</span>
-            <input
-              className="border rounded-md p-2 w-full"
-              placeholder={t('materials.searchPlaceholder')}
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
-          </label>
+      <div className="wrap grid items-start gap-x-12 gap-y-5 py-6 md:py-9 lg:grid-cols-[16.5rem_minmax(0,1fr)]">
+        <aside aria-label={t('materials.filters')}>
+          {/* On a phone the filters fold, so that the list is seen at once */}
+          <button type="button" className="btn btn-outline w-full lg:hidden" aria-expanded={filtersOpen} aria-controls="filters" onClick={() => setFiltersOpen((v) => !v)}>
+            {t('materials.filters')}{chosen > 0 && `: ${chosen}`}
+          </button>
+          <div id="filters" className={`${filtersOpen ? 'mt-5' : 'hidden'} lg:mt-0 lg:block`}>
+            {filters}
+            <button type="button" className="btn btn-primary mt-6 w-full lg:hidden" onClick={() => { setFiltersOpen(false); list.current?.scrollIntoView({ block: 'start' }) }}>{t('materials.showList')}</button>
+          </div>
+        </aside>
 
-          <div className="grid gap-x-3 gap-y-4 md:gap-4 grid-cols-1 min-[24rem]:grid-cols-[4fr_3fr] md:grid-cols-5 items-end">
-            <label className="block">
-              <span className="block text-sm font-medium mb-1">{t('materials.subject')}</span>
-              <select className="border rounded-md p-2 w-full" value={subject} onChange={(e) => setSubject(e.target.value)}>
-                <option value="">{t('materials.allSubjects')}</option>
-                {SUBJECTS.map((s) => (
-                  <option key={s} value={s}>{subjectLabel(s)}</option>
-                ))}
-              </select>
-            </label>
-            <label className="block">
-              <span className="block text-sm font-medium mb-1">{t('materials.type')}</span>
-              <select className="border rounded-md p-2 w-full" value={type} onChange={(e) => setType(e.target.value)}>
-                <option value="">{t('materials.allTypes')}</option>
-                {MATERIAL_TYPES_KZ.map((mt) => (
-                  <option key={mt} value={mt}>{typeLabel(mt)}</option>
-                ))}
-              </select>
-            </label>
-            <label className="block">
-              <span className="block text-sm font-medium mb-1">{t('materials.sort')}</span>
-              <select className="border rounded-md p-2 w-full" value={sort} onChange={(e) => setSort(e.target.value as any)}>
-                <option value="new">{t('materials.sortNew')}</option>
-                <option value="popular">{t('materials.sortPopular')}</option>
-                <option value="relevance">{t('materials.sortRelevance')}</option>
-              </select>
-            </label>
-            <label className="block">
-              <span className="block text-sm font-medium mb-1">{t('materials.grade')}</span>
-              <select className="border rounded-md p-2 w-full" value={grade} onChange={(e) => setGrade(e.target.value)}>
-                <option value="">{t('materials.allGrades')}</option>
-                {GRADES.map((g) => (
-                  <option key={g} value={g}>{t('common.grade', { n: g })}</option>
-                ))}
-              </select>
-            </label>
-            <div className="min-[24rem]:col-span-2 md:col-span-1 flex self-end md:justify-end md:justify-self-end">
-              <button
-                type="button"
-                className="px-4 py-2 rounded-md border hover:bg-slate-50 bg-white"
-                onClick={() => { setQ(''); setSubject(''); setType(''); setGrade(''); setSort('new') }}
-              >
-                {t('materials.resetFilters')}
-              </button>
+        <div ref={list} className="min-w-0 scroll-mt-20">
+          <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 border-b-2 border-ink pb-4">
+            <p role="status" className="text-lg font-semibold">
+              {loading ? t('common.loading')
+                : loadError ? ''
+                : page === 1 && !hasMore ? tp('materials.found', items.length)
+                : t('materials.page', { n: page })}
+            </p>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              {(filtered || sort !== 'new') && (
+                <button type="button" className="link py-2 font-semibold" onClick={() => { setQ(''); sentQuery.current = ''; setParams({}, { replace: true }) }}>{t('materials.resetFilters')}</button>
+              )}
+              <label className="flex items-center gap-3">
+                <span className="text-sm font-semibold max-sm:sr-only">{t('materials.sort')}</span>
+                <select className="field w-auto" value={sort} onChange={(e) => change({ sort: e.target.value === 'new' ? '' : e.target.value })}>
+                  <option value="new">{t('materials.sortNew')}</option>
+                  <option value="popular">{t('materials.sortPopular')}</option>
+                  <option value="relevance">{t('materials.sortRelevance')}</option>
+                </select>
+              </label>
             </div>
           </div>
-          {(q || subject || type || grade) && (
-            <div className="flex flex-wrap gap-2 items-center">
-              <span className="text-sm text-slate-600 mr-1">{t('materials.activeFilters')}</span>
-              {q && <span className="px-2 py-1 rounded-full text-xs bg-sky-100 text-sky-800">{t('common.search')}: “{q}”</span>}
-              {subject && <span className="px-2 py-1 rounded-full text-xs bg-sky-100 text-sky-800">{subjectLabel(subject)}</span>}
-              {type && <span className="px-2 py-1 rounded-full text-xs bg-sky-100 text-sky-800">{typeLabel(type)}</span>}
-              {grade && <span className="px-2 py-1 rounded-full text-xs bg-sky-100 text-sky-800">{t('common.grade', { n: grade })}</span>}
-            </div>
+
+          <h2 className="sr-only">{t('materials.list')}</h2>
+          {loadError && <p role="alert" className="mt-6 text-danger">{errorText(loadError.error, 'materials.loadError')}</p>}
+          {!loadError && !loading && items.length === 0 && (
+            <div className="panel mt-6 max-w-2xl text-lg">{t(filtered ? 'materials.notFound' : 'materials.empty')}</div>
+          )}
+          <ul className="divide-y-2 divide-line">
+            {items.map((m) => (
+              <li key={m.id}><MaterialRow material={m} onOpen={() => setOpenId(m.id)} star={starOf(m)} /></li>
+            ))}
+          </ul>
+
+          {(page > 1 || hasMore) && (
+            <nav aria-label={t('materials.pages')} className="mt-10 flex items-center justify-center gap-4">
+              <button type="button" className="btn btn-outline" onClick={() => goTo(page - 1)} disabled={page <= 1}>{t('common.prev')}</button>
+              <span className="min-w-8 text-center text-lg font-bold">{page}</span>
+              <button type="button" className="btn btn-outline" onClick={() => goTo(page + 1)} disabled={!hasMore}>{t('common.next')}</button>
+            </nav>
           )}
         </div>
-      </Section>
-
-      <Section title={t('materials.list')}>
-        <ul className="divide-y">
-          {list.map((m) => (
-            <li key={m.id} className="py-4 sm:px-4 hover:bg-sky-50 flex items-start justify-between gap-4">
-              <div className="flex-1 min-w-0">
-                <div className="font-medium break-words sm:truncate" title={m.title}>{m.title}</div>
-                <div className="text-sm text-slate-600">{subjectLabel(m.subject)} · {t('common.grade', { n: m.grade })} · {typeLabel(m.type)}</div>
-                {m.authorName && (
-                  <div className="text-sm text-slate-700">{t('common.author')}: {m.authorName}</div>
-                )}
-                <div className="text-xs text-slate-500 mt-1">{t('materials.views')}: {formatNumber(m.views ?? 0)} · {t('materials.downloads')}: {formatNumber(m.downloads ?? 0)}<span className="sm:hidden"> · {formatDate(m.createdAt)}</span></div>
-                {m.link && (
-                  <div className="text-sm mt-1">
-                    {t('materials.link')}: <a href={externalUrl(m.link)} target="_blank" rel="noreferrer" className="underline">{t('materials.linkOpen')}</a>
-                  </div>
-                )}
-                {/* Main and additional files */}
-                {(() => {
-                  const attachments = Array.isArray(m.attachments) ? m.attachments : []
-                  const mainFiles = attachments.filter((f: any) => f?.is_main === 1)
-                  const extraFiles = attachments.filter((f: any) => f?.is_main !== 1)
-                  const hasLegacyMain = Boolean(m.fileUrl)
-                  return (
-                    <>
-                      {(hasLegacyMain || mainFiles.length > 0) && (
-                        <div className="text-sm mt-2 space-y-1">
-                          <div className="font-medium">{t('materials.mainFiles')}:</div>
-                          <ul className="list-disc ml-5">
-                            {hasLegacyMain && (
-                              <li>
-                                <div className="flex flex-wrap items-center gap-x-5">
-                                  <a href={serverUrl(`/api/materials/${m.id}/download`)} className="underline break-all py-1.5 sm:py-0">
-                                    {m.fileName ? t('materials.downloadFile', { name: m.fileName }) : t('materials.downloadMain')}
-                                  </a>
-                                  {m.mimeType?.startsWith('image/') && m.fileUrl && (
-                                    <button className="text-primary-700 underline py-1.5 sm:py-0" onClick={() => openPreview(m.id, { url: m.fileUrl!, type: m.mimeType!, name: m.fileName })}>{t('materials.preview')}</button>
-                                  )}
-                                  {m.mimeType === 'application/pdf' && m.fileUrl && (
-                                    <button className="text-primary-700 underline py-1.5 sm:py-0" onClick={() => openPreview(m.id, { url: m.fileUrl!, type: m.mimeType!, name: m.fileName })}>{t('materials.viewInBrowser')}</button>
-                                  )}
-                                </div>
-                              </li>
-                            )}
-                            {mainFiles.map((f: any) => (
-                              <li key={f.id}>
-                                <div className="flex flex-wrap items-center gap-x-5">
-                                  <a href={serverUrl(`/api/files/${f.id}/download`)} className="underline break-all py-1.5 sm:py-0">{t('materials.downloadFile', { name: f.file_name })}</a>
-                                  {String(f.mime_type || '').startsWith('image/') && f.file_url && (
-                                    <button className="text-primary-700 underline py-1.5 sm:py-0" onClick={() => openPreview(m.id, { url: f.file_url, type: f.mime_type, name: f.file_name })}>{t('materials.preview')}</button>
-                                  )}
-                                  {f.mime_type === 'application/pdf' && f.file_url && (
-                                    <button className="text-primary-700 underline py-1.5 sm:py-0" onClick={() => openPreview(m.id, { url: f.file_url, type: f.mime_type, name: f.file_name })}>{t('materials.viewInBrowser')}</button>
-                                  )}
-                                </div>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                      {extraFiles.length > 0 && (
-                        <div className="text-sm mt-2 space-y-1">
-                          <div className="font-medium">{t('materials.extraFiles')}:</div>
-                          <ul className="list-disc ml-5">
-                            {extraFiles.map((f: any) => (
-                              <li key={f.id}>
-                                <div className="flex flex-wrap items-center gap-x-5">
-                                  <a href={serverUrl(`/api/files/${f.id}/download`)} className="underline break-all py-1.5 sm:py-0">{t('materials.downloadFile', { name: f.file_name })}</a>
-                                  {String(f.mime_type || '').startsWith('image/') && f.file_url && (
-                                    <button className="text-primary-700 underline py-1.5 sm:py-0" onClick={() => openPreview(m.id, { url: f.file_url, type: f.mime_type, name: f.file_name })}>{t('materials.preview')}</button>
-                                  )}
-                                  {f.mime_type === 'application/pdf' && f.file_url && (
-                                    <button className="text-primary-700 underline py-1.5 sm:py-0" onClick={() => openPreview(m.id, { url: f.file_url, type: f.mime_type, name: f.file_name })}>{t('materials.viewInBrowser')}</button>
-                                  )}
-                                </div>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                    </>
-                  )
-                })()}
-                {m.description && (
-                  <div className="text-sm mt-2 whitespace-pre-wrap">{m.description}</div>
-                )}
-              </div>
-              <div className="flex items-center gap-3 shrink-0">
-                <div className="hidden sm:block text-xs text-slate-500 whitespace-nowrap self-start">
-                  {formatDate(m.createdAt)}
-                </div>
-                <StarButton
-                  title={!user ? t('materials.loginToSave') : isSaved(m.id) ? t('materials.removeFromFavorites') : t('materials.addToFavorites')}
-                  active={isSaved(m.id)}
-                  onClick={async () => {
-                    const idNum = Number(m.id)
-                    const mine = user && m.authorId === user.id
-                    if (mine) return
-                    if (!user) return
-                    // A second click before the reply would send the same request twice
-                    if (pendingStars.current.has(idNum)) return
-                    pendingStars.current.add(idNum)
-                    try {
-                      if (isSaved(idNum)) {
-                        await apiRemoveFavorite(idNum)
-                        setSaved((prev) => prev.filter((x) => x.id !== idNum))
-                      } else {
-                        await apiAddFavorite(idNum)
-                        const entry: SavedMaterial = { id: idNum, title: m.title, subject: m.subject, grade: m.grade, type: m.type }
-                        setSaved((prev) => [entry, ...prev])
-                      }
-                    } catch {
-                      // ignore
-                    } finally {
-                      pendingStars.current.delete(idNum)
-                    }
-                  }}
-                  disabled={!user || (user ? m.authorId === user.id : false)}
-                  className={isSaved(m.id) ? 'text-yellow-500' : 'text-slate-500 hover:text-yellow-500'}
-                />
-              </div>
-            </li>
-          ))}
-          {loadError && <li role="alert" className="p-4 text-red-600">{errorText(loadError.error, 'materials.loadError')}</li>}
-          {!loadError && loading && list.length === 0 && <li className="p-4 text-slate-500">{t('common.loading')}</li>}
-          {!loadError && !loading && list.length === 0 && <li className="p-4 text-slate-500">{t(q || subject || type || grade ? 'materials.notFound' : 'materials.empty')}</li>}
-        </ul>
-      </Section>
-      <div className="flex items-center justify-between">
-        <button
-          type="button"
-          className="px-3 py-2 rounded-md border bg-white disabled:opacity-50"
-          onClick={() => setPage((p) => Math.max(1, p - 1))}
-          disabled={page <= 1}
-        >
-          {t('common.prev')}
-        </button>
-        <div className="text-sm text-slate-600">{page}</div>
-        <button
-          type="button"
-          className="px-3 py-2 rounded-md border bg-white disabled:opacity-50"
-          onClick={() => setPage((p) => (hasMore ? p + 1 : p))}
-          disabled={!hasMore}
-        >
-          {t('common.next')}
-        </button>
       </div>
-      <Modal open={!!preview} title={preview?.name || t('materials.filePreview')} onClose={() => setPreview(null)}>
-        {preview && (
-          <div className="w-full h-[70vh]">
-            {preview.type.startsWith('image/') ? (
-              <img src={serverUrl(preview.url)} alt={preview.name || ''} className="max-h-full max-w-full object-contain mx-auto" />
-            ) : preview.type === 'application/pdf' ? (
-              <iframe src={serverUrl(preview.url)} title={preview.name || 'PDF'} className="w-full h-full border" />
-            ) : (
-              <div className="text-sm text-slate-600">{t('materials.previewNotAvailable')}</div>
-            )}
-          </div>
-        )}
-      </Modal>
-      <ConfirmDialog
-        open={confirmOpen}
-        title={t('materials.removeSavedTitle')}
-        description={t('materials.removeSavedDesc')}
-        confirmText={t('materials.remove')}
-        cancelText={t('common.cancel')}
-        onConfirm={confirmUnsave}
-        onCancel={() => { setConfirmOpen(false); setPendingUnsaveId(null) }}
-      />
-    </div>
+
+      {opened && (
+        <MaterialDialog
+          material={opened}
+          onClose={() => setOpenId(null)}
+          onViewed={(id) => setItems((prev) => prev.map((m) => (m.id === id ? { ...m, views: (m.views ?? 0) + 1 } : m)))}
+        />
+      )}
+    </>
   )
 }

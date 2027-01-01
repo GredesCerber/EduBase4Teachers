@@ -10,12 +10,12 @@ type Props = {
 
 export default function Section({ title, description, className = '', headerRight, children }: Props) {
   return (
-    <section className={`bg-white border rounded-md p-5 ${className}`}>
+    <section className={`panel ${className}`}>
       {(title || description || headerRight) && (
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
+        <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
           <div>
-            {title ? <h2 className="text-lg font-semibold">{title}</h2> : null}
-            {description ? <p className="text-sm text-slate-600 mt-0.5">{description}</p> : null}
+            {title ? <h2 className="text-2xl">{title}</h2> : null}
+            {description ? <p className="mt-1.5 max-w-2xl text-soft">{description}</p> : null}
           </div>
           {headerRight}
         </div>

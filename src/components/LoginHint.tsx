@@ -7,11 +7,11 @@ export default function LoginHint({ text }: { text: string }) {
   const { t } = useI18n()
   const state = authLinkState(useLocation())
   return (
-    <div className="text-slate-600">
+    <div>
       <p>{text}</p>
-      <p className="mt-2 flex flex-wrap items-center gap-3">
-        <Link to="/login" state={state} className="btn btn-outline">{t('nav.login')}</Link>
-        <Link to="/register" state={state} className="underline py-1.5">{t('nav.register')}</Link>
+      <p className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
+        <Link to="/login" state={state} className="btn btn-primary">{t('nav.login')}</Link>
+        <Link to="/register" state={state} className="link py-2 font-semibold">{t('nav.register')}</Link>
       </p>
     </div>
   )
