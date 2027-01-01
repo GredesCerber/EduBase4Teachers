@@ -104,7 +104,7 @@ export default function Forum() {
           <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
             <h2 className="text-3xl">{t('forum.discussions')}</h2>
             <label className="flex items-center gap-3">
-              <span className="text-sm font-semibold">{t('forum.sort')}</span>
+              <span className="shrink-0 whitespace-nowrap text-sm font-semibold">{t('forum.sort')}</span>
               <select className="field" value={sort} onChange={(e) => setSort(e.target.value as any)}>
                 <option value="new">{t('forum.sortNew')}</option>
                 <option value="active">{t('forum.sortActive')}</option>

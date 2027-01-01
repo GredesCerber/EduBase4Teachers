@@ -14,7 +14,7 @@ A demo deploy happens only after a separate "да" from the user.
 ## Plan (approved by the user 2026-12-19)
 
 **In scope:** clean-machine install, bug and security fixes found in the audit, API tests + a few frontend tests, CI, bilingual README with screenshots, repo description/topics.
-**Out of scope:** demo deploy, moving the server to TypeScript, redesign, content for stub pages (Конспекты, Презентации, Программы, Лучшие практики), bringing back Kazakh i18n, major dependency upgrades (Vite 5 -> 6/7, etc.).
+**Out of scope:** moving the server to TypeScript, bringing back Kazakh i18n, major dependency upgrades (Vite 5 -> 6/7, etc.). The redesign, the pages behind the stub links and a browser demo were out of scope until 2027-01-01, when the user asked for them.
 
 Each step is its own branch and PR into `main`.
 
@@ -37,6 +37,11 @@ Each step is its own branch and PR into `main`.
 - (none)
 
 ## Done recently
+- 2027-01-01 New look, "a shelf of textbooks" (chosen by the user from three directions), on every page, phone and desktop, EN and RU ([PR #38](https://github.com/GredesCerber/EduBase4Teachers/pull/38)):
+  - a cover drawn for each of the 27 subjects (`src/covers/art.tsx`, key `art` in `shared/catalog.json`), the Geologica font served with the site, colours and shared classes in `src/index.css`;
+  - the catalogue keeps its filters in the address and has them in a column on the left; the details and the preview open over the page;
+  - the stub pages are gone: the old addresses lead to the filtered catalogue and the forum, the footer links are real;
+  - the demo content is one file, `shared/demo.json`; README pictures and GIFs retaken.
 - 2027-01-01 Last round of small defects, each with a test:
   - while a save is running, the edit dialogs on "My materials" and the admin page and the form of a new material take no changes (they would not be saved), and the dialogs stay open until the result is known; Tab does not leave a dialog whose controls are disabled;
   - simultaneous deletions of the files of a material always leave one;
