@@ -3,12 +3,12 @@ import { authLinkState } from '@/auth/returnTo'
 import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '@/auth/AuthContext'
 import { useI18n } from '@/i18n/I18nContext'
-import { LANGS } from '@/i18n/lang'
+import { LANGS, LANG_LABELS } from '@/i18n/lang'
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   `py-2 font-medium whitespace-nowrap border-b-[3px] ${isActive ? 'border-ink' : 'border-transparent hover:border-ink/35'}`
 
-/** RU | EN toggle; the choice is saved in localStorage by the I18nProvider. */
+/** EN | RU | KZ switch; the choice is saved in localStorage by the I18nProvider. */
 export function LanguageSwitch() {
   const { lang, setLang, t } = useI18n()
   return (
@@ -19,9 +19,9 @@ export function LanguageSwitch() {
           type="button"
           onClick={() => setLang(l)}
           aria-pressed={lang === l}
-          className={`min-h-11 px-2 ${lang === l ? 'font-bold underline decoration-[3px] underline-offset-[6px]' : 'hover:underline underline-offset-[6px]'}`}
+          className={`min-h-11 px-1 min-[360px]:px-1.5 sm:px-2 ${lang === l ? 'font-bold underline decoration-[3px] underline-offset-[6px]' : 'hover:underline underline-offset-[6px]'}`}
         >
-          {l.toUpperCase()}
+          {LANG_LABELS[l]}
         </button>
       ))}
     </div>

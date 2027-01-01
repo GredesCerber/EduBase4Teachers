@@ -15,11 +15,11 @@ A methodical online resource for teachers: a catalogue of teaching materials wit
 - `src/demo/` - the demo build without a server (`npm run build:demo`, entry `src/demo/main.tsx`): an in-browser API with the same answers as `server/app.js`. A change of an API answer or error code goes into both. Content: `shared/demo.json`, files `shared/demo-files/` (drawn by `scripts/make-demo-files.mjs`).
 - `scripts/setup.mjs` - first-run setup (env files, uploads dir); `scripts/seed-demo.mjs` - demo data via the API.
 - `docs/screenshots/en|ru/` - README screenshots per language (demo data).
-- `shared/catalog.json` - subjects and material types (canonical RU values + EN labels), used by server and client.
+- `shared/catalog.json` - subjects and material types (canonical RU values + EN and KK labels), used by server and client.
 - `.github/workflows/ci.yml` - CI.
 
 ## Conventions
-- UI languages: English and Russian (EN | RU switch). All UI text lives in `src/i18n/dict/<area>.ts` (`ru` + `en`, same keys); subjects/types in `shared/catalog.json`. API errors return a `code` the client translates.
+- UI languages: English, Russian and Kazakh (EN | RU | KZ switch; the code of Kazakh is `kk`). All UI text lives in `src/i18n/dict/<area>.ts` (`ru`, `en`, `kk`, same keys); subjects/types in `shared/catalog.json`. API errors return a `code` the client translates.
 - Code comments and commits: English, Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`).
 - Docs: `README.md` (English) and `README.ru.md` (Russian) with a language switch at the top.
 - Work on a branch and open a PR; do not push straight to `main`.

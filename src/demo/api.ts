@@ -100,7 +100,7 @@ export function createDemoApi(store: DemoStore, getLang: () => Lang): DemoApi {
   const now = () => new Date().toISOString()
 
   const read = (text: Text) => (typeof text === 'string' ? text : text[getLang()])
-  // Saving a form without touching a field keeps the field in both languages
+  // Saving a form without touching a field keeps the field in every language
   const written = (before: Text | null, value: string): Text => (before !== null && read(before) === value ? before : value)
 
   // Files
