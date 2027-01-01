@@ -14,14 +14,14 @@ A methodical online resource for teachers: a catalogue of teaching materials wit
 - `server/` - Express 5 API: `app.js` (routes, exported `app` + `ready`), `index.js` (listen), `env.js` (loads `server/.env`), `config.js` (JWT/CORS/database path/address helpers), `db.js` (sqlite3, FTS5 search), `test/` (API tests), uploads in `server/uploads/`.
 - `src/demo/` - the demo build without a server (`npm run build:demo`, entry `src/demo/main.tsx`): an in-browser API with the same answers as `server/app.js`. A change of an API answer or error code goes into both. Content: `shared/demo.json`, files `shared/demo-files/` (drawn by `scripts/make-demo-files.mjs`).
 - `scripts/setup.mjs` - first-run setup (env files, uploads dir); `scripts/seed-demo.mjs` - demo data via the API.
-- `docs/screenshots/en|ru/` - README screenshots per language (demo data).
+- `docs/screenshots/en|ru|kk/`, `docs/demo/`, `docs/readme/` - README screenshots, GIFs, banners and phone pictures per language (demo data).
 - `shared/catalog.json` - subjects and material types (canonical RU values + EN and KK labels), used by server and client.
 - `.github/workflows/ci.yml` - CI.
 
 ## Conventions
 - UI languages: English, Russian and Kazakh (EN | RU | KZ switch; the code of Kazakh is `kk`). All UI text lives in `src/i18n/dict/<area>.ts` (`ru`, `en`, `kk`, same keys); subjects/types in `shared/catalog.json`. API errors return a `code` the client translates.
 - Code comments and commits: English, Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`).
-- Docs: `README.md` (English) and `README.ru.md` (Russian) with a language switch at the top.
+- Docs: `README.md` (English), `README.ru.md` (Russian) and the shorter `README.kk.md` (Kazakh) with a language switch at the top.
 - Work on a branch and open a PR; do not push straight to `main`.
 
 ## Approval in this project
