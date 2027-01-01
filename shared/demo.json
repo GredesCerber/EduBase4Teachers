@@ -62,6 +62,10 @@
         "name": {
           "ru": "квадратные-уравнения",
           "en": "quadratic-equations"
+        },
+        "size": {
+          "ru": 68163,
+          "en": 56153
         }
       },
       "sheet": {
@@ -111,6 +115,10 @@
         "name": {
           "ru": "законы-ньютона",
           "en": "newtons-laws"
+        },
+        "size": {
+          "ru": 61059,
+          "en": 53927
         }
       },
       "sheet": {
@@ -154,6 +162,10 @@
         "name": {
           "ru": "клетка-и-её-строение",
           "en": "cell-structure"
+        },
+        "size": {
+          "ru": 72079,
+          "en": 67613
         }
       },
       "sheet": {
@@ -199,6 +211,10 @@
         "name": {
           "ru": "алгоритмы-и-блок-схемы",
           "en": "algorithms-and-flowcharts"
+        },
+        "size": {
+          "ru": 62856,
+          "en": 56520
         }
       },
       "sheet": {
@@ -242,6 +258,10 @@
         "name": {
           "ru": "present-simple-continuous",
           "en": "present-simple-continuous"
+        },
+        "size": {
+          "ru": 73862,
+          "en": 73250
         }
       },
       "sheet": {
@@ -287,6 +307,10 @@
         "name": {
           "ru": "абай-слова-назидания",
           "en": "abai-book-of-words"
+        },
+        "size": {
+          "ru": 66434,
+          "en": 56316
         }
       },
       "sheet": {
@@ -329,6 +353,10 @@
         "name": {
           "ru": "площади-фигур",
           "en": "area-of-shapes"
+        },
+        "size": {
+          "ru": 69054,
+          "en": 54447
         }
       },
       "sheet": {
@@ -370,6 +398,10 @@
         "name": {
           "ru": "периодическая-система",
           "en": "periodic-table"
+        },
+        "size": {
+          "ru": 59935,
+          "en": 55726
         }
       },
       "sheet": {
@@ -413,6 +445,10 @@
         "name": {
           "ru": "климатические-пояса",
           "en": "climate-zones"
+        },
+        "size": {
+          "ru": 59246,
+          "en": 49351
         }
       },
       "sheet": {
@@ -456,6 +492,10 @@
         "name": {
           "ru": "шёлковый-путь",
           "en": "silk-road"
+        },
+        "size": {
+          "ru": 61262,
+          "en": 53049
         }
       },
       "sheet": {
@@ -495,6 +535,10 @@
         "name": {
           "ru": "твёрдый-и-мягкий-знак",
           "en": "hard-and-soft-sign"
+        },
+        "size": {
+          "ru": 61676,
+          "en": 62095
         }
       },
       "sheet": {
@@ -538,6 +582,10 @@
         "name": {
           "ru": "дроби-самостоятельная",
           "en": "fractions-quiz"
+        },
+        "size": {
+          "ru": 61435,
+          "en": 58633
         }
       },
       "sheet": {
@@ -579,6 +627,10 @@
         "name": {
           "ru": "буквы-қ-ғ-ң",
           "en": "letters-handwriting"
+        },
+        "size": {
+          "ru": 43259,
+          "en": 51341
         }
       },
       "sheet": {
@@ -620,6 +672,10 @@
         "name": {
           "ru": "планеты",
           "en": "planets"
+        },
+        "size": {
+          "ru": 60492,
+          "en": 51906
         }
       },
       "sheet": {
@@ -659,6 +715,10 @@
         "name": {
           "ru": "игры-с-мячом",
           "en": "ball-games"
+        },
+        "size": {
+          "ru": 60526,
+          "en": 53154
         }
       },
       "sheet": {
@@ -698,6 +758,10 @@
         "name": {
           "ru": "онегин-глава-1",
           "en": "onegin-chapter-1"
+        },
+        "size": {
+          "ru": 63306,
+          "en": 54755
         }
       },
       "sheet": {
@@ -737,6 +801,10 @@
         "name": {
           "ru": "слушаем-оркестр",
           "en": "listening-to-an-orchestra"
+        },
+        "size": {
+          "ru": 61053,
+          "en": 48840
         }
       },
       "sheet": {
@@ -776,6 +844,10 @@
         "name": {
           "ru": "дебаты-в-классе",
           "en": "classroom-debates"
+        },
+        "size": {
+          "ru": 64446,
+          "en": 54205
         }
       },
       "sheet": {
@@ -1029,6 +1101,44 @@
           ]
         }
       ]
+    }
+  ],
+  "news": [
+    {
+      "title": {
+        "ru": "В каталог добавили карточки по русскому языку",
+        "en": "Russian language task cards are in the catalogue"
+      },
+      "summary": {
+        "ru": "Двенадцать карточек на твёрдый и мягкий знак для работы в парах. Подойдут для пятого класса.",
+        "en": "Twelve cards on the hard and the soft sign for work in pairs. Made for grade five."
+      },
+      "path": "/materials?subject=Русский язык",
+      "daysAgo": 1
+    },
+    {
+      "title": {
+        "ru": "Восьмой класс: что взять на урок",
+        "en": "Grade eight: what to take to class"
+      },
+      "summary": {
+        "ru": "Конспект о квадратных уравнениях, тест по площадям и планы по химии собраны на одной полке.",
+        "en": "Notes on quadratic equations, a test on areas and chemistry plans are on one shelf."
+      },
+      "path": "/materials?grade=8",
+      "daysAgo": 3
+    },
+    {
+      "title": {
+        "ru": "На форуме спорят о тишине после перемены",
+        "en": "The forum discusses how to get quiet after a break"
+      },
+      "summary": {
+        "ru": "Учителя делятся приёмами, которые помогают начать урок за две минуты.",
+        "en": "Teachers share ways to start a lesson in two minutes."
+      },
+      "path": "/experience/forum",
+      "daysAgo": 6
     }
   ]
 }

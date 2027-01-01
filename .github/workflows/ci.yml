@@ -47,6 +47,13 @@ jobs:
       - name: Build frontend
         run: npm run build
 
+      - name: Build the demo and check that the ordinary build has nothing of it
+        run: |
+          npm run build:demo
+          MARKS='demo1234|\.demo@example|edubase4teachers-demo'
+          grep -rqE "$MARKS" dist-demo/assets
+          if grep -rlE "$MARKS" dist; then echo "Demo code in the ordinary build"; exit 1; fi
+
       - name: API tests
         run: npm run test:server
 

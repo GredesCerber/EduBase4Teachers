@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MODULES } from './dicts'
+import { MODULES as SITE } from './dicts'
+import * as demo from './dict/demo'
 import { LANG_STORAGE_KEY, PLURAL_ORDER, detectLang } from './lang'
 import { I18nProvider, useI18n } from './I18nContext'
 import { LanguageSwitch } from '@/components/Header'
 import catalog from '../../shared/catalog.json'
+
+// The demo build adds its own dictionary
+const MODULES = { ...SITE, demo }
 
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort()
 

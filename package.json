@@ -18,6 +18,8 @@
     "test": "npm run test:server && npm run test:web",
     "ci": "npm run lint && npm run build && npm run test",
     "preview": "vite preview",
+    "build:demo": "tsc --noEmit && vite build --mode demo",
+    "preview:demo": "vite preview --mode demo",
     "server:start": "npm start --prefix server",
     "setup": "node scripts/setup.mjs",
     "postinstall": "node scripts/setup.mjs",

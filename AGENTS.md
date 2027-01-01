@@ -12,6 +12,7 @@ A methodical online resource for teachers: a catalogue of teaching materials wit
 ## Layout
 - `src/` - React 19 + TypeScript frontend (pages in `src/pages/`, API client in `src/api/axios.ts`, auth in `src/auth/`).
 - `server/` - Express 5 API: `app.js` (routes, exported `app` + `ready`), `index.js` (listen), `env.js` (loads `server/.env`), `config.js` (JWT/CORS/database path/address helpers), `db.js` (sqlite3, FTS5 search), `test/` (API tests), uploads in `server/uploads/`.
+- `src/demo/` - the demo build without a server (`npm run build:demo`, entry `src/demo/main.tsx`): an in-browser API with the same answers as `server/app.js`. A change of an API answer or error code goes into both. Content: `shared/demo.json`, files `shared/demo-files/` (drawn by `scripts/make-demo-files.mjs`).
 - `scripts/setup.mjs` - first-run setup (env files, uploads dir); `scripts/seed-demo.mjs` - demo data via the API.
 - `docs/screenshots/en|ru/` - README screenshots per language (demo data).
 - `shared/catalog.json` - subjects and material types (canonical RU values + EN labels), used by server and client.

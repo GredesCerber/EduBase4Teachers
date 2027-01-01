@@ -20,29 +20,9 @@ if (!(LANG in DEMO.users[0].name)) {
   process.exit(1)
 }
 
-// A minimal valid one-page PDF with an ASCII caption.
-function demoPdf(caption) {
-  const text = caption.replace(/[()\\]/g, '')
-  const stream = `BT /F1 18 Tf 72 720 Td (${text}) Tj ET`
-  const objs = [
-    '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
-    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-  ]
-  let out = '%PDF-1.4\n'
-  const offsets = []
-  objs.forEach((o, i) => {
-    offsets.push(out.length)
-    out += `${i + 1} 0 obj\n${o}\nendobj\n`
-  })
-  const xref = out.length
-  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`
-  for (const off of offsets) out += `${String(off).padStart(10, '0')} 00000 n \n`
-  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
-  return new Blob([out], { type: 'application/pdf' })
-}
+const MIME = { pdf: 'application/pdf', png: 'image/png' }
+// Files drawn by scripts/make-demo-files.mjs
+const fileOf = (i, ext) => new Blob([readFileSync(new URL(`../shared/demo-files/${LANG}/${String(i + 1).padStart(2, '0')}.${ext}`, import.meta.url))], { type: MIME[ext] })
 
 async function call(method, path, { token, json, form } = {}) {
   const headers = {}
@@ -80,7 +60,7 @@ async function main() {
     const form = new FormData()
     for (const k of ['subject', 'grade', 'type']) form.append(k, m[k])
     for (const k of ['title', 'description']) form.append(k, m[k][LANG])
-    form.append('file', demoPdf(`EduBase4Teachers demo: ${m.title.en}`), `${m.file.name[LANG]}.pdf`)
+    form.append('file', fileOf(materials.indexOf(m), m.file.ext), `${m.file.name[LANG]}.${m.file.ext}`)
     const r = await call('POST', '/materials', { token: tokens[m.by], form })
     if (r.status !== 201) throw new Error(`Material "${m.title[LANG]}": ${r.status} ${JSON.stringify(r.data)}`)
     const id = r.data.material.id

@@ -42,7 +42,7 @@ export const ru = {
   'pages.register.haveAccount': 'Уже есть аккаунт?',
   'pages.register.toLogin': 'Войти',
 
-  'pages.news.sectionDescription': 'Новости образования с сайта inform.kz',
+  'pages.news.sectionDescription': 'Что происходит в образовании',
   'pages.news.loadFailed': 'Не удалось загрузить новости',
   'pages.news.openSource': 'Открыть inform.kz',
   'pages.news.unavailable': 'Источник новостей сейчас недоступен (inform.kz не отвечает или ограничил доступ). Попробуйте позже.',
@@ -115,7 +115,7 @@ export const en: Record<keyof typeof ru, string> = {
   'pages.register.haveAccount': 'Already have an account?',
   'pages.register.toLogin': 'Sign in',
 
-  'pages.news.sectionDescription': 'Education news from inform.kz',
+  'pages.news.sectionDescription': 'What is happening in education',
   'pages.news.loadFailed': 'Could not load the news',
   'pages.news.openSource': 'Open inform.kz',
   'pages.news.unavailable': 'The news source is unavailable right now (inform.kz is not responding or has restricted access). Try again later.',

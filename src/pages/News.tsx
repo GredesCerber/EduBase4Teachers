@@ -5,6 +5,16 @@ import { useI18n } from '@/i18n/I18nContext'
 
 type NewsItem = { title: string; url: string; image?: string | null; summary?: string | null; publishedAt?: string | null }
 
+/** The site a piece of news comes from; empty for a page of this site. */
+function sourceOf(url: string) {
+  try {
+    const { host } = new URL(url, window.location.href)
+    return host === window.location.host ? '' : host.replace(/^www\./, '')
+  } catch {
+    return ''
+  }
+}
+
 export default function News() {
   const { t } = useI18n()
   const [items, setItems] = useState<NewsItem[]>([])
@@ -54,8 +64,8 @@ export default function News() {
         <ul className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((n, i) => (
             <li key={i} className="relative">
-              <div className="mb-4 h-48 overflow-hidden rounded-2xl bg-sand">
-                {n.image ? (
+              {n.image && (
+                <div className="mb-4 h-48 overflow-hidden rounded-2xl bg-sand">
                   <img
                     src={serverUrl(n.image)}
                     alt=""
@@ -65,13 +75,13 @@ export default function News() {
                       (e.currentTarget as HTMLImageElement).style.display = 'none'
                     }}
                   />
-                ) : null}
-              </div>
+                </div>
+              )}
               <h2 className="text-xl leading-snug">
                 <a href={n.url} target="_blank" rel="noreferrer" className="decoration-2 underline-offset-4 after:absolute after:inset-0 after:content-[''] hover:underline">{n.title}</a>
               </h2>
               {n.summary && <p className="mt-2 line-clamp-4">{n.summary}</p>}
-              {n.publishedAt && <p className="mt-2 text-sm text-soft">{n.publishedAt}</p>}
+              <p className="mt-2 text-sm text-soft">{[sourceOf(n.url), n.publishedAt].filter(Boolean).join(', ')}</p>
             </li>
           ))}
         </ul>

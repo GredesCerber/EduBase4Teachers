@@ -37,6 +37,11 @@ Each step is its own branch and PR into `main`.
 - (none)
 
 ## Done recently
+- 2027-01-01 Demo without a server for GitHub Pages, prepared and not published: `npm run build:demo`, `src/demo/`, workflow `pages.yml` (started by hand).
+  - Same frontend; axios gets an adapter that answers from data in the browser. Statuses, error codes and search results were compared with the real server on about a hundred requests (once, by hand).
+  - Checked in Chromium from a static server under `/EduBase4Teachers/` with a 404.html fallback: search, filters, preview address, downloads, upload and its survival of a reload, favorites, forum, languages, reset, reload of inner pages; no request left the site. CI checks that the ordinary build has nothing of the demo.
+  - Reviewed in a fresh context before the pull requests were called ready; 12 findings, all fixed. Among them: two tabs of the demo overwrote each other's changes, and the one-click sign-in could erase them.
+  - The news page names the source on each piece of news instead of in its heading.
 - 2027-01-01 New look, "a shelf of textbooks" (chosen by the user from three directions), on every page, phone and desktop, EN and RU ([PR #38](https://github.com/GredesCerber/EduBase4Teachers/pull/38)):
   - a cover drawn for each of the 27 subjects (`src/covers/art.tsx`, key `art` in `shared/catalog.json`), the Geologica font served with the site, colours and shared classes in `src/index.css`;
   - the catalogue keeps its filters in the address and has them in a column on the left; the details and the preview open over the page;
@@ -93,12 +98,14 @@ Each step is its own branch and PR into `main`.
 - 2026-12-22 - Security fixes for `sqlite3` 5.1.7 go through `overrides` in package.json: sqlite3 6.0.1 needs GLIBC 2.38 and still pulls tar 7. `node-gyp` is 13.2 because older ones crash with tar 8 ("extract needs input or file"); it is an optional dependency, used only where sqlite3 has no prebuilt binary, and it needs Node >= 22.22.2.
 
 ## Next steps
-The project is at its finish line: nothing is planned, only new real breakage gets fixed. Each of these waits for the user's go-ahead: demo deploy (needs the user's "да"), rate limiting (goes with the deploy), replacing `sqlite3` (unmaintained; `node:sqlite` is the candidate), a different news source.
+The project is at its finish line: nothing is planned, only new real breakage gets fixed. Each of these waits for the user's go-ahead: publishing the demo (switch on GitHub Pages with the source "GitHub Actions", then start the workflow "Demo on GitHub Pages"; needs the user's "да"), rate limiting (goes with a deploy of the server), replacing `sqlite3` (unmaintained; `node:sqlite` is the candidate), a different news source.
 
 ## Open questions
 - (none)
 
 ## Gotchas
+- All GitHub Pages sites of one account share one origin, so the demo shares `localStorage` (`token`, `lang`) with the account's other demos there: a sign-in in one can end the one in another. Nothing secret is stored.
+- After changing `shared/demo.json` raise `STATE_VERSION` in `src/demo/data.ts`, or returning visitors keep the old content.
 - `overrides`: npm does not re-resolve packages that are already locked. After editing them run `npm update --package-lock-only <package names>` and check with `npm ls`.
 - The busy-port test (`server/test/listen.test.js`) gives the child server 20 s to start; it fails with an empty stderr when the CPU is fully loaded. Rerun it alone.
 - Demo GIFs: with ports 4000 and 5173 free and ffmpeg on PATH, run `node scripts/record-demo.mjs --playwright <work folder>\pw` (work folder: see AGENTS.md; Playwright 1.64.0 there matches the installed Chromium 1248). It makes its own temporary database per language. Then check the frames by eye: the script clicks interface labels, so update its `TEXT` table when those change.
