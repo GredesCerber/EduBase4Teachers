@@ -378,7 +378,7 @@ export default function MyMaterials() {
                 )}
                 {/* Adding files from the list was removed; it is only available in the edit dialog. */}
               </div>
-              <div className="col-start-2 flex items-start gap-5 sm:col-start-3">
+              <div className="col-start-2 flex flex-wrap items-start gap-x-5 sm:col-start-3">
                 <button type="button" className="link py-2" onClick={() => { setEditTarget(m); setEditOpen(true) }}>
                   {t('common.edit')}
                 </button>
